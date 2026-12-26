@@ -4595,7 +4595,9 @@ played both ways round (§48.4). Win % is how much more often than even he won; 
 | Patterns | +0.8% (−2.7 to +4.4) | | makes fighters mix it up |
 
 Only the first is sure on its own; the rest are kept because they point the right way and make him fight like someone who knows
-what's going on.
+what's going on. **All of it together beats the AI from before 55.1% to 44.9%** (1,920 fights, 53.2 to 56.9%), and it's 7.8 judges' points
+a round better. The gains don't add up because each part does some of another's work. Clinch and ground fighters gain the most
+(Muay Thai +29%, Pressure wrestler +24, Ground-and-pound +19); the Boxer gains nothing and the Counter-striker loses 6, within the dice.
 
 Fighting to the clock shows in the fights it was made for (240 one-round fights): two rounds down he finds the finish in 19.6%
 of them (10.4% without it) and gets caught in 14.2% (9.2%); two rounds up against a man chasing like that he gets finished in
