@@ -4717,7 +4717,8 @@ itself**:
 | What doesn't | Things that change what anybody would see: shots one after another, a blind shot, a man pressing on the same call, a combination or a habit he's seen before, biting on a feint, being rocked. They still help or hurt his answers as they did, but the odds don't change for them, or a wrestler would pay twice for shooting and a feint would pay twice for biting | `usual` counts them for the average man too |
 
 The odds in the full feed say it (*seen coming −9*, *not seen coming +6*). The fight sheet after a fight has a **Saw it coming**
-row: how much of what arrived each man had read in time. The balance harness prints a *Reads* line (columns `seen_*`, `came_*`).
+row: how much of what arrived each man had read in time. Fight IQ is on the tale of the tape too (`06` §6.7), and a big gap in it is
+a key to the fight. The balance harness prints a *Reads* line (columns `seen_*`, `came_*`).
 
 NUMBERS
 

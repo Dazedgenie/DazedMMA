@@ -21,7 +21,7 @@ const RED := Color("#ff6b6b")
 const BLUE := Color("#5fa8ff")
 ## The stats on the tape, top to bottom (data/enums/stats ids): what decides most fights, across the game's sides.
 const TAPE_STATS: Array[String] = ["speed", "cardio", "chin", "boxing", "kicking", "power", "takedowns", "takedown_defense",
-	"top_control", "submissions"]
+	"top_control", "submissions", "fight_iq"]
 ## A frame difference this big (cm) is worth a key to the fight.
 const FRAME_EDGE_CM: int = 5
 ## Grade steps apart before a stat is worth a key to the fight.
@@ -125,10 +125,16 @@ static func keys(red: Dictionary, blue: Dictionary, scouting: Dictionary = {}) -
 		if gap < worst_gap:
 			worst_gap = gap
 			worst = id
-	if best_gap >= STAT_EDGE_STEPS:
+	if best_gap >= STAT_EDGE_STEPS and best == "fight_iq":
+		out.append("You're the smarter fighter (%s against his %s): you'll see more of his coming than he sees of yours." % [
+			TrainingCamp.grade(stat(red, best)), TrainingCamp.grade(stat(blue, best))])
+	elif best_gap >= STAT_EDGE_STEPS:
 		out.append("A big edge to you in %s (%s against his %s): take it there." % [String(TrainingCamp.STAT_NAMES[best]).to_lower(),
 			TrainingCamp.grade(stat(red, best)), TrainingCamp.grade(stat(blue, best))])
-	if worst_gap <= -STAT_EDGE_STEPS:
+	if worst_gap <= -STAT_EDGE_STEPS and worst == "fight_iq":
+		out.append("He's the smarter fighter (%s against your %s): he sees a lot of what you throw coming." % [
+			TrainingCamp.grade(stat(blue, worst)), TrainingCamp.grade(stat(red, worst))])
+	elif worst_gap <= -STAT_EDGE_STEPS:
 		out.append("A big edge to him in %s (%s against your %s): don't fight him there." % [String(TrainingCamp.STAT_NAMES[worst]).to_lower(),
 			TrainingCamp.grade(stat(blue, worst)), TrainingCamp.grade(stat(red, worst))])
 	# Cutting the cage against escaping it (D230): his Cage cutting against your Footwork, and yours against his.

@@ -174,8 +174,8 @@ The setup screen (§6.1) is laid out like a broadcast's tale of the tape, in the
   a body figure (fresh) drawn to his height, and his style sheet's scouting card: the summary, then strengths (+) and
   weaknesses (−).
 - **The tape, in the middle:** height, reach, stance and build face to face; the taller and longer-armed man's number is in
-  his corner's colour. Then ten headline stats (speed, cardio, chin, boxing, kicking, power, takedowns, takedown
-  defense, top control, submissions) as bars growing out from the middle. **Yours are exact** (the number and its
+  his corner's colour. Then eleven headline stats (speed, cardio, chin, boxing, kicking, power, takedowns, takedown
+  defense, top control, submissions, and Fight IQ since it decides fights, D519) as bars growing out from the middle. **Yours are exact** (the number and its
   grade). **His are scouted** (D24): only the grade, and his bar is solid to the grade's floor and faint across the
   rest of the band that grade covers (a B is somewhere from 50 to 64).
 - **Keys to the fight**, under the tape, for the red corner: a reach edge of 5 cm or more (or, if reach is close, a
