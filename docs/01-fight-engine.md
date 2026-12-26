@@ -4675,7 +4675,7 @@ Brawler looked like the calls had started to hurt (−22%), but on 100 other see
 (−6% with the AI from before).
 
 **The career world.** The table its other fights are rolled from (`data/world/matchups.json`, `03` §12.3) was rebuilt from the new AI,
-60 fights a pairing: a point of average stat is worth 0.354, up from 0.321, because the better man makes more of being better.
+60 fights a pairing: a point of average stat is worth 0.354, up from 0.321, so being the better man counts for a little more.
 The 30-year check (`03` §12.9) passes on it.
 
 ### 48.6 Tried and left out
