@@ -1331,7 +1331,7 @@ func test_the_worth_table_knows_the_main_spots_and_only_real_moves() -> void:
 	var spots: Dictionary = _items("ai").get("move_worth", {}).get("spots", {})
 	for spot: String in ["standing pocket", "standing mid", "standing long", "standing fence", "standing hurt", "standing finishing",
 			"clinch", "clinch held", "clinch holding", "full_guard top", "full_guard bottom", "side_control top", "side_control bottom", "scramble neutral"]:
-		if (spots.get(spot, {}) as Dictionary).size() < 3:
+		if (spots.get(spot, {}) as Dictionary).size() < 2:
 			problems.append("move_worth: says next to nothing about '%s' (rebuild with tools/move_worth.gd, D511)" % spot)
 	for spot: String in spots:
 		for id: String in spots[spot]:

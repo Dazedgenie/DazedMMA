@@ -218,26 +218,28 @@ func test_a_jab_that_falls_short_is_not_a_blocked_jab() -> void:
 
 
 func test_the_wrestler_shifts_his_stance_before_he_shoots() -> void:
-	var sim := FightSim.new(SEED, [_roster.make("wrestler"), _statue()], _actions)
-	for k in 9000:  # Three times as long since he waits for a good moment to shoot (D511): fewer shots a minute.
-		sim.tick()
-		if not sim.situation.is_standing():
-			sim._break_apart(1)  # The statue never gets up on its own: stand them up to see the next shot.
-	var starts: Array[Dictionary] = _starts(sim, 0)
 	var shots: int = 0
 	var after_shift: int = 0
-	for n in starts.size():
-		if starts[n].action_id != "double_leg" or starts[n].why.begins_with("opening") or starts[n].why.begins_with("counters") \
-				or starts[n].why == "shoots off the feint" \
-				or starts[n].why == "takes it down from the clinch":  # Set up with a feint (D131), or tied up on the fence first (D234).
-			continue
-		shots += 1
-		if n > 0 and starts[n - 1].action_id == "stance_shift" and starts[n].tick - starts[n - 1].tick <= 10:
-			after_shift += 1
-			assert_eq(starts[n].why, "tell: stance shift")
+	var shifts: int = 0
+	for fight in 10:  # Ten fights since he waits for a good moment to shoot (D511): fewer shots a minute.
+		var sim := FightSim.new(SEED + fight, [_roster.make("wrestler"), _statue()], _actions)
+		for k in 3000:
+			sim.tick()
+			if not sim.situation.is_standing():
+				sim._break_apart(1)  # The statue never gets up on its own: stand them up to see the next shot.
+		var starts: Array[Dictionary] = _starts(sim, 0)
+		for n in starts.size():
+			shifts += 1 if starts[n].action_id == "stance_shift" else 0
+			if starts[n].action_id != "double_leg" or starts[n].why.begins_with("opening") or starts[n].why.begins_with("counters") \
+					or starts[n].why == "shoots off the feint" \
+					or starts[n].why == "takes it down from the clinch":  # Set up with a feint (D131), or tied up on the fence first (D234).
+				continue
+			shots += 1
+			if n > 0 and starts[n - 1].action_id == "stance_shift" and starts[n].tick - starts[n - 1].tick <= 10:
+				after_shift += 1
+				assert_eq(starts[n].why, "tell: stance shift")
 	assert_gt(shots, 5, "the wrestler should shoot")
 	assert_eq(after_shift, shots, "every shot he leads with comes straight after a stance shift")
-	var shifts: int = starts.filter(func(s: Dictionary) -> bool: return s.action_id == "stance_shift").size()
 	assert_gt(shifts, shots, "now and then the shift comes with no shot (the 10%)")
 
 
