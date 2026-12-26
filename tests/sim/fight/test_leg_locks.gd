@@ -194,7 +194,9 @@ func test_in_a_scramble_the_ai_goes_for_a_leg_lock_without_waiting_for_an_openin
 func test_underneath_the_ai_waits_for_him_to_posture_up_before_an_ankle_lock() -> void:
 	for n in 5:
 		var sim: FightSim = _red_on_top("full_guard", _fighter("Red"), _fighter("Blue", { "submissions": 90 }, ["ankle_lock"], 0.03), SEED + n)
-		_ticks(sim, 600)
+		for t in 600:
+			if sim.situation.position == "full_guard":
+				_ticks(sim, 1)  # Once it's a scramble the legs are there for him.
 		assert_does_not_have(_starts(sim, 1), "ankle_lock", "nothing to attack while he stays down")
 
 

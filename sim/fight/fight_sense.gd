@@ -125,11 +125,6 @@ const PRICE_BETWEEN: float = 0.4
 ## How much of this a dim fighter manages and how much a clever one (× Fight IQ / 50).
 const TANK_IQ_MIN: float = 0.3
 const TANK_IQ_MAX: float = 1.5
-## With more left than he'll need (SPARE_END at the last bell to SPARE_START at the first), he spends it: each whole
-## tank too much is worth this much Pace.
-const SPEND_PACE: float = 80.0
-const SPARE_START: float = 1.0
-const SPARE_END: float = 0.1
 
 # --- Patterns (PATTERNS) ---
 ## A move he has seen this many times lately (they fade by half every PATTERN_HALF_LIFE ticks) is a pattern: each one
@@ -169,7 +164,6 @@ var strike_pull: float = STRIKE_PULL
 var wait_pull: float = WAIT_PULL
 var stamina_price: float = STAMINA_PRICE
 var adapt_pull: float = ADAPT_PULL
-var spend_pace: float = SPEND_PACE
 var spots: Dictionary = {}
 
 ## The parts he fights without (PARTS), for measuring what each is worth.
@@ -185,8 +179,6 @@ var _faded_at: int = 0
 
 ## What a point of stamina costs him right now, in the judges' points (TANK).
 var price: float = 0.0
-## The Pace he adds for having more in the tank than he'll need (TANK).
-var _spending: float = 0.0
 
 ## Where he is (spot()), looked up once a tick.
 var _here: Dictionary = {}
@@ -255,7 +247,6 @@ func tried(id: String, worked: bool) -> void:
 func look(view: FightView) -> void:
 	iq = clampf(view.me.effective_stat("fight_iq") / 50.0, 0.0, 2.0)
 	price = _price(view) if has(TANK) else 0.0
-	_spending = _spare(view) * spend_pace * clampf(iq, TANK_IQ_MIN, TANK_IQ_MAX) if has(TANK) else 0.0
 	if has(PATTERNS):
 		_fade(view.now)
 	if has(ADAPT):
@@ -364,20 +355,13 @@ func _price(view: FightView) -> float:
 	return stamina_price * low * clampf(view.ticks_left_in_round() / PRICE_TICKS, least, 1.0) * clampf(iq, TANK_IQ_MIN, TANK_IQ_MAX)
 
 
-## How much more of a tank he has than he needs for the rest of the fight (TANK).
-func _spare(view: FightView) -> float:
-	return maxf(0.0, view.me.stamina_fraction() - lerpf(SPARE_END, SPARE_START, view.share_left()))
-
-
 func _next_round(view: FightView) -> void:
 	_carried += margin
 	if _round > 0 and absf(margin) > CLOSE_ROUND / 2.0:
 		rounds_up += 1 if margin > 0.0 else -1
 	_round = view.round_number()
 	_told.clear()
-	# Off the fight's seed but not its dice: how a man reads a round mustn't change how the punches in it land.
-	var guess: float = float(hash([view.fight_seed(), view.index, _round]) % 1000) / 999.0
-	_misread = (guess * 2.0 - 1.0) * MISREAD * (1.0 - iq / 2.0)
+	_misread = (view.hunch(_round) * 2.0 - 1.0) * MISREAD * (1.0 - iq / 2.0)
 
 
 func _plan(view: FightView) -> String:
@@ -423,8 +407,6 @@ func _saving(view: FightView, left: int) -> bool:
 ## What the scorecards and the clock (ARC) and how it's going (ADAPT) add to one of his leanings.
 func shift(leaning: String) -> float:
 	var by: float = _adapted.get(leaning, 0.0)
-	if leaning == StyleLeanings.PACE:
-		by += _spending
 	if plan != EVEN:
 		by += float(SHIFTS[plan].get(leaning, 0.0)) * clampf(iq, ARC_IQ_MIN, 1.5)
 	return by

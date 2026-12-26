@@ -301,14 +301,11 @@ func ticks_in_round() -> int:
 	return _sim().clock.ticks_per_round()
 
 
-func fight_seed() -> int:
-	return _sim().fight_seed
-
-
-## The share of the fight still to come, 1 at the first bell and 0 at the last.
-func share_left() -> float:
-	var c: FightClock = _sim().clock
-	return (float(c.rounds - c.current_round) + float(c.ticks_per_round() - c.tick_in_round) / c.ticks_per_round()) / c.rounds
+## A hunch about something, 0 to 1: always the same one in this fight, off its seed and not its dice (so having it
+## changes nothing else), and the same from either corner (it goes by who steps first, not by who's red, D252).
+func hunch(about: int) -> float:
+	var sim: FightSim = _sim()
+	return float(hash([sim.fight_seed, sim.first_step == index, about]) % 1000) / 999.0
 
 
 func ticks_left_in_round() -> int:

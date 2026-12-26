@@ -1909,7 +1909,10 @@ func _lean(view: FightView, layer: DecisionLayer, which: String) -> float:
 			layer.note(FightEvent.CHANGED_PLAN, told)
 		sense.news.clear()
 		for leaning: String in StyleLeanings.LEANINGS:
-			_leanings[leaning] = clampf(layer.leaning(view, leaning) + sense.shift(leaning), -100.0, 100.0)
+			var style: float = layer.leaning(view, leaning)
+			if leaning != StyleLeanings.BASE or style > -100.0:  # A pure striker never shoots, however it's going.
+				style = clampf(style + sense.shift(leaning), -100.0, 100.0)
+			_leanings[leaning] = style
 	return _leanings[which]
 
 

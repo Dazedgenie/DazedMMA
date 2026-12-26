@@ -154,16 +154,6 @@ func test_a_man_losing_on_the_feet_looks_for_the_clinch_and_the_mat() -> void:
 	assert_eq(sense.news.size(), 2)
 
 
-func test_a_fresh_man_late_in_the_fight_picks_up_the_pace() -> void:
-	var sim: FightSim = _sim()
-	var sense: FightSense = _sense(sim)
-	var early: float = sense.shift(StyleLeanings.PACE)
-	sim.clock.current_round = sim.clock.rounds
-	sense.without[FightSense.ARC] = true
-	sense.look(sim.views[0])
-	assert_gt(sense.shift(StyleLeanings.PACE), early + 20.0)
-
-
 # --- The scorecards and the clock ----------------------------------------------------
 
 ## What he's fighting for, this many rounds up with this many left after this one, `ahead` in it and `left` ticks to go.

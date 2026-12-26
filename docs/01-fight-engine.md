@@ -4575,7 +4575,7 @@ at 20 under half, so a dim brawler still makes dim choices.
 | **Hand fighting** (D511) | Grips, frames, the head post and turning a man on the fence pay off later than the table looks, so they’re never worth less than 3 points to him in the clinch and 1 on the mat: without this the hand fighting (§40) dropped by two thirds | `SET_UPS`, `CLINCH_LEAST` 3.0, `GROUND_LEAST` 1.0 |
 | **Edge** (D511) | He knows where he's the better man. A takedown is worth more on a man with no guard, and a grappler doesn't break a clinch he's winning to box a boxer | `FEET_STATS`, `CLINCH_STATS`, `TOP_STATS`, `UNDER_STATS`, `TAKES_IT` |
 | **Memory** (D517) | A stuffed shot, a failed trip or a sweep that didn't come counts against the next one, as missed strikes always have; the ones that work count for it. What he could tell by looking counts as 4 tries | `PRIOR_TRIES` 4 |
-| **The tank** (D514) | Below 65% every point of stamina costs him something, up to 0.4 of a judges' point at 25%, so tired men pick their shots. In the last minute of a round it costs less, and nothing at the end of the fight. With more left than he'll need he spends it: a fresh man in the third pushes the pace | `STAMINA_PRICE`, `PRICE_FROM`, `PRICE_FULL`, `PRICE_BETWEEN`; `SPEND_PACE` 80, `SPARE_START`, `SPARE_END` |
+| **The tank** (D514) | Below 65% every point of stamina costs him something, up to 0.4 of a judges' point at 25%, so tired men pick their shots. In the last minute of a round it costs less, and nothing at the end of the fight. | `STAMINA_PRICE` 0.4, `PRICE_FROM`, `PRICE_FULL`, `PRICE_BETWEEN` |
 | **Patterns** (D515) | From the third time in half a minute he sees the same move coming, 6% better each time (at most 25%), and says so in the feed: *has seen enough of the jab: he's timing it now*. And he throws his own a little less when he's been leaning on it (5% a repeat, so a jabber still jabs) | `PATTERN_FROM` 2, `PATTERN_HALF_LIFE` 300 ticks, `PATTERN_READ`, `PATTERN_READ_MAX`, `PATTERN_MIX` 0.95 |
 | **The scorecards and the clock** (D512) | He keeps his own count of the rounds and how this one's going, wrong by up to 15 points when he's not smart. When only a finish will do he goes for broke: all the pace and risk he has, the moves that finish fights, and no thought for his tank. Needing the round he picks up the pace, comfortably ahead he keeps his distance and takes no risks, and a close round is worth stealing in its last 90 seconds. Under PRIDE rules, where the judges look at the whole fight, he counts everything scored so far instead of rounds. The feed says so once a round | `SHIFTS`, `CHASE_FINISH` 12, `BANK_FINISHED` 12, `CLOSE_ROUND` 8, `CLEAR_ROUND` 15, `LATE_TICKS` 900, `MISREAD` 15, `WIN_BACK` 60 (PRIDE) |
 | **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. The feed says that too | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
@@ -4593,7 +4593,6 @@ played both ways round (§48.4). Win % is how much more often than even he won; 
 | Edge | +1.2% (−1.6 to +4.0) | +2.5 | |
 | Scorecards and clock | +1.2% (−1.6 to +3.9) | +2.4 | see below |
 | Patterns | +0.8% (−2.7 to +4.4) | | makes fighters mix it up |
-| Spending a full tank | +0.6% | +2.2 | busier last rounds |
 
 Only the first is sure on its own; the rest are kept because they point the right way and make him fight like someone who knows
 what's going on.
@@ -4654,6 +4653,9 @@ or gets knocked out cold.
   pocket. They do as well there as at mid range (+1.1 points in 5 seconds against +0.9), so there's nothing to fix.
 - **Not grabbing off the fence unless it's likely to work** (shut in, grapplers tie up, §20.6): the same wins and 5 points a round
   fewer (−9.5 to −0.7). A grab that fails still gets him off the fence often enough.
+- **Spending a full tank.** With more left than he needed he pushed the pace (+0.6% wins). But more Pace also walks a fighter in closer,
+  so outside fighters gave their range away: the Kicker beat the Boxer 20% of the time, not 40%. Only leading more often, from the same
+  range, still left him at 32–34%. Without it he wins 44%.
 - **More patience** (`WAIT_PULL` 0.8 against 0.4): −1.4%.
 - **Outside fighters throwing more when they're crowded** (`CROWDED_RATE` 0.8 against 0.35): −0.2%. **Walking in faster** (`STALK_BASE`
   0.8 against 0.5, both in `fighter_ai.gd`): −1.7%.
