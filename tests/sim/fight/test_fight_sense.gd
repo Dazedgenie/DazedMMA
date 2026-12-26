@@ -232,9 +232,22 @@ func test_a_new_plan_tells_the_feed_why_once_a_round() -> void:
 	sense.news.clear()
 	sense.look(sim.views[0])
 	sense.look(sim.views[0])
-	assert_eq(sense.news, [{ "why": FightSense.CHASE }] as Array[Dictionary])
+	assert_eq(sense.news, [{ "why": FightSense.CHASE, "fight": true }] as Array[Dictionary])
 	var event := FightEvent.new(10, 3, FightEvent.CHANGED_PLAN, 0, { "why": FightSense.CHASE })
 	assert_string_contains(FightLogFormatter._describe(event, sim), "needs a finish")
+
+
+func test_the_feed_says_whether_its_the_fight_or_only_the_round_he_has_in_mind() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	sim.clock.current_round = 1
+	sim.clock.tick_in_round = sim.clock.ticks_per_round() - 300
+	assert_false(sense._for_the_fight(sim.views[0], FightSense.PRESS), "a close first round is only a round")
+	sim.clock.current_round = sim.clock.rounds
+	sense.rounds_up = 1
+	assert_true(sense._for_the_fight(sim.views[0], FightSense.BANK), "a round up in the last is the fight")
+	var event := FightEvent.new(10, 1, FightEvent.CHANGED_PLAN, 0, { "why": FightSense.BANK, "fight": false })
+	assert_string_contains(FightLogFormatter.describe(event, sim), "seeing it out")
 
 
 # --- Switched off ------------------------------------------------------------------

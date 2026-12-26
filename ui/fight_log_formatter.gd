@@ -64,7 +64,7 @@ static func _switched(event: FightEvent) -> String:
 	var losing: bool = event.data.get("losing", true)
 	if event.data.get("leaning", "") == StyleLeanings.RANGE:
 		if event.data.more:
-			return "%s is getting the worse of it from range: he's walking him down" if losing else "%s likes it up close: he's walking him down"
+			return "%s is getting the worse of it from range: he wants to be in closer" if losing else "%s likes it up close: he wants to stay there"
 		return "%s doesn't like it up close: he's staying on the outside" if losing else "%s is winning it from range: he's staying on the outside"
 	if event.data.more:
 		return "%s isn't winning it on the feet: he's looking to grab him" if losing else "%s is winning it in close: he wants to grab him again"
@@ -217,9 +217,9 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 				FightSense.CHASE:
 					return "%s knows he needs a finish and goes looking for it" % who
 				FightSense.PRESS:
-					return "%s needs this round: he picks up the pace" % who
+					return ("%s needs this round: he picks up the pace" if event.data.get("fight", true) else "%s thinks this round's close: he's going after it") % who
 				FightSense.BANK:
-					return "%s thinks he's ahead: he's not taking any risks now" % who
+					return ("%s thinks he's ahead on the cards: he's not taking any risks now" if event.data.get("fight", true) else "%s thinks this round's his: he's seeing it out") % who
 				FightSense.SAVE:
 					return "%s is blowing hard and starts picking his shots" % who
 				FightSense.SWITCH:

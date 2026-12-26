@@ -261,8 +261,16 @@ func look(view: FightView) -> void:
 	var now: String = _plan(view)
 	if now != plan and now != EVEN and not _told.has(now):
 		_told[now] = true
-		news.append({ "why": now })
+		news.append({ "why": now, "fight": _for_the_fight(view, now) })
 	plan = now
+
+
+## Is it the whole fight he's thinking of, or only this round (a close one to steal, a good one to see out)? For the feed.
+func _for_the_fight(view: FightView, now: String) -> bool:
+	var after: int = view.rounds() - view.round_number()
+	if view.whole_fight_judged() or (now != PRESS and now != BANK):
+		return true
+	return rounds_up > after if now == BANK else rounds_up + after <= 0
 
 
 ## A second more of the fight: who got the better of it, and where was it (ADAPT)?

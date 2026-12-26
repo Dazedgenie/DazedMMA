@@ -28,7 +28,7 @@
 				"calls_blue": 0,
 				"fired_red": 0,
 				"fired_blue": 0,
-				"event_hash": "ba5b886a3e1389df92e718cc4305cfc5"
+				"event_hash": "792cb32a3ddfc70f96a715ab0bc43f8b"
 			}
 		},
 		{
@@ -66,7 +66,7 @@
 				"calls_blue": 4,
 				"fired_red": 6,
 				"fired_blue": 0,
-				"event_hash": "2f85f79471f4baadedad7e6cdc5728ee"
+				"event_hash": "8d791cacd8b9ec4f4761cbbbf21fc42e"
 			}
 		},
 		{
@@ -104,7 +104,7 @@
 				"calls_blue": 7,
 				"fired_red": 0,
 				"fired_blue": 3,
-				"event_hash": "a2851c5066d04c7d9132e66b944ffab3"
+				"event_hash": "264dcadf546f29c01ca00f6082c0726e"
 			}
 		},
 		{
@@ -134,7 +134,7 @@
 				"calls_blue": 0,
 				"fired_red": 0,
 				"fired_blue": 0,
-				"event_hash": "815fc684395c045fd353299166dd9f38"
+				"event_hash": "795d8448754131af47313b18c2093b8c"
 			}
 		}
 	]
