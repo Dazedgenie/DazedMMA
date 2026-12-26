@@ -275,6 +275,12 @@ func round_number() -> int:
 	return _sim().clock.current_round
 
 
+## How far ahead I am in this round, in the judges' points before they see it their own ways (D512).
+func round_margin() -> float:
+	var points: Array[float] = _sim().round_points()
+	return points[index] - points[1 - index]
+
+
 func rounds() -> int:
 	return _sim().clock.rounds
 
