@@ -4603,6 +4603,11 @@ Fighting to the clock shows in the fights it was made for (240 one-round fights)
 of them (10.4% without it) and gets caught in 14.2% (9.2%); two rounds up against a man chasing like that he gets finished in
 17.1% (24.2% without it).
 
+**Fight IQ is worth what it was.** The same man with Fight IQ 80 beats himself at 30 53.6% to 46.4%, with the new parts and without
+them (480 fights each from seed 991, so give or take 4%). They change what a smart man does with it (he waits, changes plan,
+watches the clock), not how much he wins by. It's a small stat next to the others: the same test on cardio gives 90.6%, on
+striking defence 78.9%. Whether it should count for more is Kyle's call (asked 2026-12-26).
+
 ### 48.3 The table of what moves are worth (D511)
 `data/ai/move_worth.json` (`docs/09` move_worth@1) is learned from the fighters' own fights by `tools/move_worth.gd`. It plays fights
 between men made from their style sheets, has them try a move at random 15% of the time so the rare ones get looked at, and writes
@@ -4663,6 +4668,11 @@ Every style against every style (`tools/balance.gd`, no calls; before = 40 fight
 Against the field now: Karate 67%, Sambo 60, Muay Thai 59, Sprawl-and-brawl 58, Ground-and-pound 56, Judoka 54, Leg-kick
 specialist 54, BJJ 52, Wrestler 51, Kicker 50, Pressure wrestler 50, Dirty boxer 42, Counter-striker 39, Brawler 38, Volume
 striker 36, Boxer 35. Thinking harder evens out the middle; the styles that beat the Boxer still do, because everyone thinks harder.
+
+**Coaching still pays.** Over eight pairings, either corner coached (50 fights each, seed 3001 on), the ideal corner is worth 7.1% more
+wins, against 9.6% with the AI from before. The difference is within the dice (each fight is worth 2% in its line). Karate against the
+Brawler looked like the calls had started to hurt (−22%), but on 100 other seeds they're worth +4%
+(−6% with the AI from before).
 
 ### 48.6 Tried and left out
 - **Covering up only when he's seen a strike coming.** The audit called shelling up on the spot a weak spot. But with the same
