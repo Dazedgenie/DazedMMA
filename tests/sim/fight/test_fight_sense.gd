@@ -59,6 +59,19 @@ func test_a_move_worth_less_than_waiting_mostly_waits() -> void:
 	assert_gt(_sense(sim).goes_for(view, _actions.get_action("double_leg"), 0.8), 0.9, "the same shot at good odds doesn't")
 
 
+func test_his_corner_asking_for_a_move_ends_the_waiting() -> void:
+	var sim: FightSim = _sim(100)
+	var layer: DecisionLayer = sim.decisions[0]
+	var waits := func() -> int:
+		var count: int = 0
+		for n in 40:
+			count += int(layer.ai._waits(sim.views[0], layer, "double_leg"))
+		return count
+	assert_gt(waits.call(), 20, "a smart man mostly lets this shot go by")
+	layer.calls.focus = { "call": { "id": "shoot", "focus": { "weights": { "takedown": 1.5 } } }, "until": 1000 }
+	assert_eq(waits.call(), 0, "but not when his corner wants it")
+
+
 func test_a_shot_that_keeps_getting_stuffed_stops_looking_good() -> void:
 	var sim: FightSim = _sim()
 	var fresh: float = _worth(sim, "double_leg", 0.6)

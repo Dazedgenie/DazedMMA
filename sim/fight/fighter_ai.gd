@@ -1154,7 +1154,7 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 ## better (FightSense.goes_for, D511).
 func _waits(view: FightView, layer: DecisionLayer, id: String) -> bool:
 	var action: Dictionary = view.actions.get_action(id)
-	if not sense.has(FightSense.WORTH) or action.category == DEFENSE or layer.calls.focus_weight(id) > 1.0:
+	if not sense.has(FightSense.WORTH) or action.category == DEFENSE or layer.calls.asks_for(action):
 		return false  # His corner's asking for it: no second-guessing.
 	return view.roll() >= sense.goes_for(view, action, _seen_chance(view, action, _odds(view, id)))
 
