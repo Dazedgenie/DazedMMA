@@ -210,6 +210,10 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 					return "%s thinks he's ahead: he's not taking any risks now" % who
 				FightSense.SAVE:
 					return "%s is blowing hard and starts picking his shots" % who
+				FightSense.SWITCH:
+					if event.data.get("leaning", "") == StyleLeanings.RANGE:
+						return ("%s likes it up close: he's walking him down" if event.data.more else "%s doesn't like it up close: he's staying on the outside") % who
+					return ("%s isn't winning it on the feet: he's looking to grab him" if event.data.more else "%s doesn't like it on the mat: he wants this one standing") % who
 			return "%s has seen enough of the %s: he's timing it now" % [who, _action_name(event.data.get("action_id", ""), sim).to_lower()]
 		FightEvent.POST_ENDED:
 			var how: String = String(event.data.get("how", FightSim.POST_TIME))

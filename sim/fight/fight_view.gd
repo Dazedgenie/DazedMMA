@@ -277,12 +277,25 @@ func round_number() -> int:
 
 ## How far ahead I am in this round, in the judges' points before they see it their own ways (D512).
 func round_margin() -> float:
-	var points: Array[float] = _sim().round_points()
-	return points[index] - points[1 - index]
+	return my_round_points() - his_round_points()
+
+
+func my_round_points() -> float:
+	return _sim().round_points()[index]
+
+
+func his_round_points() -> float:
+	return _sim().round_points()[1 - index]
 
 
 func rounds() -> int:
 	return _sim().clock.rounds
+
+
+## The share of the fight still to come, 1 at the first bell and 0 at the last.
+func share_left() -> float:
+	var c: FightClock = _sim().clock
+	return (float(c.rounds - c.current_round) + float(c.ticks_per_round() - c.tick_in_round) / c.ticks_per_round()) / c.rounds
 
 
 func ticks_left_in_round() -> int:

@@ -657,7 +657,7 @@ func choose(view: FightView, layer: DecisionLayer) -> Decision:
 		# Hurt: only the odd desperate shot.
 		return _part(_lead(view, layer), PART_LEAD) if _leads(view, layer) else DecisionLayer.IDLE
 	var registered: bool = _registered(view)
-	sense.reading = "" if not registered or _opp.decided or not READS.has(_opp.category) else READS[_opp.category]
+	sense.reads("" if not registered or _opp.decided or not READS.has(_opp.category) else READS[_opp.category])
 	var d: Decision = null
 	if registered and _opp.category == TAKEDOWN:
 		d = _part(_defend(view, layer), PART_DEFENCE)
@@ -885,8 +885,7 @@ func _guard(view: FightView, layer: DecisionLayer) -> Decision:
 		return null
 	_opp.guard_rolled = true
 	var lands: int = ticks_until_active(view)
-	var best: String = ""
-	var best_chance: float = 0.0
+	var could: Array[String] = []
 	for id in _all_moves(view):
 		var action: Dictionary = view.actions.get_action(id)
 		if action.category != DEFENSE or not action.defense.get("against_strikes", []).has(_opp.id) or not _usable(view, action):
@@ -894,8 +893,25 @@ func _guard(view: FightView, layer: DecisionLayer) -> Decision:
 		# Up in time and still up as it lands. It lands just before my turn `lands` ticks from now, so
 		# my last turn before it is lands − 1 from now, whoever steps first on each tick (D253).
 		var up: int = view.phase_ticks(id, "telegraph") + view.phase_ticks(id, "windup")
-		if lands < maxi(1, up + 1) or lands > up + view.phase_ticks(id, "active"):
-			continue
+		if lands >= maxi(1, up + 1) and lands <= up + view.phase_ticks(id, "active"):
+			could.append(id)
+	if could.is_empty():
+		return null
+	sense.reads(FightSense.GUARDS)
+	var best: String = _which_guard(view, layer, could)
+	sense.reads(READS[STRIKE])
+	if best == "":
+		return null
+	_opp.decided = true
+	return Decision.new(best, DecisionLayer.AI, "%s the %s" % [String(view.actions.get_action(best).name).to_lower(), String(view.actions.get_action(_opp.id).name).to_lower()])
+
+
+## Which of these defences goes up against the strike he's read, or "" when he doesn't get one up.
+func _which_guard(view: FightView, layer: DecisionLayer, could: Array[String]) -> String:
+	var best: String = could[0]
+	var best_value: float = -1.0
+	for id in could:
+		var action: Dictionary = view.actions.get_action(id)
 		# What it's worth if it works: a block still lets some in, a counter is a bonus, being left
 		# off balance a cost (D181).
 		var worth: float = 1.0 - float(action.defense.get("block_share", 0.0)) \
@@ -903,18 +919,13 @@ func _guard(view: FightView, layer: DecisionLayer) -> Decision:
 		var odds: float = _odds(view, id).chance
 		var known: float = sense.worth(view, action, odds) if sense.has(FightSense.WORTH) else INF
 		var value: float = odds * worth * (1.0 if known == INF else exp(known * sense.guard_pull * sense.iq))
-		if value > best_chance:
+		if value > best_value:
 			best = id
-			best_chance = value
-	if best == "":
-		return null
+			best_value = value
 	var chance: float = layer.guard_chance(view, GUARD_BASE + GUARD_PER_SD * view.me.effective_stat("striking_defense") / 100.0)
 	if sense.has(FightSense.WORTH) and sense.guard_pull > 0.0:
 		chance *= sense.goes_for(view, view.actions.get_action(best), _odds(view, best).chance)
-	if view.roll() < chance:
-		_opp.decided = true
-		return Decision.new(best, DecisionLayer.AI, "%s the %s" % [String(view.actions.get_action(best).name).to_lower(), String(view.actions.get_action(_opp.id).name).to_lower()])
-	return null
+	return best if view.roll() < chance else ""
 
 
 ## Rocked (D180): cover up, if he decided to this time he was rocked (COVER_BASE, or the Survive!

@@ -19,8 +19,12 @@ const WORTH := "worth"
 const TANK := "tank"
 ## Spots what the other man keeps doing and sees it coming, and mixes up his own.
 const PATTERNS := "patterns"
+## Notices where he's winning the fight and where he's losing it, and leans toward the one and away from the other.
+const ADAPT := "adapt"
+## Knows where he's the better man: a move that takes the fight there is worth more to him (part of WORTH).
+const EDGE := "edge"
 ## The parts, in the order docs/01 §48 describes them.
-const PARTS: Array[String] = [WORTH, MEMORY, TANK, PATTERNS, ARC, SURVIVE]
+const PARTS: Array[String] = [WORTH, EDGE, MEMORY, TANK, PATTERNS, ARC, SURVIVE, ADAPT]
 
 ## What he believes before trying a move counts as this many tries of it (MEMORY).
 const PRIOR_TRIES: float = 4.0
@@ -38,6 +42,8 @@ const BANK := "bank"
 const SAVE := "save"
 ## He's started timing a move the other man keeps throwing (PATTERNS), for the feed.
 const READ_HIM := "read him"
+## He's taking the fight somewhere it goes better for him (ADAPT), for the feed.
+const SWITCH := "switch"
 ## What each does to his leanings (points on the −100…+100 scales), before Fight IQ (ARC_IQ_MIN to 1.5 times).
 const SHIFTS := {
 	EVEN: {},
@@ -66,6 +72,8 @@ const MISREAD: float = 15.0
 
 # --- What a move is worth (WORTH) ---
 const WORTH_PATH := "res://data/ai/move_worth.json"
+## He's read a strike and there's still time to get a defence up (the table's "guards" spots).
+const GUARDS := "guards"
 ## Doing nothing, in the table.
 const WAIT := "wait"
 ## Weight × e ^ (the judges' points it's worth over waiting × this × Fight IQ / 50).
@@ -81,6 +89,21 @@ const STRIKE_PULL: float = 0.1
 ## The same for which defence he uses against a strike he's read.
 const GUARD_PULL: float = 0.1
 
+## The stats that decide who's better on the feet, in the clinch, and on the mat for the man on top and the one under.
+const FEET_STATS: Array[String] = ["boxing", "kicking", "power", "striking_defense", "footwork", "chin"]
+const CLINCH_STATS: Array[String] = ["clinch_striking", "clinch_control", "strength"]
+const TOP_STATS: Array[String] = ["top_control", "submissions"]
+const UNDER_STATS: Array[String] = ["guard", "scrambles", "submission_defense"]
+## Where a move takes the fight when it works. Every other move leaves it where it is.
+const FEET := "feet"
+const TO_CLINCH := "clinch"
+const ON_TOP := "on top"
+const UNDER := "under"
+const TAKES_IT := {
+	"clinch_entry": TO_CLINCH, "clinch_break": FEET, "spin_off": FEET, "guard_pull": UNDER, "follow_down": ON_TOP,
+	"sweep": ON_TOP, "get_up": FEET, "stand_up": FEET,
+}
+
 # --- The gas tank (TANK) ---
 ## What one point of stamina costs him, in the judges' points, with the tank at PRICE_FULL or below; nothing at
 ## PRICE_FROM or above. A tired man is worth 6 or 7 points less every ten seconds than a fresh one.
@@ -93,6 +116,11 @@ const PRICE_BETWEEN: float = 0.4
 ## How much of this a dim fighter manages and how much a clever one (× Fight IQ / 50).
 const TANK_IQ_MIN: float = 0.3
 const TANK_IQ_MAX: float = 1.5
+## With more left than he'll need (SPARE_END at the last bell to SPARE_START at the first), he spends it: each whole
+## tank too much is worth this much Pace.
+const SPEND_PACE: float = 80.0
+const SPARE_START: float = 0.95
+const SPARE_END: float = 0.1
 
 # --- Patterns (PATTERNS) ---
 ## A move he has seen this many times lately (they fade by half every PATTERN_HALF_LIFE ticks) is a pattern: each one
@@ -106,8 +134,24 @@ const PATTERN_TOLD: float = 0.15
 ## And for his own: weight × this for each one past PATTERN_FROM, to the power of Fight IQ / 50.
 const PATTERN_MIX: float = 0.85
 
-## spot → move → [worth at average odds, average odds, worth of a whole point of odds, how much likelier (%) he is to
-## finish it soon after, how much likelier to be finished, looks], shared by every fighter.
+# --- Where he's winning it (ADAPT) ---
+## Where the fight can be, as he keeps count of it: out at range, up close, tied up, on the mat.
+const OUTSIDE := "outside"
+const INSIDE := "inside"
+const TIED := "tied"
+const MAT := "mat"
+## Before anything has landed somewhere he thinks it's even there, as if they'd shared this many of the judges' points.
+const ADAPT_PRIOR: float = 60.0
+## Winning all of it in one place and losing all of it in the other moves him twice this far (points on the leanings'
+## −100…+100 scales, × Fight IQ / 50), up to ADAPT_MOST.
+const ADAPT_PULL: float = 40.0
+const ADAPT_MOST: float = 35.0
+## The feed says so from this much.
+const ADAPT_TOLD: float = 15.0
+
+## spot → move → [worth at average odds and edge, average odds, worth of a whole point of odds, average edge, worth of
+## a whole point of edge, how much likelier (%) he is to finish it soon after, how much likelier to be finished, looks],
+## shared by every fighter. The edge is how much better he is where the move takes the fight than where it is (edge()).
 static var _worth: Dictionary = {}
 
 ## The numbers above as this fighter has them, so tools/ai_duel.gd can try others in one corner (--with, --other).
@@ -117,11 +161,13 @@ var guard_pull: float = GUARD_PULL
 var cover_share: float = 1.0
 var wait_pull: float = WAIT_PULL
 var stamina_price: float = STAMINA_PRICE
+var adapt_pull: float = ADAPT_PULL
+var spend_pace: float = SPEND_PACE
 var spots: Dictionary = {}
 
 var without: Dictionary = {}
 
-## What of the other man's he has read and not dealt with yet: "" (nothing), "strike" or "shot" (FighterAI.choose).
+## What of the other man's he has read and not dealt with yet: "" (nothing), "strike", "shot" or GUARDS (reads()).
 var reading: String = ""
 
 ## How often each man has thrown each move lately, fading (PATTERNS).
@@ -131,10 +177,14 @@ var _faded_at: int = 0
 
 ## What a point of stamina costs him right now, in the judges' points (TANK).
 var price: float = 0.0
+## The Pace he adds for having more in the tank than he'll need (TANK).
+var _spending: float = 0.0
 
 ## Where he is (spot()), looked up once a tick.
 var _here: Dictionary = {}
 var _here_at: int = -1
+## Where the fight can go → how much better he is there than this man (−1 to 1), looked up once.
+var _better: Dictionary = {}
 
 ## What he's fighting for (EVEN, CHASE, PRESS, BANK or SAVE), looked at once a second.
 var plan: String = EVEN
@@ -145,14 +195,30 @@ var margin: float = 0.0
 ## What the feed should hear about: {why, action_id?}, emptied by FighterAI as it passes them on. Once a round each.
 var news: Array[Dictionary] = []
 var _told: Dictionary = {}
+var _switched: Dictionary = {}
 var _round: int = 0
 var _misread: float = 0.0
+
+## Where the fight has been → [his points there, the other man's], as the judges count them (ADAPT).
+var _places: Dictionary = { OUTSIDE: [0.0, 0.0], INSIDE: [0.0, 0.0], TIED: [0.0, 0.0], MAT: [0.0, 0.0] }
+var _seen_mine: float = 0.0
+var _seen_his: float = 0.0
+var _seen_round: int = 0
+## leaning → how far that has moved him.
+var _adapted: Dictionary = {}
 
 ## His Fight IQ / 50 (0–2), looked up again with his leanings, once a second (FighterAI._lean).
 var iq: float = 1.0
 
 ## move id → [tries, how many worked], everything but strikes (FighterAI keeps those in _working).
 var _tries: Dictionary = {}
+
+
+## FighterAI tells him what he's just read, once a tick.
+func reads(what: String) -> void:
+	if what != reading:
+		reading = what
+		_here_at = -1
 
 
 func has(part: String) -> bool:
@@ -179,8 +245,11 @@ func tried(id: String, worked: bool) -> void:
 func look(view: FightView) -> void:
 	iq = clampf(view.me.effective_stat("fight_iq") / 50.0, 0.0, 2.0)
 	price = _price(view) if has(TANK) else 0.0
+	_spending = _spare(view) * spend_pace * clampf(iq, TANK_IQ_MIN, TANK_IQ_MAX) if has(TANK) else 0.0
 	if has(PATTERNS):
 		_fade(view.now)
+	if has(ADAPT):
+		_adapt(view)
 	if not has(ARC):
 		return
 	if view.round_number() != _round:
@@ -191,6 +260,54 @@ func look(view: FightView) -> void:
 		_told[now] = true
 		news.append({ "why": now })
 	plan = now
+
+
+## A second more of the fight: who got the better of it, and where was it (ADAPT)?
+func _adapt(view: FightView) -> void:
+	if view.round_number() != _seen_round:
+		_seen_round = view.round_number()
+		_seen_mine = 0.0
+		_seen_his = 0.0
+	var at: Array = _places[_place(view)]
+	at[0] += view.my_round_points() - _seen_mine
+	at[1] += view.his_round_points() - _seen_his
+	_seen_mine = view.my_round_points()
+	_seen_his = view.his_round_points()
+	_adapted[StyleLeanings.BASE] = _pulled(_going([TIED, MAT]) - _going([OUTSIDE, INSIDE]))
+	_adapted[StyleLeanings.RANGE] = _pulled(_going([INSIDE]) - _going([OUTSIDE]))
+	_tell_adapted(StyleLeanings.BASE, MAT, OUTSIDE)
+	_tell_adapted(StyleLeanings.RANGE, INSIDE, OUTSIDE)
+
+
+func _place(view: FightView) -> String:
+	match view.position():
+		PositionLibrary.STANDING:
+			return INSIDE if view.band() == Octagon.BAND_POCKET else OUTSIDE
+		PositionLibrary.CLINCH:
+			return TIED
+	return MAT
+
+
+## His share of what's been scored in these places, −1 (none of it) to 1 (all of it).
+func _going(places: Array[String]) -> float:
+	var mine: float = 0.0
+	var his: float = 0.0
+	for place in places:
+		mine += _places[place][0]
+		his += _places[place][1]
+	return (mine - his) / (mine + his + ADAPT_PRIOR)
+
+
+func _pulled(better: float) -> float:
+	return clampf(better * adapt_pull * iq, -ADAPT_MOST, ADAPT_MOST)
+
+
+func _tell_adapted(leaning: String, up: String, down: String) -> void:
+	var by: float = _adapted[leaning]
+	var toward: String = leaning + (up if by > 0.0 else down)
+	if absf(by) >= ADAPT_TOLD and not _switched.has(toward):
+		_switched[toward] = true
+		news.append({ "why": SWITCH, "leaning": leaning, "more": by > 0.0 })
 
 
 func _fade(now: int) -> void:
@@ -237,6 +354,11 @@ func _price(view: FightView) -> float:
 	return stamina_price * low * clampf(view.ticks_left_in_round() / PRICE_TICKS, least, 1.0) * clampf(iq, TANK_IQ_MIN, TANK_IQ_MAX)
 
 
+## How much more of a tank he has than he needs for the rest of the fight (TANK).
+func _spare(view: FightView) -> float:
+	return maxf(0.0, view.me.stamina_fraction() - lerpf(SPARE_END, SPARE_START, view.share_left()))
+
+
 func _next_round(view: FightView) -> void:
 	if _round > 0 and absf(margin) > CLOSE_ROUND / 2.0:
 		rounds_up += 1 if margin > 0.0 else -1
@@ -265,11 +387,14 @@ func _plan(view: FightView) -> String:
 	return EVEN
 
 
-## What the scorecards and the clock add to one of his leanings (ARC).
+## What the scorecards and the clock (ARC) and how it's going (ADAPT) add to one of his leanings.
 func shift(leaning: String) -> float:
-	if plan == EVEN:
-		return 0.0
-	return float(SHIFTS[plan].get(leaning, 0.0)) * clampf(iq, ARC_IQ_MIN, 1.5)
+	var by: float = _adapted.get(leaning, 0.0)
+	if leaning == StyleLeanings.PACE:
+		by += _spending
+	if plan != EVEN:
+		by += float(SHIFTS[plan].get(leaning, 0.0)) * clampf(iq, ARC_IQ_MIN, 1.5)
+	return by
 
 
 ## The spot a fighter is in, as the worth table splits them: on the feet by range, or on the fence, or with one of
@@ -283,7 +408,7 @@ static func spot(view: FightView, read: String = "") -> String:
 		if hurt != "":
 			return where + hurt
 		if read != "":
-			return "reads a " + read + " " + view.band()
+			return (GUARDS if read == GUARDS else "reads a " + read) + " " + view.band()
 		return where + (" fence" if view.my_cage_proximity() == Octagon.CAGE_PINNED else " " + view.band())
 	if where == PositionLibrary.CLINCH:
 		return where + (hurt if hurt != "" else (" held" if view.held_on_fence() else (" holding" if view.opponent_held_on_fence() else "")))
@@ -309,12 +434,52 @@ func worth(view: FightView, action: Dictionary, chance: float) -> float:
 	if not _here.has(action.id):
 		return INF
 	var known: Array = _here[action.id]
-	var points: float = clampf(known[0] + known[2] * (belief(action.id, chance) - known[1]), WORTH_LEAST, WORTH_MOST)
+	var points: float = known[0] + known[2] * (belief(action.id, chance) - known[1])
+	if known[4] != 0.0 and has(EDGE):
+		points += known[4] * (edge(view, action) - known[3])
+	points = clampf(points, WORTH_LEAST, WORTH_MOST)
 	if plan == CHASE:
-		points += CHASE_FINISH * known[3]  # Points won't do it any more: what might finish it?
+		points += CHASE_FINISH * known[5]  # Points won't do it any more: what might finish it?
 	elif plan == BANK:
-		points -= BANK_FINISHED * maxf(0.0, known[4])  # The only way to lose is to get caught.
+		points -= BANK_FINISHED * maxf(0.0, known[6])  # The only way to lose is to get caught.
 	return points - price * float(action.stamina_cost)
+
+
+## How much better he is, against this man, where the move takes the fight than where they are now (−2 to 2): 0 for a
+## move that leaves it there.
+func edge(view: FightView, action: Dictionary) -> float:
+	var to: String = ON_TOP if action.category == "takedown" else TAKES_IT.get(action.id, "")
+	if to == "":
+		return 0.0
+	if _better.is_empty():
+		var me: FighterState = view.me
+		var him: FighterState = view.opponent
+		_better[FEET] = _average(me, FEET_STATS) - _average(him, FEET_STATS)
+		_better[TO_CLINCH] = _average(me, CLINCH_STATS) - _average(him, CLINCH_STATS)
+		_better[ON_TOP] = _average(me, TOP_STATS) - _average(him, UNDER_STATS)
+		_better[UNDER] = _average(me, UNDER_STATS) - _average(him, TOP_STATS)
+	return _better[to] - _better[_at(view)]
+
+
+static func _average(f: FighterState, stats: Array[String]) -> float:
+	var sum: float = 0.0
+	for stat in stats:
+		sum += f.stat(stat)
+	return sum / stats.size() / 100.0
+
+
+func _at(view: FightView) -> String:
+	match view.position():
+		PositionLibrary.STANDING:
+			return FEET
+		PositionLibrary.CLINCH:
+			return TO_CLINCH
+	match view.my_role():
+		"top":
+			return ON_TOP
+		"bottom":
+			return UNDER
+	return FEET
 
 
 ## How much a move's weight changes for what it's worth here (WORTH).

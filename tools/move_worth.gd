@@ -6,7 +6,8 @@ extends SceneTree
 ## ones get looked at too. Every choice is written down: the spot (FightSense.spot), the move, the odds he saw, and how
 ## many of the judges' points he gained or lost over the next --seconds (a finish counts FINISH points), less what he
 ## was gaining or losing anyway over the whole fight. "wait" is the same for the moments he did nothing. A move's worth
-## is how much better it did than waiting in that spot, and how much of that depends on the odds.
+## is how much better it did than waiting in that spot, and how much of that depends on the odds and on how good he is
+## where it takes the fight.
 ##
 ## Usage:
 ##   godot --headless --script res://tools/move_worth.gd [-- --fights=4 --seed=1 --jobs=4 --explore=0.15 --seconds=8]
@@ -16,6 +17,7 @@ const FINISH: float = 40.0
 ## A move seen this few times in a spot counts half; its odds have to spread this much to say anything.
 const DOUBT: float = 60.0
 const ODDS_DOUBT: float = 1.0
+const EDGE_DOUBT: float = 1.0
 ## Finishes are rare, so a move needs more looks before they count.
 const FINISH_DOUBT: float = 300.0
 ## Fewer looks than this and the spot says nothing about the move.
@@ -79,8 +81,16 @@ static func _plan(fights: int, first_seed: int) -> Array[Dictionary]:
 	return out
 
 
-## Plays every `processes`-th fight from `k` and adds up its looks: spot → move → [looks, Σodds, Σodds², Σpoints, Σodds×points,
-## finishes for him soon after, finishes against him].
+## What's added up for a move in a spot: [looks, Σodds, Σodds², Σpoints, Σodds×points,
+## finishes for him soon after, finishes against him, Σedge, Σedge², Σedge×points, Σedge×odds].
+static func _nothing() -> Array:
+	var out: Array = []
+	out.resize(11)
+	out.fill(0.0)
+	return out
+
+
+## Plays every `processes`-th fight from `k` and adds up its looks (_nothing).
 static func _play(jobs: Array[Dictionary], k: int, processes: int, opts: Dictionary) -> Dictionary:
 	var styles: StyleLibrary = StyleLibrary.shared()
 	var roster := FighterLibrary.load_dir()
@@ -130,8 +140,9 @@ static func _play(jobs: Array[Dictionary], k: int, processes: int, opts: Diction
 				var from: int = mini(int(look[0]), end)
 				var gained: float = way * (ahead[mini(from + window, end)] - ahead[from] - pace)
 				var moves: Dictionary = sums.get_or_add(look[1], {})
-				var s: Array = moves.get_or_add(look[2], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+				var s: Array = moves.get_or_add(look[2], _nothing())
 				var p: float = look[3]
+				var e: float = look[4]
 				s[0] += 1.0
 				s[1] += p
 				s[2] += p * p
@@ -139,6 +150,10 @@ static func _play(jobs: Array[Dictionary], k: int, processes: int, opts: Diction
 				s[4] += p * gained
 				if finished != 0.0 and from + window >= end:
 					s[5 if finished == way else 6] += 1.0
+				s[7] += e
+				s[8] += e * e
+				s[9] += e * gained
+				s[10] += e * p
 	return sums
 
 
@@ -146,17 +161,17 @@ static func _add(into: Dictionary, more: Dictionary) -> void:
 	for spot: String in more:
 		var moves: Dictionary = into.get_or_add(spot, {})
 		for id: String in more[spot]:
-			var s: Array = moves.get_or_add(id, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-			for n in 7:
+			var s: Array = moves.get_or_add(id, _nothing())
+			for n in s.size():
 				s[n] += more[spot][id][n]
 
 
-## spot → move → [worth over waiting at average odds, the average odds, how much one whole point of odds adds, how much
-## likelier (in points of a percent) he is to finish it soon after than if he'd waited, how much likelier to be finished, looks].
+## spot → move → [worth over waiting at average odds and edge, the average odds, how much one whole point of odds adds,
+## the average edge, how much one whole point of edge adds, how much likelier (in points of a percent) he is to finish it soon after than if he'd waited, how much likelier to be finished, looks].
 static func fit(sums: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for spot: String in sums:
-		var waiting: Array = sums[spot].get(FightSense.WAIT, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+		var waiting: Array = sums[spot].get(FightSense.WAIT, _nothing())
 		if waiting[0] < ENOUGH:
 			continue
 		var idle: float = waiting[3] / waiting[0]
@@ -167,12 +182,20 @@ static func fit(sums: Dictionary) -> Dictionary:
 				continue
 			var p: float = s[1] / s[0]
 			var worth: float = (s[3] / s[0] - idle) * s[0] / (s[0] + DOUBT)
-			var spread: float = s[2] - s[1] * p
-			var slope: float = (s[4] - s[3] * p) / (spread + ODDS_DOUBT)
+			var e: float = s[7] / s[0]
+			# Two straight lines at once, by odds and by edge, each pulled toward flat by its doubt.
+			var pp: float = s[2] - s[1] * p + ODDS_DOUBT
+			var ee: float = s[8] - s[7] * e + EDGE_DOUBT
+			var pe: float = s[10] - s[7] * p
+			var py: float = s[4] - s[3] * p
+			var ey: float = s[9] - s[3] * e
+			var under: float = pp * ee - pe * pe
+			var slope: float = (py * ee - ey * pe) / under
+			var edge: float = (ey * pp - py * pe) / under
 			var ends: Array[float] = []
 			for n in [5, 6]:
 				ends.append(snappedf(100.0 * (s[n] / s[0] - waiting[n] / waiting[0]) * s[0] / (s[0] + FINISH_DOUBT), 0.01))
-			moves[id] = [snappedf(worth, 0.01), snappedf(p, 0.001), snappedf(slope, 0.01), ends[0], ends[1], int(s[0])]
+			moves[id] = [snappedf(worth, 0.01), snappedf(p, 0.001), snappedf(slope, 0.01), snappedf(e, 0.001), snappedf(edge, 0.01), ends[0], ends[1], int(s[0])]
 		out[spot] = moves
 	return out
 
@@ -182,30 +205,45 @@ class Watched:
 	extends FighterAI
 
 	var explore: float = 0.0
-	## [tick, spot, move or WAIT, the odds he saw]
+	## [tick, spot, move or WAIT, the odds he saw, his edge where it takes the fight (FightSense.edge)]
 	var looks: Array = []
 	var _seen: Dictionary = {}
+	var _could_guard: bool = false
 	var dice := RandomNumberGenerator.new()
 
 	func choose(view: FightView, layer: DecisionLayer) -> Decision:
 		_seen.clear()
-		sense.reading = ""
+		_could_guard = false
+		sense.reads("")
 		var d: Decision = super(view, layer)
 		var spot: String = FightSense.spot(view, sense.reading)
+		if _could_guard:
+			var guards: String = FightSense.spot(view, FightSense.GUARDS)
+			if not d.is_idle() and view.actions.get_action(d.action_id).category == DEFENSE:
+				spot = guards
+			else:
+				looks.append([view.now, guards, FightSense.WAIT, 0.0, 0.0])  # He could have defended it and didn't.
 		if d.is_idle():
 			if sense.reading != "" or dice.randi() % WAIT_SAMPLE == 0:
-				looks.append([view.now, spot, FightSense.WAIT, 0.0])
+				looks.append([view.now, spot, FightSense.WAIT, 0.0, 0.0])
 			return d
 		var odds: float = _seen.get(d.action_id, -1.0)
 		if odds < 0.0:
 			var action: Dictionary = view.actions.get_action(d.action_id)
 			odds = _seen_chance(view, action, view.odds(d.action_id)) if action.get(action.category, {}).has("base_success") else 1.0
-		looks.append([view.now, spot, d.action_id, odds])
+		looks.append([view.now, spot, d.action_id, odds, sense.edge(view, view.actions.get_action(d.action_id))])
 		return d
 
 	func _score(view: FightView, layer: DecisionLayer, action: Dictionary, chance: float, plain: float, counter: bool) -> float:
 		_seen[action.id] = chance
 		return super(view, layer, action, chance, plain, counter)
+
+	func _which_guard(view: FightView, layer: DecisionLayer, could: Array[String]) -> String:
+		_could_guard = true
+		if dice.randf() < explore:
+			var n: int = dice.randi() % (could.size() + 1)
+			return could[n] if n < could.size() else ""
+		return super(view, layer, could)
 
 	func _pick(view: FightView, weights: Array[float]) -> int:
 		if dice.randf() < explore:
