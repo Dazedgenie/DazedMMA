@@ -4720,6 +4720,20 @@ The odds in the full feed say it (*seen coming −9*, *not seen coming +6*). The
 row: how much of what arrived each man had read in time. Fight IQ is on the tale of the tape too (`06` §6.7), and a big gap in it is
 a key to the fight. The balance harness prints a *Reads* line (columns `seen_*`, `came_*`).
 
-NUMBERS
+**What it did** (cloud, 2026-12-26):
+
+| Check | Before (§48) | Now |
+|---|---|---|
+| The same man, Fight IQ 80 against 30 (480 fights, seed 991, `tools/ai_duel.gd --with=fight_iq:80 --other=fight_iq:30`) | 53.6% | 65.3% (61.4–69.3%), and every style gains, from +10 points for BJJ to +53 for the Wrestler and the Leg-kick specialist |
+| Kicker against Boxer (300 fights from seed 5001 and 600 from 6001) | 42% for the Kicker (500 fights) | 40.0% for the Kicker, 58.9% for the Boxer |
+| What good coaching adds, over the eight pairings of §48.5 | +7.1% wins | +8.3% wins |
+| Every style against every other (2,400 fights) | 41% end early, pairs average 22.1 points from even | 43% end early, 22.2 points from even, 0.5% draws |
+
+Style by style over those 2,400 fights, most are within the dice of where they were (a style's 300 fights give or take 6 points). The
+ones that moved most are the Counter-striker (39 to 45%, Fight IQ 65) and the Volume striker (36 to 41%, 55) up, and the
+Ground-and-pound wrestler (56 to 51%) and the Brawler (38 to 34%, Fight IQ 40) down.
+
+What was tried first: reading twice as sharply with no value of its own (55 to 45), 30 points between seen and not seen (66 to 34,
+but grapplers paid for every repeated shot), and 20 points with the average man's timing counted (70 to 30, too much).
 
 Tests: `tests/sim/fight/test_seen_coming.gd`.
