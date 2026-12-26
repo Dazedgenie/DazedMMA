@@ -416,7 +416,11 @@ static func spot(view: FightView, read: String = "") -> String:
 			return "reads a " + read + " " + view.band()
 		return where + (" fence" if view.my_cage_proximity() == Octagon.CAGE_PINNED else " " + view.band())
 	if where == PositionLibrary.CLINCH:
-		return where + (hurt if hurt != "" else (" held" if view.held_on_fence() else (" holding" if view.opponent_held_on_fence() else "")))
+		if hurt != "":
+			return where + hurt
+		if view.me.tied_up_ticks > 0 or view.opponent.tied_up_ticks > 0:
+			return where + (" collared" if view.me.tied_up_ticks > 0 else " collaring")
+		return where + (" held" if view.held_on_fence() else (" holding" if view.opponent_held_on_fence() else ""))
 	return where + " " + view.my_role() + hurt
 
 
