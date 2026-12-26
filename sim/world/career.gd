@@ -197,6 +197,8 @@ static func create(profile_in: Dictionary, new_seed: int, extra: Dictionary = {}
 	c.fighter.id = FIGHTER_ID
 	c.fighter.erase("condition")
 	give_weight(c.fighter, new_seed)
+	if not c.fighter.has("chin_max"):
+		c.fighter.chin_max = ChinLimit.for_new(c.fighter, new_seed)  # How good his Chin can ever get (D530).
 	c.coach_name = String(extra.get("coach", ""))
 	c.coach_background = String(extra.get("coach_background", ""))
 	c.coach_specialty = String(extra.get("coach_specialty", ""))
@@ -768,7 +770,7 @@ func finish_fight(entry: Dictionary) -> int:
 		if won and stage < Tournament.rounds(int(t.size)) - 1:
 			add_fight(e)
 			_pay(e, paid)
-			trainee.stats["chin"] = maxf(0.0, trainee.stat("chin") - float(after.chin))
+			trainee.lose_chin(float(after.chin))
 			t.stage = stage + 1
 			t.carry = Tournament.carry_over(tank_in, hurt_out)
 			if days > int(t.get("suspension", 0)):
@@ -791,7 +793,7 @@ func finish_fight(entry: Dictionary) -> int:
 	_fight_injury(e, hurt_out, punches)
 	add_fight(e)
 	_pay(e, paid)
-	trainee.stats["chin"] = maxf(0.0, trainee.stat("chin") - float(after.chin))
+	trainee.lose_chin(float(after.chin))
 	_after_booking()
 	# The suspension runs from fight night (Saturday): by Monday two of its days are gone.
 	suspended_days = maxi(suspended_days, days - FIGHT_TO_MONDAY)
@@ -1535,8 +1537,21 @@ static func from_dict(data: Dictionary, library: TrainingLibrary = null) -> Care
 	c.trainee.coach_specialty = c.coach_specialty
 	c.trainee.gym = c.gym
 	c.trainee.restore(d.trainee)
+	if not (d.trainee as Dictionary).has("chin_max"):
+		c._old_save_chin()
 	c._school_week()
 	return c
+
+
+## A save from before D530, when his Chin only ever fell: the Chin he'd have if he'd grown into it (ChinLimit).
+func _old_save_chin() -> void:
+	var lost: float = 0.0
+	for f: Variant in fights:
+		if f is Dictionary:
+			lost += float((f as Dictionary).get("chin_lost", 0.0))
+	var now: Dictionary = ChinLimit.for_old_save(fighter, career_seed, trainee.stat("chin"), trainee.age_years, lost)
+	trainee.chin_max = float(now.limit)
+	trainee.stats["chin"] = float(now.chin)
 
 
 ## A save from an older version of the game, brought up to this one a version at a time. {} when it isn't a career

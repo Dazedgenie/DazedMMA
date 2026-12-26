@@ -1363,6 +1363,8 @@ func _forecast_bbcode(forecast: Dictionary) -> String:
 	lines.append("Variety bonus (3+ kinds of training): %s" % ("yes, XP × %.1f" % TrainingCamp.VARIETY_BONUS if forecast.variety else "no"))
 	if float(forecast.chin_wear) > 0.0:
 		lines.append("Hard sparring wears the Chin: −%.2f" % forecast.chin_wear)
+	if float(forecast.get("chin_grown", 0.0)) > 0.0:
+		lines.append("His Chin is still growing with his body: +%.2f" % forecast.chin_grown)  # Until 22 (D530).
 	lines.append("Gains: " + _top_gains(forecast.gains, 5))
 	var aged: Dictionary = forecast.get("aged", {})
 	if not aged.is_empty():

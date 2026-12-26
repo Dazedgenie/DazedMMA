@@ -728,6 +728,8 @@ func test_simming_a_career_fight_goes_straight_to_the_result() -> void:
 	assert_true(_main.driver.sim.is_over())
 	assert_eq(_main.career.fights.size(), 1)
 	assert_true(bool(_main.career.fights[0].simmed))
+	assert_false(_main.hud.dialog_open(), "no round break left up (D534)")
+	assert_not_null(_main.driver.sim.corners[0], "your assistant makes the calls (D536)")
 	assert_string_contains(_main.result.text(), "Simmed")
 	assert_string_contains(_main.result.text(), "Medical suspension")
 	assert_eq(str(_main.result.button_labels()), str(["Back to the hub"]))
