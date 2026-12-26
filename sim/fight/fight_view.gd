@@ -292,6 +292,15 @@ func rounds() -> int:
 	return _sim().clock.rounds
 
 
+## Do the judges pick a winner of the whole fight (PRIDE, D141) and not of each round?
+func whole_fight_judged() -> bool:
+	return ruleset.judging == Ruleset.WHOLE_FIGHT
+
+
+func ticks_in_round() -> int:
+	return _sim().clock.ticks_per_round()
+
+
 func fight_seed() -> int:
 	return _sim().fight_seed
 

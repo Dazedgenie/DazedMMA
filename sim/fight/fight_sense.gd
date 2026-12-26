@@ -54,8 +54,9 @@ const ARC_IQ_MIN: float = 0.4
 ## Chasing, each percent likelier a move is to finish it is worth this many of the judges' points more; protecting a
 ## lead, each percent likelier he is to be finished himself costs him this many.
 const CHASE_FINISH: float = 12.0
-const CHASE_MOST: float = 40.0
 const BANK_FINISHED: float = 12.0
+## The most any move is worth to a man chasing.
+const CHASE_MOST: float = 40.0
 ## A round within this many of the judges' points is one he calls close.
 const CLOSE_ROUND: float = 8.0
 ## Ahead by this many he calls it his.
@@ -68,6 +69,9 @@ const SAVED: float = 0.45
 const SAVE_TICKS: int = 600
 ## How far out his reckoning of a round can be, in the judges' points: ±this at no Fight IQ, none at 100.
 const MISREAD: float = 15.0
+## Under whole-fight judging (PRIDE, D141) the rounds don't count, all he's scored does: further behind than this with a
+## whole last round to go (less as it runs down), only a finish will do.
+const WIN_BACK: float = 60.0
 
 # --- What a move is worth (WORTH) ---
 const WORTH_PATH := "res://data/ai/move_worth.json"
@@ -168,6 +172,7 @@ var adapt_pull: float = ADAPT_PULL
 var spend_pace: float = SPEND_PACE
 var spots: Dictionary = {}
 
+## The parts he fights without (PARTS), for measuring what each is worth.
 var without: Dictionary = {}
 
 ## What of the other man's he has read and not dealt with yet: "" (nothing), "strike" or "shot" (reads()).
@@ -195,6 +200,8 @@ var plan: String = EVEN
 var rounds_up: int = 0
 ## How he thinks this round is going, in the judges' points (− = losing it).
 var margin: float = 0.0
+## How far ahead he thinks he was over the rounds before this one, in the judges' points.
+var _carried: float = 0.0
 ## What the feed should hear about: {why, action_id?}, emptied by FighterAI as it passes them on. Once a round each.
 var news: Array[Dictionary] = []
 var _told: Dictionary = {}
@@ -363,6 +370,7 @@ func _spare(view: FightView) -> float:
 
 
 func _next_round(view: FightView) -> void:
+	_carried += margin
 	if _round > 0 and absf(margin) > CLOSE_ROUND / 2.0:
 		rounds_up += 1 if margin > 0.0 else -1
 	_round = view.round_number()
@@ -376,20 +384,40 @@ func _plan(view: FightView) -> String:
 	var after: int = view.rounds() - view.round_number()
 	var left: int = view.ticks_left_in_round()
 	var late: bool = left <= LATE_TICKS
+	if view.whole_fight_judged():
+		return _whole_fight_plan(view, after, left)
 	if rounds_up + 1 + after < 0:
 		return CHASE  # Winning every round from here still loses on the cards.
 	if rounds_up > after and margin > -CLEAR_ROUND:
 		return BANK  # He only has to not get finished.
 	if rounds_up + after <= 0 and margin < CLEAR_ROUND:
 		return PRESS  # Lose this one and he's lost the fight.
-	var tank: float = view.me.stamina_fraction()
-	if left >= SAVE_TICKS and (tank < SPENT or (plan == SAVE and tank < SAVED)):
+	if _saving(view, left):
 		return SAVE
 	if late and margin > CLEAR_ROUND:
 		return BANK
 	if late and absf(margin) <= CLOSE_ROUND:
 		return PRESS
 	return EVEN
+
+
+## The judges look at the whole fight, so nothing's settled until the last round. They like a man who goes for it, so
+## he only looks after a lead late on.
+func _whole_fight_plan(view: FightView, after: int, left: int) -> String:
+	if after == 0:
+		var ahead: float = _carried + margin
+		if ahead < -WIN_BACK * left / view.ticks_in_round():
+			return CHASE
+		if ahead < CLEAR_ROUND:
+			return PRESS
+		if left <= LATE_TICKS:
+			return BANK
+	return SAVE if _saving(view, left) else EVEN
+
+
+func _saving(view: FightView, left: int) -> bool:
+	var tank: float = view.me.stamina_fraction()
+	return left >= SAVE_TICKS and (tank < SPENT or (plan == SAVE and tank < SAVED))
 
 
 ## What the scorecards and the clock (ARC) and how it's going (ADAPT) add to one of his leanings.
@@ -403,7 +431,7 @@ func shift(leaning: String) -> float:
 
 
 ## The spot a fighter is in, as the worth table splits them: on the feet by range, or on the fence, or with one of
-## them rocked; in the clinch by who's on the fence; on the ground by position and whether he's on top.
+## them rocked; in the clinch by who has the collar tie or who's on the fence; on the ground by position and whether he's on top.
 static func spot(view: FightView, read: String = "") -> String:
 	var where: String = view.position()
 	var hurt: String = " hurt" if view.me.is_rocked() else (" finishing" if view.opponent.is_rocked() else "")

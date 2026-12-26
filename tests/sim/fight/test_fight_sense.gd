@@ -191,6 +191,23 @@ func test_level_going_into_the_last_round_he_presses_until_its_his() -> void:
 	assert_eq(_plan(0, 0, 40.0, 600), FightSense.BANK, "well ahead in it with a minute left")
 
 
+func test_under_pride_rules_he_counts_the_whole_fight_and_not_the_rounds() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	sim.views[0].ruleset = Ruleset.load_id("pride")
+	sim.clock.current_round = sim.clock.rounds
+	sim.clock.tick_in_round = sim.clock.ticks_per_round() - 600
+	sense.rounds_up = -2
+	sense._carried = 40.0
+	assert_eq(sense._plan(sim.views[0]), FightSense.BANK, "well ahead over the fight, whoever won the rounds")
+	sense._carried = 5.0
+	assert_eq(sense._plan(sim.views[0]), FightSense.PRESS)
+	sense._carried = -40.0
+	assert_eq(sense._plan(sim.views[0]), FightSense.CHASE, "too far behind to win back in a minute")
+	sim.clock.current_round = 1
+	assert_eq(sense._plan(sim.views[0]), FightSense.EVEN, "nothing's settled yet")
+
+
 func test_a_close_round_is_worth_stealing_late_and_not_early() -> void:
 	assert_eq(_plan(0, 2, 2.0, 2500), FightSense.EVEN)
 	assert_eq(_plan(0, 2, 2.0, 500), FightSense.PRESS)
