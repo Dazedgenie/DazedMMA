@@ -4674,6 +4674,10 @@ wins, against 9.6% with the AI from before. The difference is within the dice (e
 Brawler looked like the calls had started to hurt (−22%), but on 100 other seeds they're worth +4%
 (−6% with the AI from before).
 
+**The career world.** The table its other fights are rolled from (`data/world/matchups.json`, `03` §12.3) was rebuilt from the new AI,
+60 fights a pairing: a point of average stat is worth 0.354, up from 0.321, because the better man makes more of being better.
+The 30-year check (`03` §12.9) passes on it.
+
 ### 48.6 Tried and left out
 - **Covering up only when he's seen a strike coming.** The audit called shelling up on the spot a weak spot. But with the same
   reaction time as everyone else he sees it too late (−1.0% wins), and covering up less costs (−2.1%). It's as it was.

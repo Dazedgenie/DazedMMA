@@ -355,7 +355,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D515 | Patterns | **A man who keeps throwing the same thing gets timed, and a smart one mixes it up** | Repeating a move cost nothing before. `01` §48.1 |
 | D516 | Leaning toward where he's winning | **He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans toward where it goes his way** | A man with a bad match-up kept walking into it. `01` §48.1 |
 | D517 | Remembering the grappling | **Takedowns, clinch moves and ground moves that failed or worked change how he rates the next one, as strikes always have** | A stuffed shot never put anyone off the next one. `01` §48.1 |
-| D518 | The referee gives a hurt man one more clean shot | **3 unanswered clean head shots on a rocked man stop it, not 2 (17 underneath when fresh, not 16)** | Smarter fighters finish a hurt man better: early endings went from 47% to 58% of fights. This brings them back to about 45%, with more knockouts and comebacks and fewer standing stoppages. On a card to Kyle. `01` §24.2, §48.5 |
+| D518 | The referee gives a hurt man one more clean shot | **3 unanswered clean head shots on a rocked man stop it, not 2 (17 underneath when fresh, not 16)** | Smarter fighters finish a hurt man better: early endings went from 47% to 58% of fights. With the pacing and the clock on top they ended at 41%, with more knockouts and comebacks and fewer standing stoppages. On a card to Kyle. `01` §24.2, §48.5 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
