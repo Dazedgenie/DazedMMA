@@ -360,7 +360,7 @@ Not edited by hand: re-run the tool when moves change.
 |---|---|---|
 | `seconds` | number | How long after each choice the points were counted |
 | `fights` | number | How many fights it was learned from |
-| `spots` | `{spot: {move: [8 numbers]}}` | Each spot (`FightSense.spot`: "standing pocket", "standing hurt", "guards mid", "clinch held", "full_guard bottom", ...) and each move seen there at least 25 times. The numbers: what it's worth over doing nothing, in the judges' points, at average odds and edge; those average odds (0–1); what one whole point of odds adds; the average edge (how much better he is where the move takes the fight than where it is, −2 to 2); what one whole point of edge adds; how much likelier he is to finish the fight soon after, in percent; how much likelier to be finished; how many times it was seen |
+| `spots` | `{spot: {move: [8 numbers]}}` | Each spot (`FightSense.spot`: "standing pocket", "standing hurt", "reads a strike mid", "clinch held", "full_guard bottom", ...) and each move seen there at least 25 times. The numbers: what it's worth over doing nothing, in the judges' points, at average odds and edge; those average odds (0–1); what one whole point of odds adds; the average edge (how much better he is where the move takes the fight than where it is, −2 to 2); what one whole point of edge adds; how much likelier he is to finish the fight soon after, in percent; how much likelier to be finished; how many times it was seen |
 
 ### matchups@1 (`data/world/matchups.json`, made by `tools/matchups.gd`)
 The quick result model's table (D350, D353, `docs/03` §12.3). Loaded by `ResultModel` (`sim/world/result_model.gd`). Not

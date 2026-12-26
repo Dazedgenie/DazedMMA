@@ -126,12 +126,12 @@ const KO_SLOPE: float = 0.5
 const KO_MIN: float = 0.05
 const KO_MAX: float = 0.8
 ## The referee stops it (D120): three knockdowns in a round; health gone (head fully hurt);
-## or a rocked fighter taking this many clean head shots without answering.
+## or a rocked fighter taking this many clean head shots without answering (2 until D518).
 const TKO_KNOCKDOWNS: int = 3
-const STOP_UNANSWERED: int = 2
+const STOP_UNANSWERED: int = 3
 ## Underneath on the ground, a fighter who isn't answering the ground and pound is
 ## stopped too, sooner the more hurt they are: after STOP_UNANSWERED + GROUND_STOP_PER_HEALTH
-## × health clean head shots in a row (16 fresh, 9 at half health, 5 at 20%).
+## × health clean head shots in a row (17 fresh, 10 at half health, 6 at 20%).
 const GROUND_STOP_PER_HEALTH: float = 14.0
 ## Amateur referees step in sooner: the health line rises by early_stoppage_bias × this
 ## (adult amateur 0.3 → at 15% health), and they wait for one shot fewer.

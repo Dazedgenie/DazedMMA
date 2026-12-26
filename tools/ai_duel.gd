@@ -9,7 +9,8 @@ extends SceneTree
 ## --without is what the other corner lacks: names from FightSense.PARTS joined by +, or `all`.
 ## --base is what BOTH corners lack, to test one part on its own: --base=odds+memory --without=arc.
 ## --with and --other try numbers of FightSense's own in the whole AI's corner and in the other one:
-## --with=worth_pull:0.2 --other=worth_pull:0.1, or spots:<a worth table's path>.
+## --with=worth_pull:0.2 --other=worth_pull:0.1, or spots:<a worth table's path>. A stat's name works too, for what
+## that stat is worth on its own: --with=fight_iq:80 --other=fight_iq:20.
 ## --pairs is `all` (every style against every other), `mirror` (each against himself) or a:b,c:d.
 ## --fights is per pair and side: `all` with 2 is 480 fights, about 2 minutes on 4 cores (±4.5 points).
 
@@ -106,7 +107,7 @@ func _play(jobs: Array, k: int, processes: int, roster: FighterLibrary, without:
 		for i in 2:
 			for part in base:
 				sim.decisions[i].ai.sense.without[part] = true
-			_try(sim.decisions[i].ai.sense, _with if i == job[3] else _other)
+			_try(sim, i, _with if i == job[3] else _other)
 			if i != job[3]:
 				for part in without:
 					sim.decisions[i].ai.sense.without[part] = true
@@ -117,11 +118,15 @@ func _play(jobs: Array, k: int, processes: int, roster: FighterLibrary, without:
 	return rows
 
 
-static func _try(sense: FightSense, numbers: String) -> void:
+static func _try(sim: FightSim, i: int, numbers: String) -> void:
 	for pair in numbers.split(",", false):
 		var at: int = pair.find(":")
+		var number: String = pair.substr(0, at)
 		var value: String = pair.substr(at + 1)
-		sense.set(pair.substr(0, at), FightSense.table(value) if pair.begins_with("spots:") else float(value))
+		if number in sim.decisions[i].ai.sense:
+			sim.decisions[i].ai.sense.set(number, FightSense.table(value) if number == "spots" else float(value))
+		else:
+			sim.fighters[i].stats[number] = int(value)
 
 
 ## Runs the fight out: how far ahead `side` was on the judges' points over the whole of it, per five minutes.

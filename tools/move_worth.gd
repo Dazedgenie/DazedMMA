@@ -183,7 +183,8 @@ static func fit(sums: Dictionary, actions: ActionLibrary) -> Dictionary:
 		var moves: Dictionary = {}
 		for id: String in sums[spot]:
 			var s: Array = sums[spot][id]
-			if id.begins_with(FightSense.WAIT) or s[0] < ENOUGH:
+			# A defence goes up when he's in trouble, which would make every one of them look bad: they're left out.
+			if id.begins_with(FightSense.WAIT) or s[0] < ENOUGH or actions.get_action(id).category == "defense":
 				continue
 			var p: float = s[1] / s[0]
 			var to: String = FightSense.goes_to(actions.get_action(id))
@@ -215,21 +216,13 @@ class Watched:
 	## [tick, spot, move or WAIT, the odds he saw, his edge where it takes the fight (FightSense.edge)]
 	var looks: Array = []
 	var _seen: Dictionary = {}
-	var _could_guard: bool = false
 	var dice := RandomNumberGenerator.new()
 
 	func choose(view: FightView, layer: DecisionLayer) -> Decision:
 		_seen.clear()
-		_could_guard = false
 		sense.reads("")
 		var d: Decision = super(view, layer)
 		var spot: String = FightSense.spot(view, sense.reading)
-		if _could_guard:
-			var guards: String = FightSense.spot(view, FightSense.GUARDS)
-			if not d.is_idle() and view.actions.get_action(d.action_id).category == DEFENSE:
-				spot = guards
-			else:
-				_waited(view, guards)  # He could have defended it and didn't.
 		if d.is_idle():
 			if sense.reading != "" or dice.randi() % WAIT_SAMPLE == 0:
 				_waited(view, spot)
@@ -250,13 +243,6 @@ class Watched:
 	func _score(view: FightView, layer: DecisionLayer, action: Dictionary, chance: float, plain: float, counter: bool) -> float:
 		_seen[action.id] = chance
 		return super(view, layer, action, chance, plain, counter)
-
-	func _which_guard(view: FightView, layer: DecisionLayer, could: Array[String]) -> String:
-		_could_guard = true
-		if dice.randf() < explore:
-			var n: int = dice.randi() % (could.size() + 1)
-			return could[n] if n < could.size() else ""
-		return super(view, layer, could)
 
 	func _pick(view: FightView, weights: Array[float]) -> int:
 		if dice.randf() < explore:

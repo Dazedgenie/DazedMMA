@@ -1800,8 +1800,8 @@ The referee watches every clean head shot and stops the fight (a TKO, with the r
 | Stoppage | When | Feed |
 |---|---|---|
 | **Nothing left** | Health reaches 0 | "the referee stops it: nothing left" |
-| **Taking shots, standing or down** | A rocked fighter takes 2 more clean head shots (counted after the one that rocked them) without answering | "taking shots and not answering" |
-| **Taking shots underneath** | A fighter on the bottom takes 2 + 14 × health clean head shots in a row without answering: 16 fresh, 9 at half health, 5 at 20% | the same |
+| **Taking shots, standing or down** | A rocked fighter takes 3 more clean head shots (counted after the one that rocked them) without answering. It was 2 until D518 (§48.5) | "taking shots and not answering" |
+| **Taking shots underneath** | A fighter on the bottom takes 3 + 14 × health clean head shots in a row without answering: 17 fresh, 10 at half health, 6 at 20% | the same |
 | **Three knockdowns** | Three knockdowns in a round (as before) | "three knockdowns in a round" |
 
 **Answering** is landing anything back, tying the top fighter up, or getting out from under (any change of position); the count
@@ -1870,7 +1870,7 @@ The harness without calls, 100 fights a pairing (seed 1, pro rules), and with th
 
 ### 24.6 To change it, and the tests
 - Health: `FighterState.HURT_SCALE` (10; it also sets how fast damage slows a fighter down, so it moves every fight).
-- The referee: `FightSim.STOP_UNANSWERED` (2), `GROUND_STOP_PER_HEALTH` (14), `STOP_BIAS_HEALTH` (0.5) and each ruleset's
+- The referee: `FightSim.STOP_UNANSWERED` (3, D518), `GROUND_STOP_PER_HEALTH` (14), `STOP_BIAS_HEALTH` (0.5) and each ruleset's
   `early_stoppage_bias`.
 - Ground strikes and the tie-up: `data/actions/ground_punch.json`, `ground_elbow.json`, `tie_up.json` (held until he postures up since D263: `ground.grip`, `09`, §40.11);
   the get-up bonus: the `POSTURED_UP` opportunity in `get_up.json`; the full guard top multiplier: `data/positions/full_guard.json`.

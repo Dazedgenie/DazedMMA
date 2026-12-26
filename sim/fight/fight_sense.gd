@@ -72,8 +72,6 @@ const MISREAD: float = 15.0
 
 # --- What a move is worth (WORTH) ---
 const WORTH_PATH := "res://data/ai/move_worth.json"
-## He's read a strike and there's still time to get a defence up (the table's "guards" spots).
-const GUARDS := "guards"
 ## Doing nothing, in the table.
 const WAIT := "wait"
 ## Weight × e ^ (the judges' points it's worth over waiting × this × Fight IQ / 50).
@@ -86,8 +84,13 @@ const WAIT_LEAST: float = 0.05
 
 ## The same for strikes, gentler: what he likes to throw is his style.
 const STRIKE_PULL: float = 0.1
-## The same for which defence he uses against a strike he's read.
-const GUARD_PULL: float = 0.1
+
+## Hand fighting pays off later than the table looks (the underhook now is the throw in half a minute), so these are
+## never worth less than this to him, in the clinch and on the mat: fighting for grips stays a real part of both (D260–D264).
+const SET_UPS: Array[String] = ["pummel", "strip_grip", "fence_drive", "turn_him", "head_post", "swat_post", "wrist_control",
+	"dig_underhook", "crossface", "posture_up", "strip_hands", "two_on_one", "tie_up", "frame", "stance_shift"]
+const CLINCH_LEAST: float = 3.0
+const GROUND_LEAST: float = 1.0
 
 ## The stats that decide who's better on the feet, in the clinch, and on the mat for the man on top and the one under.
 const FEET_STATS: Array[String] = ["boxing", "kicking", "power", "striking_defense", "footwork", "chin"]
@@ -157,7 +160,6 @@ static var _worth: Dictionary = {}
 ## The numbers above as this fighter has them, so tools/ai_duel.gd can try others in one corner (--with, --other).
 var worth_pull: float = WORTH_PULL
 var strike_pull: float = STRIKE_PULL
-var guard_pull: float = GUARD_PULL
 var cover_share: float = 1.0
 var wait_pull: float = WAIT_PULL
 var stamina_price: float = STAMINA_PRICE
@@ -167,7 +169,7 @@ var spots: Dictionary = {}
 
 var without: Dictionary = {}
 
-## What of the other man's he has read and not dealt with yet: "" (nothing), "strike", "shot" or GUARDS (reads()).
+## What of the other man's he has read and not dealt with yet: "" (nothing), "strike" or "shot" (reads()).
 var reading: String = ""
 
 ## How often each man has thrown each move lately, fading (PATTERNS).
@@ -408,7 +410,7 @@ static func spot(view: FightView, read: String = "") -> String:
 		if hurt != "":
 			return where + hurt
 		if read != "":
-			return (GUARDS if read == GUARDS else "reads a " + read) + " " + view.band()
+			return "reads a " + read + " " + view.band()
 		return where + (" fence" if view.my_cage_proximity() == Octagon.CAGE_PINNED else " " + view.band())
 	if where == PositionLibrary.CLINCH:
 		return where + (hurt if hurt != "" else (" held" if view.held_on_fence() else (" holding" if view.opponent_held_on_fence() else "")))
@@ -432,17 +434,24 @@ func worth(view: FightView, action: Dictionary, chance: float) -> float:
 			spots = _worth
 		_here = spots.get(spot(view, reading), {})
 	if not _here.has(action.id):
-		return INF
+		return _least(action) if SET_UPS.has(action.id) else INF
 	var known: Array = _here[action.id]
 	var points: float = known[0] + known[2] * (belief(action.id, chance) - known[1])
 	if known[4] != 0.0 and has(EDGE):
 		points += known[4] * (edge(view, action) - known[3])
-	points = clampf(points, WORTH_LEAST, WORTH_MOST)
+	points = clampf(points, _least(action), WORTH_MOST)
 	if plan == CHASE:
 		points += CHASE_FINISH * known[5]  # Points won't do it any more: what might finish it?
 	elif plan == BANK:
 		points -= BANK_FINISHED * maxf(0.0, known[6])  # The only way to lose is to get caught.
 	return points - price * float(action.stamina_cost)
+
+
+## The least a move can be worth to him: hand fighting never less than its CLINCH_LEAST or GROUND_LEAST.
+static func _least(action: Dictionary) -> float:
+	if not SET_UPS.has(action.id):
+		return WORTH_LEAST
+	return GROUND_LEAST if action.category == "ground" else CLINCH_LEAST
 
 
 ## How much better he is, against this man, where the move takes the fight than where they are now (−2 to 2): 0 for a

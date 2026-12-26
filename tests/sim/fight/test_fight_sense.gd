@@ -59,6 +59,13 @@ func test_a_move_worth_less_than_waiting_mostly_waits() -> void:
 	assert_gt(_sense(sim).goes_for(view, _actions.get_action("double_leg"), 0.8), 0.9, "the same shot at good odds doesn't")
 
 
+func test_hand_fighting_is_never_judged_on_the_next_few_seconds_alone() -> void:
+	var sim: FightSim = _sim(100)
+	_sense(sim).spots = { "standing pocket": { "head_post": [-4.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 500] } }
+	assert_eq(_worth(sim, "head_post", 0.5), FightSense.CLINCH_LEAST, "a grip pays off later")
+	assert_eq(_worth(sim, "swat_post", 0.5), FightSense.CLINCH_LEAST, "also when the table hasn't seen it here")
+
+
 func test_his_corner_asking_for_a_move_ends_the_waiting() -> void:
 	var sim: FightSim = _sim(100)
 	var layer: DecisionLayer = sim.decisions[0]
