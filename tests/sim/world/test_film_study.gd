@@ -3,6 +3,10 @@ extends GutTest
 ## marks judged against it, his habit named from three, the session's score, and a played session finding the habit for
 ## sure in a career.
 
+## A tape where his habit goes off often enough. About one tape in ten never gets there in FilmStudy.TRIES fights and
+## keeps the best it saw, so when fights change this can need another seed (7 until D519).
+const TAPE_SEED: int = 9
+
 var _roster: FighterLibrary
 var _actions: ActionLibrary
 var _kicker: Dictionary
@@ -13,11 +17,11 @@ func before_all() -> void:
 	_roster = FighterLibrary.load_dir()
 	_actions = ActionLibrary.load_dir()
 	_kicker = StyleLibrary.shared().generate("kicker", 1, 0, _roster)
-	_study = FilmStudy.new(_kicker, {}, true, 50.0, 7, _roster, _actions)
+	_study = FilmStudy.new(_kicker, {}, true, 50.0, TAPE_SEED, _roster, _actions)
 
 
 func _fresh() -> FilmStudy:
-	return FilmStudy.new(_kicker, {}, true, 50.0, 7, _roster, _actions)
+	return FilmStudy.new(_kicker, {}, true, 50.0, TAPE_SEED, _roster, _actions)
 
 
 func test_the_tape_is_a_minute_of_him_with_his_habit_going_off_at_least_twice() -> void:
