@@ -4578,7 +4578,7 @@ at 20 under half, so a dim brawler still makes dim choices.
 | **The tank** (D514) | Below 65% every point of stamina costs him something, up to 0.4 of a judges' point at 25%, so tired men pick their shots. In the last minute of a round it costs less, and nothing at the end of the fight. | `STAMINA_PRICE` 0.4, `PRICE_FROM`, `PRICE_FULL`, `PRICE_BETWEEN` |
 | **Patterns** (D515) | From the third time in half a minute he sees the same move coming, 6% better each time (at most 25%), and says so in the feed: *has seen enough of the jab: he's timing it now*. And he throws his own a little less when he's been leaning on it (5% a repeat, so a jabber still jabs) | `PATTERN_FROM` 2, `PATTERN_HALF_LIFE` 300 ticks, `PATTERN_READ`, `PATTERN_READ_MAX`, `PATTERN_MIX` 0.95 |
 | **The scorecards and the clock** (D512) | He keeps his own count of the rounds and how this one's going, wrong by up to 15 points when he's not smart. When only a finish will do he goes for broke: all the pace and risk he has, the moves that finish fights, and no thought for his tank. Needing the round he picks up the pace, comfortably ahead he keeps his distance and takes no risks, and a close round is worth stealing in its last 90 seconds. Under PRIDE rules, where the judges look at the whole fight, he counts everything scored so far instead of rounds. The feed says so once a round | `SHIFTS`, `CHASE_FINISH` 12, `BANK_FINISHED` 12, `CLOSE_ROUND` 8, `CLEAR_ROUND` 15, `LATE_TICKS` 900, `MISREAD` 15, `WIN_BACK` 60 (PRIDE) |
-| **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. The feed says that too | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
+| **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. A pure striker (Base −100) still never shoots. The feed says that too | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
 
 ### 48.2 What it's worth
 Each part was tested on its own: the AI with it against the AI without it, 720 to 1,920 fights between the 16 styles, each seed
@@ -4639,10 +4639,28 @@ same two fighters and the same seed, played both ways round, so only the differe
 It prints the win rate with its 95% range, the judges' points per five minutes, how many fights end early and which fighters gain.
 
 ### 48.5 Balance, and the referee (D518)
-Smarter fighters finish better: a rocked man gets hit with what hurts, so early endings went from 47% to 58% of fights and
+Smarter fighters finish better: a rocked man gets hit with what hurts, so at first early endings went from 47% to 58% of fights and
 referee's stoppages from 29% to 40%. So the referee gives a hurt man one more clean shot: 3 unanswered clean head shots on a
 rocked man stop it, not 2 (§24.2, `STOP_UNANSWERED` in `sim/fight/fight_sim.gd`). A hurt man gets a chance to clear his head,
 or gets knocked out cold.
+
+Every style against every style (`tools/balance.gd`, no calls; before = 40 fights a pairing on main, now = 20):
+
+| | Before | Now |
+|---|---|---|
+| Ends early | 47% (TKO 29, submission 11, KO 7) | 41% (TKO 18, KO 13, submission 11) |
+| Over in the first round / the first minute | 17% / 4% | 11% / 2.5% |
+| Takedowns tried and landed, both men | 20.8, 7.2 | 15.7, 5.6 |
+| Pressure wrestler's shots a fight | 34 | 24 |
+| Rocks / knockdowns, both men | 4.4 / 0.4 | 6.9 / 0.7 |
+| Draws, 10-10 cards (D97) | 0.5%, 0% | 0.5%, 0% |
+| Kicker against the Boxer (within 60/40) | 40% | 44% (200 fights) |
+| Best and worst style against the field | Karate 69%, Boxer 35% | Karate 67%, Boxer 35% |
+| How far the pairings are from even, luck taken out (standard deviation) | 26 points | 25 points |
+
+Against the field now: Karate 67%, Sambo 60, Muay Thai 59, Sprawl-and-brawl 58, Ground-and-pound 56, Judoka 54, Leg-kick
+specialist 54, BJJ 52, Wrestler 51, Kicker 50, Pressure wrestler 50, Dirty boxer 42, Counter-striker 39, Brawler 38, Volume
+striker 36, Boxer 35. Thinking harder evens out the middle; the styles that beat the Boxer still do, because everyone thinks harder.
 
 ### 48.6 Tried and left out
 - **Covering up only when he's seen a strike coming.** The audit called shelling up on the spot a weak spot. But with the same
