@@ -154,6 +154,26 @@ func test_a_man_losing_on_the_feet_looks_for_the_clinch_and_the_mat() -> void:
 	assert_eq(sense.news.size(), 2)
 
 
+func test_the_feed_says_whether_hes_losing_it_there_or_winning_it_somewhere_else() -> void:
+	var sim: FightSim = _sim()
+	var beaten: FightSense = _sense(sim)
+	beaten._places[FightSense.OUTSIDE] = [10.0, 90.0]
+	beaten._places[FightSense.INSIDE] = [10.0, 90.0]
+	beaten.look(sim.views[0])
+	assert_string_contains(_feed_line(sim, beaten), "isn't winning it on the feet")
+	sim = _sim()
+	var winning: FightSense = _sense(sim)
+	winning._places[FightSense.OUTSIDE] = [90.0, 10.0]
+	winning._places[FightSense.INSIDE] = [90.0, 10.0]
+	winning.look(sim.views[0])
+	assert_string_contains(_feed_line(sim, winning), "is winning it on the feet")  # Not a word about a mat they've never been on.
+
+
+## What the feed says about the first change of plan he had to tell it.
+func _feed_line(sim: FightSim, sense: FightSense) -> String:
+	return FightLogFormatter.describe(FightEvent.new(10, 1, FightEvent.CHANGED_PLAN, 0, sense.news[0]), sim)
+
+
 # --- The scorecards and the clock ----------------------------------------------------
 
 ## What he's fighting for, this many rounds up with this many left after this one, `ahead` in it and `left` ticks to go.

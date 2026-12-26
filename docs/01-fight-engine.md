@@ -4578,7 +4578,7 @@ at 20 under half, so a dim brawler still makes dim choices.
 | **The tank** (D514) | Below 65% every point of stamina costs him something, up to 0.4 of a judges' point at 25%, so tired men pick their shots. In the last minute of a round it costs less, and nothing at the end of the fight. | `STAMINA_PRICE` 0.4, `PRICE_FROM`, `PRICE_FULL`, `PRICE_BETWEEN` |
 | **Patterns** (D515) | From the third time in half a minute he sees the same move coming, 6% better each time (at most 25%), and says so in the feed: *has seen enough of the jab: he's timing it now*. And he throws his own a little less when he's been leaning on it (5% a repeat, so a jabber still jabs) | `PATTERN_FROM` 2, `PATTERN_HALF_LIFE` 300 ticks, `PATTERN_READ`, `PATTERN_READ_MAX`, `PATTERN_MIX` 0.95 |
 | **The scorecards and the clock** (D512) | He keeps his own count of the rounds and how this one's going, wrong by up to 15 points when he's not smart. When only a finish will do he goes for broke: all the pace and risk he has, the moves that finish fights, and no thought for his tank. Needing the round he picks up the pace, comfortably ahead he keeps his distance and takes no risks, and a close round is worth stealing in its last 90 seconds. Under PRIDE rules, where the judges look at the whole fight, he counts everything scored so far instead of rounds. The feed says so once a round | `SHIFTS`, `CHASE_FINISH` 12, `BANK_FINISHED` 12, `CLOSE_ROUND` 8, `CLEAR_ROUND` 15, `LATE_TICKS` 900, `MISREAD` 15, `WIN_BACK` 60 (PRIDE) |
-| **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. A pure striker (Base −100) still never shoots. The feed says that too | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
+| **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. A pure striker (Base −100) still never shoots. The feed says that too, and whether it's because he's losing it where it is (*isn't winning it on the feet: he's looking to grab him*) or winning it where he's going (*is winning it on the feet: he wants to keep it there*) | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
 
 ### 48.2 What it's worth
 Each part was tested on its own: the AI with it against the AI without it, 720 to 1,920 fights between the 16 styles, each seed
@@ -4656,7 +4656,7 @@ Every style against every style (`tools/balance.gd`, no calls; before = 40 fight
 | Pressure wrestler's shots a fight | 34 | 24 |
 | Rocks / knockdowns, both men | 4.4 / 0.4 | 6.9 / 0.7 |
 | Draws, 10-10 cards (D97) | 0.5%, 0% | 0.5%, 0% |
-| Kicker against the Boxer (within 60/40) | 40% | 44% (200 fights) |
+| Kicker against the Boxer (within 60/40) | 40% | 42% (500 fights) |
 | Best and worst style against the field | Karate 69%, Boxer 35% | Karate 67%, Boxer 35% |
 | How far the pairings are from even, luck taken out (standard deviation) | 26 points | 25 points |
 
@@ -4675,7 +4675,7 @@ striker 36, Boxer 35. Thinking harder evens out the middle; the styles that beat
   fewer (−9.5 to −0.7). A grab that fails still gets him off the fence often enough.
 - **Spending a full tank.** With more left than he needed he pushed the pace (+0.6% wins). But more Pace also walks a fighter in closer,
   so outside fighters gave their range away: the Kicker beat the Boxer 20% of the time, not 40%. Only leading more often, from the same
-  range, still left him at 32–34%. Without it he wins 44%.
+  range, still left him at 32–34%. Without it he wins 42%.
 - **More patience** (`WAIT_PULL` 0.8 against 0.4): −1.4%.
 - **Outside fighters throwing more when they're crowded** (`CROWDED_RATE` 0.8 against 0.35): −0.2%. **Walking in faster** (`STALK_BASE`
   0.8 against 0.5, both in `fighter_ai.gd`): −1.7%.

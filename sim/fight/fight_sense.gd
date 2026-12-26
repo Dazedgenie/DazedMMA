@@ -152,6 +152,8 @@ const ADAPT_PULL: float = 40.0
 const ADAPT_MOST: float = 35.0
 ## The feed says so from this much.
 const ADAPT_TOLD: float = 15.0
+const MORE := "+"
+const LESS := "-"
 
 ## spot → move → [worth at average odds and edge, average odds, worth of a whole point of odds, average edge, worth of
 ## a whole point of edge, how much likelier (%) he is to finish it soon after, how much likelier to be finished, looks],
@@ -276,8 +278,8 @@ func _adapt(view: FightView) -> void:
 	_seen_his = view.his_round_points()
 	_adapted[StyleLeanings.BASE] = _pulled(_going([TIED, MAT]) - _going([OUTSIDE, INSIDE]))
 	_adapted[StyleLeanings.RANGE] = _pulled(_going([INSIDE]) - _going([OUTSIDE]))
-	_tell_adapted(StyleLeanings.BASE, MAT, OUTSIDE)
-	_tell_adapted(StyleLeanings.RANGE, INSIDE, OUTSIDE)
+	_tell_adapted(StyleLeanings.BASE, [TIED, MAT], [OUTSIDE, INSIDE])
+	_tell_adapted(StyleLeanings.RANGE, [INSIDE], [OUTSIDE])
 
 
 func _place(view: FightView) -> String:
@@ -303,12 +305,14 @@ func _pulled(better: float) -> float:
 	return clampf(better * adapt_pull * iq, -ADAPT_MOST, ADAPT_MOST)
 
 
-func _tell_adapted(leaning: String, up: String, down: String) -> void:
+## Where the leaning takes him when it goes `up`, and where when it goes `down`.
+func _tell_adapted(leaning: String, up: Array[String], down: Array[String]) -> void:
 	var by: float = _adapted[leaning]
-	var toward: String = leaning + (up if by > 0.0 else down)
+	var more: bool = by > 0.0
+	var toward: String = leaning + (MORE if more else LESS)
 	if absf(by) >= ADAPT_TOLD and not _switched.has(toward):
 		_switched[toward] = true
-		news.append({ "why": SWITCH, "leaning": leaning, "more": by > 0.0 })
+		news.append({ "why": SWITCH, "leaning": leaning, "more": more, "losing": _going(down if more else up) < 0.0 })
 
 
 func _fade(now: int) -> void:

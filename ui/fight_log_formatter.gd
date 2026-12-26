@@ -59,6 +59,18 @@ static func describe(event: FightEvent, sim: FightSim) -> String:
 	return _describe(event, sim)
 
 
+## Why he's taking the fight somewhere else (D516): he's losing it where it is, or winning it where he's going.
+static func _switched(event: FightEvent) -> String:
+	var losing: bool = event.data.get("losing", true)
+	if event.data.get("leaning", "") == StyleLeanings.RANGE:
+		if event.data.more:
+			return "%s is getting the worse of it from range: he's walking him down" if losing else "%s likes it up close: he's walking him down"
+		return "%s doesn't like it up close: he's staying on the outside" if losing else "%s is winning it from range: he's staying on the outside"
+	if event.data.more:
+		return "%s isn't winning it on the feet: he's looking to grab him" if losing else "%s is winning it in close: he wants to grab him again"
+	return "%s doesn't like it on the mat: he wants this one standing" if losing else "%s is winning it on the feet: he wants to keep it there"
+
+
 static func _describe(event: FightEvent, sim: FightSim) -> String:
 	var who: String = _fighter(event.actor, sim)
 	match event.type:
@@ -211,9 +223,7 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 				FightSense.SAVE:
 					return "%s is blowing hard and starts picking his shots" % who
 				FightSense.SWITCH:
-					if event.data.get("leaning", "") == StyleLeanings.RANGE:
-						return ("%s likes it up close: he's walking him down" if event.data.more else "%s doesn't like it up close: he's staying on the outside") % who
-					return ("%s isn't winning it on the feet: he's looking to grab him" if event.data.more else "%s doesn't like it on the mat: he wants this one standing") % who
+					return _switched(event) % who
 			return "%s has seen enough of the %s: he's timing it now" % [who, _action_name(event.data.get("action_id", ""), sim).to_lower()]
 		FightEvent.POST_ENDED:
 			var how: String = String(event.data.get("how", FightSim.POST_TIME))
