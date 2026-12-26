@@ -1338,9 +1338,9 @@ func test_the_worth_table_knows_the_main_spots_and_only_real_moves() -> void:
 			var row: Variant = spots[spot][id]
 			if not _items("actions").has(id):
 				problems.append("move_worth: '%s' knows '%s', which is not in data/actions" % [spot, id])
-			if not row is Array or (row as Array).size() != 6 or not (row as Array).all(func(n: Variant) -> bool: return typeof(n) == TYPE_FLOAT):
-				problems.append("move_worth: %s in '%s' is not six numbers" % [id, spot])
-			elif float(row[1]) < 0.0 or float(row[1]) > 1.0 or float(row[5]) < 1.0:
+			if not row is Array or (row as Array).size() != 8 or not (row as Array).all(func(n: Variant) -> bool: return typeof(n) == TYPE_FLOAT):
+				problems.append("move_worth: %s in '%s' is not eight numbers" % [id, spot])
+			elif float(row[1]) < 0.0 or float(row[1]) > 1.0 or float(row[7]) < 1.0:
 				problems.append("move_worth: %s in '%s' has odds outside 0–1 or no looks" % [id, spot])
 	_report(problems)
 

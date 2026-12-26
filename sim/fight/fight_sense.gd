@@ -448,9 +448,16 @@ func worth(view: FightView, action: Dictionary, chance: float) -> float:
 ## How much better he is, against this man, where the move takes the fight than where they are now (−2 to 2): 0 for a
 ## move that leaves it there.
 func edge(view: FightView, action: Dictionary) -> float:
-	var to: String = ON_TOP if action.category == "takedown" else TAKES_IT.get(action.id, "")
-	if to == "":
-		return 0.0
+	var to: String = goes_to(action)
+	return 0.0 if to == "" else edge_at(view, to)
+
+
+static func goes_to(action: Dictionary) -> String:
+	return ON_TOP if action.category == "takedown" else TAKES_IT.get(action.id, "")
+
+
+## How much better he is there than here.
+func edge_at(view: FightView, to: String) -> float:
 	if _better.is_empty():
 		var me: FighterState = view.me
 		var him: FighterState = view.opponent

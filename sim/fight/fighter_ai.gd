@@ -945,10 +945,10 @@ func _cover(view: FightView, layer: DecisionLayer) -> Decision:
 	return null
 
 
-## Whether a strike of the other man's is on its way that reaches from here.
+## Whether a strike of the other man's that reaches from here is on its way and has had time to register.
 func _shot_coming(view: FightView) -> bool:
 	var o: FighterState = view.opponent
-	if o.is_free() or o.phase == "recovery":
+	if o.is_free() or o.phase == "recovery" or _opp.is_empty() or _opp.id != o.action_id or view.now < _opp.notice:
 		return false
 	var action: Dictionary = view.actions.get_action(o.action_id)
 	return action.category == STRIKE and action.ranges.has(view.band())

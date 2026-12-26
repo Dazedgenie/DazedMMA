@@ -2,7 +2,11 @@ extends GutTest
 ## What a fighter makes of the fight he's in (FightSense, docs/01 §48, D511–D515): what a move is worth from here,
 ## what has worked, the gas tank, the other man's patterns, the scorecards and the clock.
 
-const TABLE := { "standing pocket": { "jab": [2.0, 0.5, 10.0, 0.0, 0.0, 500], "hook": [6.0, 0.5, 10.0, 2.0, 1.5, 500], "double_leg": [-3.0, 0.4, 10.0, 0.0, 0.0, 500] } }
+## spot → move → worth, odds, by odds, edge, by edge, finishes, finished, looks.
+const TABLE := { "standing pocket": {
+	"jab": [2.0, 0.5, 10.0, 0.0, 0.0, 0.0, 0.0, 500], "hook": [6.0, 0.5, 10.0, 0.0, 0.0, 2.0, 1.5, 500],
+	"double_leg": [-3.0, 0.4, 10.0, 0.0, 20.0, 0.0, 0.0, 500],
+} }
 
 var _actions: ActionLibrary
 
@@ -12,8 +16,8 @@ func before_all() -> void:
 
 
 ## Two men in the pocket, the first with this Fight IQ, knowing only TABLE.
-func _sim(iq: int = 50) -> FightSim:
-	var sim := FightSim.new(7, [FighterState.new("Reader", { "fight_iq": iq }, ["jab", "hook", "double_leg"], 0.05), FighterState.new("Other")], _actions)
+func _sim(iq: int = 50, his: Dictionary = {}) -> FightSim:
+	var sim := FightSim.new(7, [FighterState.new("Reader", { "fight_iq": iq }, ["jab", "hook", "double_leg"], 0.05), FighterState.new("Other", his)], _actions)
 	sim.fighters[0].pos = Vector2(-0.6, 0.0)
 	sim.fighters[1].pos = Vector2(0.6, 0.0)
 	var sense: FightSense = _sense(sim)
@@ -66,6 +70,15 @@ func test_a_shot_that_keeps_getting_stuffed_stops_looking_good() -> void:
 	assert_gt(_worth(sim, "double_leg", 0.6), fresh, "and more once they start working")
 
 
+func test_a_takedown_is_worth_more_on_a_man_who_is_lost_on_his_back() -> void:
+	var lost: float = _worth(_sim(50, { "guard": 20, "scrambles": 20, "submission_defense": 20 }), "double_leg", 0.4)
+	var even: float = _worth(_sim(), "double_leg", 0.4)
+	var at_home: float = _worth(_sim(50, { "guard": 80, "scrambles": 80, "submission_defense": 80 }), "double_leg", 0.4)
+	assert_almost_eq(even, -3.0, 0.001)
+	assert_almost_eq(lost - even, 6.0, 0.001, "30 stat points better on the mat than on the feet")
+	assert_lt(at_home, even, "nobody shoots on the man who wants to be there")
+
+
 # --- The gas tank ------------------------------------------------------------------
 
 func test_a_tired_fighter_counts_what_a_move_costs_him() -> void:
@@ -104,6 +117,31 @@ func test_a_fighter_mixes_up_what_he_throws_too_often() -> void:
 		_sense(sim).threw("jab")
 	assert_lt(_sense(sim).mixing("jab"), 0.7)
 	assert_eq(_sense(sim).mixing("hook"), 1.0)
+
+
+# --- Where he's winning it -----------------------------------------------------------
+
+func test_a_man_losing_on_the_feet_looks_for_the_clinch_and_the_mat() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	assert_eq(sense.shift(StyleLeanings.BASE), 0.0, "nothing has happened yet")
+	sim._round_points[1] = 60.0
+	sense.look(sim.views[0])
+	assert_gt(sense.shift(StyleLeanings.BASE), 15.0, "beaten to the punch: he'd rather grab him")
+	assert_lt(sense.shift(StyleLeanings.RANGE), -15.0, "and not stand in front of him either")
+	assert_eq(sense.news.size(), 2, "the feed hears about both, once")
+	sense.look(sim.views[0])
+	assert_eq(sense.news.size(), 2)
+
+
+func test_a_fresh_man_late_in_the_fight_picks_up_the_pace() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	var early: float = sense.shift(StyleLeanings.PACE)
+	sim.clock.current_round = sim.clock.rounds
+	sense.without[FightSense.ARC] = true
+	sense.look(sim.views[0])
+	assert_gt(sense.shift(StyleLeanings.PACE), early + 20.0)
 
 
 # --- The scorecards and the clock ----------------------------------------------------
@@ -165,4 +203,5 @@ func test_with_every_part_switched_off_he_fights_as_before() -> void:
 	assert_eq(sense.price, 0.0)
 	assert_eq(sense.seen_it("jab") + sense.seen_it("jab") + sense.seen_it("jab") + sense.seen_it("jab"), 0.0)
 	assert_eq(sense.plan, FightSense.EVEN)
-	assert_eq(sense.shift(StyleLeanings.PACE), 0.0)
+	for leaning in StyleLeanings.LEANINGS:
+		assert_eq(sense.shift(leaning), 0.0)
