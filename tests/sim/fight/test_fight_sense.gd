@@ -133,9 +133,9 @@ func test_a_move_he_keeps_seeing_gets_easier_to_read() -> void:
 func test_a_fighter_mixes_up_what_he_throws_too_often() -> void:
 	var sim: FightSim = _sim()
 	assert_eq(_sense(sim).mixing("jab"), 1.0)
-	for n in 6:
+	for n in 8:
 		_sense(sim).threw("jab")
-	assert_lt(_sense(sim).mixing("jab"), 0.7)
+	assert_between(_sense(sim).mixing("jab"), 0.6, 0.85, "a bit less keen: a jabber still jabs")
 	assert_eq(_sense(sim).mixing("hook"), 1.0)
 
 

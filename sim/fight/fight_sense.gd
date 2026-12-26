@@ -11,8 +11,6 @@ extends RefCounted
 const MEMORY := "memory"
 ## Fights to the scorecards and the clock: protects a lead, chases a finish, steals a close round, saves his tank.
 const ARC := "arc"
-## Rocked, he only shells up when a shot is coming, and gets out of there the rest of the time.
-const SURVIVE := "survive"
 ## Knows what each move is worth in the spot he's in, from the fighters' own fights (tools/move_worth.gd).
 const WORTH := "worth"
 ## Spends his gas tank like it has to last: the emptier it is, the more a move has to be worth its stamina.
@@ -24,7 +22,7 @@ const ADAPT := "adapt"
 ## Knows where he's the better man: a move that takes the fight there is worth more to him (part of WORTH).
 const EDGE := "edge"
 ## The parts, in the order docs/01 §48 describes them.
-const PARTS: Array[String] = [WORTH, EDGE, MEMORY, TANK, PATTERNS, ARC, SURVIVE, ADAPT]
+const PARTS: Array[String] = [WORTH, EDGE, MEMORY, TANK, PATTERNS, ARC, ADAPT]
 
 ## What he believes before trying a move counts as this many tries of it (MEMORY).
 const PRIOR_TRIES: float = 4.0
@@ -47,16 +45,16 @@ const SWITCH := "switch"
 ## What each does to his leanings (points on the −100…+100 scales), before Fight IQ (ARC_IQ_MIN to 1.5 times).
 const SHIFTS := {
 	EVEN: {},
-	CHASE: { StyleLeanings.PACE: 40.0, StyleLeanings.RISK: 50.0 },
+	CHASE: { StyleLeanings.PACE: 100.0, StyleLeanings.RISK: 100.0 },
 	PRESS: { StyleLeanings.PACE: 30.0, StyleLeanings.RISK: 15.0 },
-	BANK: { StyleLeanings.PACE: -25.0, StyleLeanings.RISK: -40.0 },
+	BANK: { StyleLeanings.PACE: -40.0, StyleLeanings.RISK: -60.0, StyleLeanings.RANGE: -40.0 },
 	SAVE: { StyleLeanings.PACE: -20.0 },
 }
 const ARC_IQ_MIN: float = 0.4
 ## Chasing, each percent likelier a move is to finish it is worth this many of the judges' points more; protecting a
 ## lead, each percent likelier he is to be finished himself costs him this many.
-const CHASE_FINISH: float = 2.0
-const BANK_FINISHED: float = 2.0
+const CHASE_FINISH: float = 12.0
+const BANK_FINISHED: float = 12.0
 ## A round within this many of the judges' points is one he calls close.
 const CLOSE_ROUND: float = 8.0
 ## Ahead by this many he calls it his.
@@ -122,7 +120,7 @@ const TANK_IQ_MAX: float = 1.5
 ## With more left than he'll need (SPARE_END at the last bell to SPARE_START at the first), he spends it: each whole
 ## tank too much is worth this much Pace.
 const SPEND_PACE: float = 80.0
-const SPARE_START: float = 0.95
+const SPARE_START: float = 1.0
 const SPARE_END: float = 0.1
 
 # --- Patterns (PATTERNS) ---
@@ -135,7 +133,7 @@ const PATTERN_READ_MAX: float = 0.25
 ## The feed says he's timing it from this much.
 const PATTERN_TOLD: float = 0.15
 ## And for his own: weight × this for each one past PATTERN_FROM, to the power of Fight IQ / 50.
-const PATTERN_MIX: float = 0.85
+const PATTERN_MIX: float = 0.95
 
 # --- Where he's winning it (ADAPT) ---
 ## Where the fight can be, as he keeps count of it: out at range, up close, tied up, on the mat.
@@ -160,7 +158,6 @@ static var _worth: Dictionary = {}
 ## The numbers above as this fighter has them, so tools/ai_duel.gd can try others in one corner (--with, --other).
 var worth_pull: float = WORTH_PULL
 var strike_pull: float = STRIKE_PULL
-var cover_share: float = 1.0
 var wait_pull: float = WAIT_PULL
 var stamina_price: float = STAMINA_PRICE
 var adapt_pull: float = ADAPT_PULL
@@ -366,7 +363,9 @@ func _next_round(view: FightView) -> void:
 		rounds_up += 1 if margin > 0.0 else -1
 	_round = view.round_number()
 	_told.clear()
-	_misread = (view.roll() - 0.5) * 2.0 * MISREAD * (1.0 - iq / 2.0)
+	# Off the fight's seed but not its dice: how a man reads a round mustn't change how the punches in it land.
+	var guess: float = float(hash([view.fight_seed(), view.index, _round]) % 1000) / 999.0
+	_misread = (guess * 2.0 - 1.0) * MISREAD * (1.0 - iq / 2.0)
 
 
 func _plan(view: FightView) -> String:
@@ -442,7 +441,8 @@ func worth(view: FightView, action: Dictionary, chance: float) -> float:
 	points = clampf(points, _least(action), WORTH_MOST)
 	if plan == CHASE:
 		points += CHASE_FINISH * known[5]  # Points won't do it any more: what might finish it?
-	elif plan == BANK:
+		return points  # And there's nothing to save the tank for.
+	if plan == BANK:
 		points -= BANK_FINISHED * maxf(0.0, known[6])  # The only way to lose is to get caught.
 	return points - price * float(action.stamina_cost)
 

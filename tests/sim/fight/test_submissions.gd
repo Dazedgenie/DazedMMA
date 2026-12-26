@@ -279,6 +279,7 @@ func test_underneath_the_ai_goes_for_a_triangle_when_the_top_fighters_posture_is
 	var red := FighterState.new("Red", { "submissions": 100 }, ["triangle"], 0.015)
 	var blue := FighterState.new("Blue", { "submission_defense": 100, "top_control": 100 }, [], 0.0)
 	var sim := FightSim.new(SEED, [red, blue], _actions, 1, 300)
+	sim.decisions[0].ai.sense.without[FightSense.WORTH] = true  # Blue never taps, so he'd wait for a better chance (D511).
 	sim.apply_transition(1, "double_leg")
 	var starts: Array[int] = []
 	for n in 1500:

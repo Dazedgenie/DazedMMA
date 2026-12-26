@@ -292,6 +292,10 @@ func rounds() -> int:
 	return _sim().clock.rounds
 
 
+func fight_seed() -> int:
+	return _sim().fight_seed
+
+
 ## The share of the fight still to come, 1 at the first bell and 0 at the last.
 func share_left() -> float:
 	var c: FightClock = _sim().clock

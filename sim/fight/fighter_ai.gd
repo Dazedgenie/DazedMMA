@@ -919,24 +919,13 @@ func _cover(view: FightView, layer: DecisionLayer) -> Decision:
 	if _cover_roll < 0.0:
 		return null
 	var chance: float = COVER_BASE + COVER_PER_IQ * view.me.effective_stat("fight_iq") / 100.0
-	if _cover_roll >= layer.cover_chance(view, chance * sense.cover_share):
+	if _cover_roll >= layer.cover_chance(view, chance):
 		return null
-	if sense.has(FightSense.SURVIVE) and not _shot_coming(view):
-		return null  # Nothing to shell up from yet: use the moment to get out of there (D513).
 	for id in _all_moves(view):
 		var action: Dictionary = view.actions.get_action(id)
 		if action.category == DEFENSE and action.defense.has("head_share") and _usable(view, action):
 			return Decision.new(id, DecisionLayer.AI, "covers up")
 	return null
-
-
-## Whether a strike of the other man's that reaches from here is on its way and has had time to register.
-func _shot_coming(view: FightView) -> bool:
-	var o: FighterState = view.opponent
-	if o.is_free() or o.phase == "recovery" or _opp.is_empty() or _opp.id != o.action_id or view.now < _opp.notice:
-		return false
-	var action: Dictionary = view.actions.get_action(o.action_id)
-	return action.category == STRIKE and action.ranges.has(view.band())
 
 
 ## Ticks until the opponent's move reaches its active phase (when a strike lands), 0 once it has:
