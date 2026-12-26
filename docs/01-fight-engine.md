@@ -4556,3 +4556,110 @@ clinch only on the man held there; the body shots, the smothered hand and the ho
 4 s, swatted, circled off and tied up; the Volume striker posts now and then and the Boxer never does but swats it; the
 wait between posts; *Post and dig!* on B), `tests/data/test_data_files.gd` (`posts_ms`, `clears_post`),
 `tests/sim/world/test_style_library.gd` (16 styles) and `tests/game/test_clinch_pair.gd` (the clinch pose).
+
+## 48. A fighter who knows the fight he's in (D510–D518)
+Kyle (2026-12-26): "perform an audit on the games ai fighting logic. Afterwards spend 3 hours improving it's weakest areas to start
+and then iterating overall please". The audit logged every decision in 480 fights and is written up at
+[Fighting AI audit](https://claude.ai/artifact/L8yXCZZBXToXuwKgg2frir). It found that fighters read, counter and move well but don't
+think about the fight they're in: they shoot on men they can't take down, flail off the bottom at 10% odds, tie up at the worst
+moments, jab a man who's out on his feet, and fight the last round the same way whether they're winning or losing.
+
+The fixes live in one new file, `sim/fight/fight_sense.gd` (`FightSense`), which each fighter's AI asks while it chooses. It never
+picks a move itself. **Fight IQ decides how much of it a fighter gets**: at 50 all of it as written below, at 90 nearly twice as much,
+at 20 under half, so a dim brawler still makes dim choices.
+
+### 48.1 What it does
+| Part | What he does now that he didn't | To change it (`sim/fight/fight_sense.gd`) |
+|---|---|---|
+| **Worth** (D511) | He knows what each move is worth from where he is: at this range, on the fence, tied up, hurt, on top or underneath, or having just read a punch. Good moves are picked more, and one worth less than doing nothing mostly waits for a better moment (a shot at 35% isn't taken; the same shot off a feint is). A finisher goes to the overhand and the uppercut when the other man's rocked, and nobody jabs him. A corner call for a move is never second-guessed | `WORTH_PULL` 0.2 (moves), `STRIKE_PULL` 0.1 (strikes: what a man likes to throw is his style), `WAIT_PULL` 0.4 and `WAIT_LEAST` 0.05 (how readily he waits) |
+| **Hand fighting** (D511) | Grips, frames, the head post and turning a man on the fence pay off later than the table looks, so they’re never worth less than 3 points to him in the clinch and 1 on the mat: without this the hand fighting (§40) dropped by two thirds | `SET_UPS`, `CLINCH_LEAST` 3.0, `GROUND_LEAST` 1.0 |
+| **Edge** (D511) | He knows where he's the better man. A takedown is worth more on a man with no guard, and a grappler doesn't break a clinch he's winning to box a boxer | `FEET_STATS`, `CLINCH_STATS`, `TOP_STATS`, `UNDER_STATS`, `TAKES_IT` |
+| **Memory** (D517) | A stuffed shot, a failed trip or a sweep that didn't come counts against the next one, as missed strikes always have; the ones that work count for it. What he could tell by looking counts as 4 tries | `PRIOR_TRIES` 4 |
+| **The tank** (D514) | Below 65% every point of stamina costs him something, up to 0.4 of a judges' point at 25%, so tired men pick their shots. In the last minute of a round it costs less, and nothing at the end of the fight. With more left than he'll need he spends it: a fresh man in the third pushes the pace | `STAMINA_PRICE`, `PRICE_FROM`, `PRICE_FULL`, `PRICE_BETWEEN`; `SPEND_PACE` 80, `SPARE_START`, `SPARE_END` |
+| **Patterns** (D515) | From the third time in half a minute he sees the same move coming, 6% better each time (at most 25%), and says so in the feed: *has seen enough of the jab: he's timing it now*. And he throws his own a little less when he's been leaning on it (5% a repeat, so a jabber still jabs) | `PATTERN_FROM` 2, `PATTERN_HALF_LIFE` 300 ticks, `PATTERN_READ`, `PATTERN_READ_MAX`, `PATTERN_MIX` 0.95 |
+| **The scorecards and the clock** (D512) | He keeps his own count of the rounds and how this one's going, wrong by up to 15 points when he's not smart. When only a finish will do he goes for broke: all the pace and risk he has, the moves that finish fights, and no thought for his tank. Needing the round he picks up the pace, comfortably ahead he keeps his distance and takes no risks, and a close round is worth stealing in its last 90 seconds. The feed says so once a round | `SHIFTS`, `CHASE_FINISH` 12, `BANK_FINISHED` 12, `CLOSE_ROUND` 8, `CLEAR_ROUND` 15, `LATE_TICKS` 900, `MISREAD` 15 |
+| **Where he's winning it** (D516) | He counts who's getting the better of it at range, up close, in the clinch and on the mat, and leans up to 35 points (Base and Range) toward where it goes his way: beaten to the punch, he looks to grab him; hurt on the mat, he wants it standing. The feed says that too | `ADAPT_PULL` 40, `ADAPT_PRIOR` 60, `ADAPT_MOST` 35, `ADAPT_TOLD` 15 |
+
+### 48.2 What it's worth
+Each part was tested on its own: the AI with it against the AI without it, 720 to 1,920 fights between the 16 styles, each seed
+played both ways round (§48.4). Win % is how much more often than even he won; the range is where the true number is 95% of the time.
+
+| Part | Win % | Judges' points a round | |
+|---|---|---|---|
+| Worth, strength 0.1 | +7.6% (+3.8 to +11.4) | +16.9 | by far the biggest; strength 0.2 adds 3.5% more, 0.3 no sure gain on top |
+| Tank | +2.5% (−0.4 to +5.4) | | |
+| Where he's winning it | +2.0% (−0.9 to +4.9) | +5.6 | twice as strong: −1.4% |
+| Waiting (`WAIT_PULL` 0.4 against 0) | +1.7% | | |
+| Edge | +1.2% (−1.6 to +4.0) | +2.5 | |
+| Scorecards and clock | +1.2% (−1.6 to +3.9) | +2.4 | see below |
+| Patterns | +0.8% (−2.7 to +4.4) | | makes fighters mix it up |
+| Spending a full tank | +0.6% | +2.2 | busier last rounds |
+
+Only the first is sure on its own; the rest are kept because they point the right way and make him fight like someone who knows
+what's going on.
+
+Fighting to the clock shows in the fights it was made for (240 one-round fights): two rounds down he finds the finish in 19.6%
+of them (10.4% without it) and gets caught in 14.2% (9.2%); two rounds up against a man chasing like that he gets finished in
+17.1% (24.2% without it).
+
+### 48.3 The table of what moves are worth (D511)
+`data/ai/move_worth.json` (`docs/09` move_worth@1) is learned from the fighters' own fights by `tools/move_worth.gd`. It plays fights
+between men made from their style sheets, has them try a move at random 15% of the time so the rare ones get looked at, and writes
+down every choice: the spot, the move, the odds he saw and the judges' points he gained or lost over the next 8 seconds (a finish
+counts 40), less what he was gaining anyway. A move is worth how much better it did than doing nothing in the same spot, plus so much
+a point of odds, plus so much a point of how much better he is where the move takes the fight than where it is now (his ground game
+against a man's guard, his hands against the other man's). Counting the points over 16 seconds instead of 8 was tried and won 0.5% less.
+
+**Rebuild it whenever moves change** (new strikes, new odds, new damage):
+`godot --headless --script res://tools/move_worth.gd -- --fights=12` (1,440 fights, about 7 minutes on 4 cores; the table in the game is `--fights=12 --seed=601`).
+
+What the table says, over doing nothing:
+
+| Spot | Worth the most | Worth the least |
+|---|---|---|
+| In the pocket | Overhand +8.3, elbow +8.2, hook +6.8, uppercut +6.1 | Double leg −1.0, head post −0.9 |
+| At mid range | Hook +6.8, overhand +5.2, uppercut +5.2 | Body kick −1.5, double leg −1.2 (at the 38% it usually is) |
+| Against a rocked man | Overhand +15.1, head kick +12.6, cross +8.7 | Double leg +0.7, clinch entry +1.0 |
+| Reading a shot in the pocket | Knee +14.3, uppercut +9.6 | Jab +4.6 |
+| With the collar tie | Knee +11.1, elbow +9.2 | Breaking the clinch −6.3 |
+| Stuck in the collar tie | Turning him, short uppercut, outside trip +2.8 | Double leg −0.7, spinning off −0.2 |
+| On his back in the guard | Up-kick +8.4, sweep +5.7, armbar +4.8 | Wrist control −0.6 |
+| On top in mount | Elbow +9.8, armbar +4.5, hammerfist +4.0 | Taking the back −0.4 |
+
+At better odds each is worth more: a double leg from the pocket goes from −1.0 at 46% to about +0.9 at 70%.
+
+### 48.4 Measuring a change to the AI (D510)
+`tools/ai_duel.gd` puts the AI in one corner against the same AI with something switched off or a number changed in the other: the
+same two fighters and the same seed, played both ways round, so only the difference in thinking is left.
+
+- `godot --headless --script res://tools/ai_duel.gd -- --pairs=all --fights=3 --without=arc` (720 fights, about 3 minutes): what
+  fighting to the scorecards is worth. `--without` takes the parts' names in `FightSense.PARTS`, joined by `+`; `--base` switches
+  parts off for both.
+- `--with=worth_pull:0.3 --other=worth_pull:0.2`: one of FightSense's numbers against another. `spots:<file>` tries another table.
+
+It prints the win rate with its 95% range, the judges' points per five minutes, how many fights end early and which fighters gain.
+
+### 48.5 Balance, and the referee (D518)
+Smarter fighters finish better: a rocked man gets hit with what hurts, so early endings went from 47% to 58% of fights and
+referee's stoppages from 29% to 40%. So the referee gives a hurt man one more clean shot: 3 unanswered clean head shots on a
+rocked man stop it, not 2 (§24.2, `STOP_UNANSWERED` in `sim/fight/fight_sim.gd`). A hurt man gets a chance to clear his head,
+or gets knocked out cold.
+
+### 48.6 Tried and left out
+- **Covering up only when he's seen a strike coming.** The audit called shelling up on the spot a weak spot. But with the same
+  reaction time as everyone else he sees it too late (−1.0% wins), and covering up less costs (−2.1%). It's as it was.
+- **Tying up when he's rocked.** The table says a rocked man's grab costs him 1.8 points: it fails too often.
+- **Picking a defence by its worth** instead of its odds (−1.1%).
+- **Getting back to the range he planned.** The audit counted fighters who plan to stay at mid range spending 60% of that time in the
+  pocket. They do as well there as at mid range (+1.1 points in 5 seconds against +0.9), so there's nothing to fix.
+- **Not grabbing off the fence unless it's likely to work** (shut in, grapplers tie up, §20.6): the same wins and 5 points a round
+  fewer (−9.5 to −0.7). A grab that fails still gets him off the fence often enough.
+- **More patience** (`WAIT_PULL` 0.8 against 0.4): −1.4%.
+- **Outside fighters throwing more when they're crowded** (`CROWDED_RATE` 0.8 against 0.35): −0.2%. **Walking in faster** (`STALK_BASE`
+  0.8 against 0.5, both in `fighter_ai.gd`): −1.7%.
+- **Leaning harder on the best strikes** (`STRIKE_PULL` 0.2 against 0.1): more points, no more wins, and the styles blur.
+
+### 48.7 Tests
+`tests/sim/fight/test_fight_sense.gd` (every part on its own: what it reads, what it shifts, Fight IQ deciding how much, and the
+fight unchanged with all of it off), `tests/data/test_data_files.gd` (the table's shape). To switch a part off by hand:
+`sim.decisions[i].ai.sense.without["arc"] = true`.

@@ -215,6 +215,18 @@ model gets inside the engine's 95% range. Rebuild it when fights change.
 
     godot --headless --script res://tools/matchups.gd -- --fights=60
 
+`ai_duel.gd` tests a change to the fighting AI (D510, `docs/01` §48.4): the AI in one corner against the same AI with a part
+switched off (`--without=arc`) or a number changed (`--with=worth_pull:0.3 --other=worth_pull:0.2`) in the other, the same
+two fighters and the same seed played both ways round. It prints the win rate with its 95% range and who gains.
+
+    godot --headless --script res://tools/ai_duel.gd -- --pairs=all --fights=3 --without=arc
+
+`move_worth.gd` learns what every move is worth in every spot from the fighters' own fights and writes
+`data/ai/move_worth.json`, which the fighting AI reads (D511, `docs/01` §48.3). Rebuild it when moves change (about 7
+minutes on 4 cores).
+
+    godot --headless --script res://tools/move_worth.gd -- --fights=12 --seed=601
+
 `world_check.gd` is the 30-year check (D359, `docs/03` §12.9) for more seeds than the test runs: a new career's world
 played 30 years with a stand-in of his own, each seed's 5-year lines printed with anything out of bounds (about 25 s a
 seed; exits 1 if any seed is out).
