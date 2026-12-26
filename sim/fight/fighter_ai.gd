@@ -713,7 +713,7 @@ func _shut_in_tie_up(view: FightView, layer: DecisionLayer) -> Decision:
 		return null
 	if shut_in_answer(view, layer) != ANSWER_TIE_UP or not _usable(view, view.actions.get_action(CLINCH_ENTRY)):
 		return null
-	if _waits(view, CLINCH_ENTRY):
+	if _waits(view, layer, CLINCH_ENTRY):
 		return null
 	return Decision.new(CLINCH_ENTRY, DecisionLayer.AI, "ties him up off the fence")
 
@@ -900,13 +900,17 @@ func _guard(view: FightView, layer: DecisionLayer) -> Decision:
 		# off balance a cost (D181).
 		var worth: float = 1.0 - float(action.defense.get("block_share", 0.0)) \
 			+ float(action.defense.get("counter", {}).get("bonus", 0.0)) - float(action.defense.get("exposed", {}).get("bonus", 0.0))
-		var odds: float = _odds(view, id).chance * worth
-		if odds > best_chance:
+		var odds: float = _odds(view, id).chance
+		var known: float = sense.worth(view, action, odds) if sense.has(FightSense.WORTH) else INF
+		var value: float = odds * worth * (1.0 if known == INF else exp(known * sense.guard_pull * sense.iq))
+		if value > best_chance:
 			best = id
-			best_chance = odds
+			best_chance = value
 	if best == "":
 		return null
 	var chance: float = layer.guard_chance(view, GUARD_BASE + GUARD_PER_SD * view.me.effective_stat("striking_defense") / 100.0)
+	if sense.has(FightSense.WORTH) and sense.guard_pull > 0.0:
+		chance *= sense.goes_for(view, view.actions.get_action(best), _odds(view, best).chance)
 	if view.roll() < chance:
 		_opp.decided = true
 		return Decision.new(best, DecisionLayer.AI, "%s the %s" % [String(view.actions.get_action(best).name).to_lower(), String(view.actions.get_action(_opp.id).name).to_lower()])
@@ -919,7 +923,7 @@ func _cover(view: FightView, layer: DecisionLayer) -> Decision:
 	if _cover_roll < 0.0:
 		return null
 	var chance: float = COVER_BASE + COVER_PER_IQ * view.me.effective_stat("fight_iq") / 100.0
-	if _cover_roll >= layer.cover_chance(view, chance):
+	if _cover_roll >= layer.cover_chance(view, chance * sense.cover_share):
 		return null
 	if sense.has(FightSense.SURVIVE) and not _shot_coming(view):
 		return null  # Nothing to shell up from yet: use the moment to get out of there (D513).
@@ -1004,7 +1008,7 @@ func _follow_up(view: FightView, layer: DecisionLayer) -> Decision:
 		return null
 	_chain += 1
 	var pick: String = options[_pick(view, weights)]
-	if _waits(view, pick):
+	if _waits(view, layer, pick):
 		return null
 	var d := Decision.new(pick, DecisionLayer.AI, why)
 	d.combo = _pick_combo(view, last, d.action_id)
@@ -1117,7 +1121,7 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var id: String = options[_pick(view, weights)]
-	if _waits(view, id):
+	if _waits(view, layer, id):
 		return DecisionLayer.IDLE
 	if _feints_first(view, id):
 		_follow = { "kind": TELL, "id": id, "until": view.now + _feint_ticks(view) + FEINT_FOLLOW_TICKS, "reason": "shoots off the feint" }
@@ -1137,10 +1141,10 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 
 ## Not yet: it isn't worth it from here, or not worth the stamina, and he's smart enough to wait for something
 ## better (FightSense.goes_for, D511).
-func _waits(view: FightView, id: String) -> bool:
+func _waits(view: FightView, layer: DecisionLayer, id: String) -> bool:
 	var action: Dictionary = view.actions.get_action(id)
-	if not sense.has(FightSense.WORTH) or action.category == DEFENSE:
-		return false
+	if not sense.has(FightSense.WORTH) or action.category == DEFENSE or layer.calls.focus_weight(id) > 1.0:
+		return false  # His corner's asking for it: no second-guessing.
 	return view.roll() >= sense.goes_for(view, action, _seen_chance(view, action, _odds(view, id)))
 
 
@@ -1360,7 +1364,7 @@ func _tied(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var k: int = _pick(view, weights)
-	if _waits(view, options[k]):
+	if _waits(view, layer, options[k]):
 		return DecisionLayer.IDLE
 	if view.actions.get_action(options[k]).category == SUBMISSION:
 		_sub_at = view.now
@@ -1430,7 +1434,7 @@ func _pound(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var k: int = _pick(view, weights)
-	if _waits(view, options[k]):
+	if _waits(view, layer, options[k]):
 		return DecisionLayer.IDLE
 	return Decision.new(options[k], DecisionLayer.AI, "pounds the rocked fighter" if view.opponent.is_rocked() else "ground and pound")
 
@@ -1483,7 +1487,7 @@ func _work_position(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return null
 	var k: int = _pick(view, weights)
-	if not hunting and _waits(view, options[k]):
+	if not hunting and _waits(view, layer, options[k]):
 		return null
 	if view.actions.get_action(options[k]).category == SUBMISSION:
 		_sub_at = view.now
@@ -1916,6 +1920,9 @@ func _lean(view: FightView, layer: DecisionLayer, which: String) -> float:
 	if view.now >= _lean_tick + LEAN_EVERY or view.now < _lean_tick:
 		_lean_tick = view.now
 		sense.look(view)
+		for told: Dictionary in sense.news:
+			layer.note(FightEvent.CHANGED_PLAN, told)
+		sense.news.clear()
 		for leaning: String in StyleLeanings.LEANINGS:
 			_leanings[leaning] = clampf(layer.leaning(view, leaning) + sense.shift(leaning), -100.0, 100.0)
 	return _leanings[which]
@@ -2412,7 +2419,8 @@ func _saw_start(view: FightView, event: FightEvent, layer: DecisionLayer) -> voi
 		chance += wise_bonus(event.tick)
 		_grapples_seen.append(event.tick)
 	chance += press_read(view)
-	chance += sense.seen_it(id)
+	if view.is_standing():
+		chance += sense.seen_it(id)  # On the ground there's only so much either of them can do.
 	if view.opponent.blind_shot:
 		chance += BLIND_READ  # Nothing to hide it (D131).
 	if view.opponent.combo_step > 0:

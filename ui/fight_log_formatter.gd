@@ -200,6 +200,17 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 		FightEvent.RESET:
 			var why: String = "he's getting the worse of it" if event.data.get("why", "") == FighterAI.WHY_LOSING else "nothing's landing"
 			return "%s walks back to the middle to reset: %s" % [who, why]
+		FightEvent.CHANGED_PLAN:
+			match String(event.data.get("why", "")):
+				FightSense.CHASE:
+					return "%s knows he needs a finish and goes looking for it" % who
+				FightSense.PRESS:
+					return "%s needs this round: he picks up the pace" % who
+				FightSense.BANK:
+					return "%s thinks he's ahead: he's not taking any risks now" % who
+				FightSense.SAVE:
+					return "%s is blowing hard and starts picking his shots" % who
+			return "%s has seen enough of the %s: he's timing it now" % [who, _action_name(event.data.get("action_id", ""), sim).to_lower()]
 		FightEvent.POST_ENDED:
 			var how: String = String(event.data.get("how", FightSim.POST_TIME))
 			if how == FightSim.POST_CIRCLED:

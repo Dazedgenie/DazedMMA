@@ -34,15 +34,17 @@ const CHASE := "chase"
 const PRESS := "press"
 ## Ahead: nothing silly.
 const BANK := "bank"
-## The tank's nearly dry with time to go.
+## The tank's nearly dry with time to go: he picks his shots (TANK does the picking).
 const SAVE := "save"
+## He's started timing a move the other man keeps throwing (PATTERNS), for the feed.
+const READ_HIM := "read him"
 ## What each does to his leanings (points on the −100…+100 scales), before Fight IQ (ARC_IQ_MIN to 1.5 times).
 const SHIFTS := {
 	EVEN: {},
 	CHASE: { StyleLeanings.PACE: 40.0, StyleLeanings.RISK: 50.0 },
 	PRESS: { StyleLeanings.PACE: 30.0, StyleLeanings.RISK: 15.0 },
 	BANK: { StyleLeanings.PACE: -25.0, StyleLeanings.RISK: -40.0 },
-	SAVE: { StyleLeanings.PACE: -35.0, StyleLeanings.RISK: -15.0 },
+	SAVE: { StyleLeanings.PACE: -20.0 },
 }
 const ARC_IQ_MIN: float = 0.4
 ## Chasing, each percent likelier a move is to finish it is worth this many of the judges' points more; protecting a
@@ -76,6 +78,8 @@ const WAIT_LEAST: float = 0.05
 
 ## The same for strikes, gentler: what he likes to throw is his style.
 const STRIKE_PULL: float = 0.1
+## The same for which defence he uses against a strike he's read.
+const GUARD_PULL: float = 0.1
 
 # --- The gas tank (TANK) ---
 ## What one point of stamina costs him, in the judges' points, with the tank at PRICE_FULL or below; nothing at
@@ -97,6 +101,8 @@ const PATTERN_FROM: float = 2.0
 const PATTERN_HALF_LIFE: float = 300.0
 const PATTERN_READ: float = 0.06
 const PATTERN_READ_MAX: float = 0.25
+## The feed says he's timing it from this much.
+const PATTERN_TOLD: float = 0.15
 ## And for his own: weight × this for each one past PATTERN_FROM, to the power of Fight IQ / 50.
 const PATTERN_MIX: float = 0.85
 
@@ -107,6 +113,8 @@ static var _worth: Dictionary = {}
 ## The numbers above as this fighter has them, so tools/ai_duel.gd can try others in one corner (--with, --other).
 var worth_pull: float = WORTH_PULL
 var strike_pull: float = STRIKE_PULL
+var guard_pull: float = GUARD_PULL
+var cover_share: float = 1.0
 var wait_pull: float = WAIT_PULL
 var stamina_price: float = STAMINA_PRICE
 var spots: Dictionary = {}
@@ -134,6 +142,9 @@ var plan: String = EVEN
 var rounds_up: int = 0
 ## How he thinks this round is going, in the judges' points (− = losing it).
 var margin: float = 0.0
+## What the feed should hear about: {why, action_id?}, emptied by FighterAI as it passes them on. Once a round each.
+var news: Array[Dictionary] = []
+var _told: Dictionary = {}
 var _round: int = 0
 var _misread: float = 0.0
 
@@ -175,7 +186,11 @@ func look(view: FightView) -> void:
 	if view.round_number() != _round:
 		_next_round(view)
 	margin = view.round_margin() + _misread
-	plan = _plan(view)
+	var now: String = _plan(view)
+	if now != plan and now != EVEN and not _told.has(now):
+		_told[now] = true
+		news.append({ "why": now })
+	plan = now
 
 
 func _fade(now: int) -> void:
@@ -193,7 +208,11 @@ func seen_it(id: String) -> float:
 		return 0.0
 	var before: float = _his_moves.get(id, 0.0)
 	_his_moves[id] = before + 1.0
-	return minf(PATTERN_READ_MAX, PATTERN_READ * maxf(0.0, before - PATTERN_FROM) * iq)
+	var better: float = minf(PATTERN_READ_MAX, PATTERN_READ * maxf(0.0, before - PATTERN_FROM) * iq)
+	if better >= PATTERN_TOLD and not _told.has(id):
+		_told[id] = true
+		news.append({ "why": READ_HIM, "action_id": id })
+	return better
 
 
 ## He started this move himself.
@@ -222,6 +241,7 @@ func _next_round(view: FightView) -> void:
 	if _round > 0 and absf(margin) > CLOSE_ROUND / 2.0:
 		rounds_up += 1 if margin > 0.0 else -1
 	_round = view.round_number()
+	_told.clear()
 	_misread = (view.roll() - 0.5) * 2.0 * MISREAD * (1.0 - iq / 2.0)
 
 
@@ -236,7 +256,7 @@ func _plan(view: FightView) -> String:
 	if rounds_up + after <= 0 and margin < CLEAR_ROUND:
 		return PRESS  # Lose this one and he's lost the fight.
 	var tank: float = view.me.stamina_fraction()
-	if not has(TANK) and left >= SAVE_TICKS and (tank < SPENT or (plan == SAVE and tank < SAVED)):
+	if left >= SAVE_TICKS and (tank < SPENT or (plan == SAVE and tank < SAVED)):
 		return SAVE
 	if late and margin > CLEAR_ROUND:
 		return BANK

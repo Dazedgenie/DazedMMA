@@ -1,0 +1,168 @@
+extends GutTest
+## What a fighter makes of the fight he's in (FightSense, docs/01 §48, D511–D515): what a move is worth from here,
+## what has worked, the gas tank, the other man's patterns, the scorecards and the clock.
+
+const TABLE := { "standing pocket": { "jab": [2.0, 0.5, 10.0, 0.0, 0.0, 500], "hook": [6.0, 0.5, 10.0, 2.0, 1.5, 500], "double_leg": [-3.0, 0.4, 10.0, 0.0, 0.0, 500] } }
+
+var _actions: ActionLibrary
+
+
+func before_all() -> void:
+	_actions = ActionLibrary.load_dir()
+
+
+## Two men in the pocket, the first with this Fight IQ, knowing only TABLE.
+func _sim(iq: int = 50) -> FightSim:
+	var sim := FightSim.new(7, [FighterState.new("Reader", { "fight_iq": iq }, ["jab", "hook", "double_leg"], 0.05), FighterState.new("Other")], _actions)
+	sim.fighters[0].pos = Vector2(-0.6, 0.0)
+	sim.fighters[1].pos = Vector2(0.6, 0.0)
+	var sense: FightSense = _sense(sim)
+	sense.spots = TABLE
+	sense.look(sim.views[0])
+	return sim
+
+
+func _sense(sim: FightSim) -> FightSense:
+	return sim.decisions[0].ai.sense
+
+
+func _worth(sim: FightSim, id: String, chance: float) -> float:
+	return _sense(sim).worth(sim.views[0], _actions.get_action(id), chance)
+
+
+# --- What a move is worth ----------------------------------------------------------
+
+func test_a_move_is_worth_more_at_better_odds() -> void:
+	var sim: FightSim = _sim()
+	assert_almost_eq(_worth(sim, "jab", 0.5), 2.0, 0.001, "worth the table's number at its average odds")
+	assert_almost_eq(_worth(sim, "jab", 0.7), 4.0, 0.001, "and ten points of odds are worth a point here")
+	assert_eq(_worth(sim, "cross", 0.5), INF, "it says so when it doesn't know a move here")
+
+
+func test_a_smart_fighter_leans_on_what_a_move_is_worth_more_than_a_dim_one() -> void:
+	var gap := func(iq: int) -> float:
+		var sim: FightSim = _sim(iq)
+		return _sense(sim).valued(sim.views[0], _actions.get_action("hook"), 0.5) / _sense(sim).valued(sim.views[0], _actions.get_action("jab"), 0.5)
+	assert_gt(gap.call(50), 1.0, "the hook is worth more than the jab here")
+	assert_gt(gap.call(90), gap.call(20) * 1.2, "and the smart one sees it better")
+
+
+func test_a_move_worth_less_than_waiting_mostly_waits() -> void:
+	var sim: FightSim = _sim(80)
+	var view: FightView = sim.views[0]
+	assert_eq(_sense(sim).goes_for(view, _actions.get_action("hook"), 0.5), 1.0, "a good one goes straight away")
+	assert_lt(_sense(sim).goes_for(view, _actions.get_action("double_leg"), 0.4), 0.3, "a bad shot waits for a better moment")
+	assert_gt(_sense(sim).goes_for(view, _actions.get_action("double_leg"), 0.8), 0.9, "the same shot at good odds doesn't")
+
+
+func test_a_shot_that_keeps_getting_stuffed_stops_looking_good() -> void:
+	var sim: FightSim = _sim()
+	var fresh: float = _worth(sim, "double_leg", 0.6)
+	for n in 5:
+		_sense(sim).tried("double_leg", false)
+	assert_lt(_worth(sim, "double_leg", 0.6), fresh - 2.0, "five stuffed: he believes in it less")
+	for n in 10:
+		_sense(sim).tried("double_leg", true)
+	assert_gt(_worth(sim, "double_leg", 0.6), fresh, "and more once they start working")
+
+
+# --- The gas tank ------------------------------------------------------------------
+
+func test_a_tired_fighter_counts_what_a_move_costs_him() -> void:
+	var sim: FightSim = _sim()
+	var fresh: float = _worth(sim, "jab", 0.5)
+	sim.fighters[0].stamina = sim.fighters[0].max_stamina() * 0.2
+	_sense(sim).look(sim.views[0])
+	assert_lt(_worth(sim, "jab", 0.5), fresh, "the jab's stamina comes off what it's worth")
+	assert_lt(_worth(sim, "double_leg", 0.4) + 3.0, _worth(sim, "jab", 0.5) - fresh, "a shot costs more than a jab")
+
+
+func test_the_tank_is_there_to_be_emptied_by_the_last_bell() -> void:
+	var sim: FightSim = _sim()
+	sim.fighters[0].stamina = sim.fighters[0].max_stamina() * 0.2
+	sim.clock.current_round = sim.clock.rounds
+	sim.clock.tick_in_round = sim.clock.ticks_per_round() - 1
+	_sense(sim).look(sim.views[0])
+	assert_almost_eq(_sense(sim).price, 0.0, 0.01, "nothing to save it for")
+
+
+# --- Patterns ----------------------------------------------------------------------
+
+func test_a_move_he_keeps_seeing_gets_easier_to_read() -> void:
+	var sim: FightSim = _sim()
+	assert_eq(_sense(sim).seen_it("body_kick"), 0.0, "the first one says nothing")
+	for n in 4:
+		_sense(sim).seen_it("body_kick")
+	assert_gt(_sense(sim).seen_it("body_kick"), 0.1, "the sixth in a row doesn't surprise him")
+	assert_eq(_sense(sim).seen_it("jab"), 0.0, "the jab still does")
+
+
+func test_a_fighter_mixes_up_what_he_throws_too_often() -> void:
+	var sim: FightSim = _sim()
+	assert_eq(_sense(sim).mixing("jab"), 1.0)
+	for n in 6:
+		_sense(sim).threw("jab")
+	assert_lt(_sense(sim).mixing("jab"), 0.7)
+	assert_eq(_sense(sim).mixing("hook"), 1.0)
+
+
+# --- The scorecards and the clock ----------------------------------------------------
+
+## What he's fighting for, this many rounds up with this many left after this one, `ahead` in it and `left` ticks to go.
+func _plan(up: int, after: int, ahead: float, left: int) -> String:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	sim.clock.current_round = sim.clock.rounds - after
+	sim.clock.tick_in_round = sim.clock.ticks_per_round() - left
+	sense.rounds_up = up
+	sense.margin = ahead
+	return sense._plan(sim.views[0])
+
+
+func test_two_rounds_down_in_the_last_round_he_goes_for_the_finish() -> void:
+	assert_eq(_plan(-2, 0, 0.0, 2500), FightSense.CHASE)
+	assert_eq(_plan(-2, 0, 30.0, 300), FightSense.CHASE, "winning this round doesn't save him")
+
+
+func test_two_rounds_up_in_the_last_round_he_takes_no_risks() -> void:
+	assert_eq(_plan(2, 0, 0.0, 2500), FightSense.BANK)
+
+
+func test_level_going_into_the_last_round_he_presses_until_its_his() -> void:
+	assert_eq(_plan(0, 0, 0.0, 2500), FightSense.PRESS)
+	assert_eq(_plan(0, 0, 40.0, 600), FightSense.BANK, "well ahead in it with a minute left")
+
+
+func test_a_close_round_is_worth_stealing_late_and_not_early() -> void:
+	assert_eq(_plan(0, 2, 2.0, 2500), FightSense.EVEN)
+	assert_eq(_plan(0, 2, 2.0, 500), FightSense.PRESS)
+
+
+func test_a_new_plan_tells_the_feed_why_once_a_round() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	sim.clock.current_round = sim.clock.rounds
+	sense.look(sim.views[0])
+	sense.rounds_up = -3
+	sense.news.clear()
+	sense.look(sim.views[0])
+	sense.look(sim.views[0])
+	assert_eq(sense.news, [{ "why": FightSense.CHASE }] as Array[Dictionary])
+	var event := FightEvent.new(10, 3, FightEvent.CHANGED_PLAN, 0, { "why": FightSense.CHASE })
+	assert_string_contains(FightLogFormatter._describe(event, sim), "needs a finish")
+
+
+# --- Switched off ------------------------------------------------------------------
+
+func test_with_every_part_switched_off_he_fights_as_before() -> void:
+	var sim: FightSim = _sim()
+	var sense: FightSense = _sense(sim)
+	for part in FightSense.PARTS:
+		sense.without[part] = true
+	sense.plan = FightSense.EVEN
+	sense.look(sim.views[0])
+	assert_eq(sense.valued(sim.views[0], _actions.get_action("hook"), 0.5), 1.0)
+	assert_eq(sense.price, 0.0)
+	assert_eq(sense.seen_it("jab") + sense.seen_it("jab") + sense.seen_it("jab") + sense.seen_it("jab"), 0.0)
+	assert_eq(sense.plan, FightSense.EVEN)
+	assert_eq(sense.shift(StyleLeanings.PACE), 0.0)

@@ -112,6 +112,9 @@ const SCHEMAS := {
 		"per_point": TYPE_FLOAT, "draw": TYPE_FLOAT, "edges": TYPE_DICTIONARY, "wins": TYPE_DICTIONARY, "losses": TYPE_DICTIONARY,
 		"rounds": TYPE_DICTIONARY, "methods": TYPE_DICTIONARY, "fights_per_pair": TYPE_FLOAT,
 	} },
+	"move_worth@1": { "folder": "ai", "fields": {
+		"seconds": TYPE_FLOAT, "fights": TYPE_FLOAT, "spots": TYPE_DICTIONARY,
+	} },
 	"promotions@1": { "folder": "world", "fields": {
 		"regional": TYPE_DICTIONARY, "organisations": TYPE_ARRAY, "first": TYPE_ARRAY, "second": TYPE_ARRAY,
 		"organisation_venues": TYPE_ARRAY, "real": TYPE_ARRAY,
@@ -1320,6 +1323,25 @@ func test_each_country_says_how_much_of_a_hotbed_it_is_and_its_styles() -> void:
 		for style_id: Variant in c.get("styles", []):
 			if not styles.has(String(style_id)):
 				problems.append("%s: styles names '%s', which is not in data/styles" % [where, style_id])
+	_report(problems)
+
+
+func test_the_worth_table_knows_the_main_spots_and_only_real_moves() -> void:
+	var problems: Array[String] = []
+	var spots: Dictionary = _items("ai").get("move_worth", {}).get("spots", {})
+	for spot: String in ["standing pocket", "standing mid", "standing long", "standing fence", "standing hurt", "standing finishing",
+			"clinch", "clinch held", "clinch holding", "full_guard top", "full_guard bottom", "side_control top", "side_control bottom", "scramble neutral"]:
+		if (spots.get(spot, {}) as Dictionary).size() < 3:
+			problems.append("move_worth: says next to nothing about '%s' (rebuild with tools/move_worth.gd, D511)" % spot)
+	for spot: String in spots:
+		for id: String in spots[spot]:
+			var row: Variant = spots[spot][id]
+			if not _items("actions").has(id):
+				problems.append("move_worth: '%s' knows '%s', which is not in data/actions" % [spot, id])
+			if not row is Array or (row as Array).size() != 6 or not (row as Array).all(func(n: Variant) -> bool: return typeof(n) == TYPE_FLOAT):
+				problems.append("move_worth: %s in '%s' is not six numbers" % [id, spot])
+			elif float(row[1]) < 0.0 or float(row[1]) > 1.0 or float(row[5]) < 1.0:
+				problems.append("move_worth: %s in '%s' has odds outside 0–1 or no looks" % [id, spot])
 	_report(problems)
 
 
