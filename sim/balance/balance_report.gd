@@ -499,6 +499,9 @@ func _pair_lines(of_rows: Array[Dictionary], names: Dictionary) -> PackedStringA
 	lines.append("  Resets     back to the middle %s %.1f a fight (made it %.1f, cut off %.1f) · %s %.1f (%.1f, %.1f) (D290)" % [
 		red, average(of_rows, "resets_red"), average(of_rows, "resets_made_red"), average(of_rows, "resets_cut_red"),
 		blue, average(of_rows, "resets_blue"), average(of_rows, "resets_made_blue"), average(of_rows, "resets_cut_blue")])
+	lines.append("  Reads      %s sees %s of what arrives coming · %s %s (D519)" % [
+		red, _pct(average(of_rows, "seen_red") / maxf(1.0, average(of_rows, "came_red"))),
+		blue, _pct(average(of_rows, "seen_blue") / maxf(1.0, average(of_rows, "came_blue")))])
 	lines.append("  Grappling  takedowns %s %.1f of %.1f a fight, %s %.1f of %.1f · clinch %s of the fight · ground %s (%s on top %s, %s on top %s)" % [
 		red, average(of_rows, "takedowns_red"), average(of_rows, "shots_red"), blue, average(of_rows, "takedowns_blue"), average(of_rows, "shots_blue"),
 		_pct(average(of_rows, "clinch")), _pct(average(of_rows, "ground")), red, _pct(average(of_rows, "top_red")), blue, _pct(average(of_rows, "top_blue"))])

@@ -118,8 +118,8 @@ func test_a_read_registers_one_reaction_time_after_the_move_is_first_seen() -> v
 		# Blue steps after Red each tick, so Red first sees Blue's move the tick after it starts.
 		assert_eq(ai._opp.notice, k + 1 + sim.fighters[0].reaction_ticks())
 		seen += 1 if ai._opp.read else 0
-	# (0.15 + 0.5 × Fight IQ 100 / 100) × a 1-tick telegraph (−20%) = 52%.
-	assert_almost_eq(seen / 200.0, 0.52, 0.1)
+	# 0.8 × Fight IQ 100 / 100 × a 1-tick telegraph (−20%) = 64% (D519).
+	assert_almost_eq(seen / 200.0, 0.64, 0.1)
 	var blue: FighterAI = _ai(sim, 1)
 	blue.on_event(sim.views[1], FightEvent.new(7, 1, FightEvent.ACTION_PHASE, 0, { "action_id": "jab", "phase": "telegraph" }), sim.decisions[1])
 	assert_eq(blue._opp.notice, 7 + sim.fighters[1].reaction_ticks(), "Blue sees Red's move the tick it starts")

@@ -237,7 +237,8 @@ cage in the same corner-board look as the camp screens and the setup (D170, D172
 - **Both fighters as they finished:** the body figure (D150) and the HEAD · BODY · LEGS readout for each.
 - **The fight sheet**, face to face like the tale of the tape (the better number lit in its corner's colour): strikes
   landed of thrown, then to the head, body and legs; knockdowns scored; takedowns landed of tried; control time (time
-  on top in any ground position, or holding a submission); submission tries (leg locks too); and, under a line, how
+  on top in any ground position, or holding a submission); submission tries (leg locks too); how much of what came at him
+  he saw coming (D519, `01` §49); and, under a line, how
   long each man circled and cut off the cage (D119).
 - **The judges:** each judge's card round by round, each round's score in the colour of the man who won it, and the
   totals in bold. A finish shows the rounds scored before it and says the cards didn't decide it; under PRIDE rules

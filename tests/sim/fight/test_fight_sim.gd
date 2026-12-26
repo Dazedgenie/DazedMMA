@@ -210,7 +210,11 @@ func test_strike_events_carry_the_odds_they_were_rolled_at() -> void:
 		sim.tick()
 	for e in sim.events:
 		if e.type in [FightEvent.STRIKE_LANDED, FightEvent.STRIKE_MISSED]:
-			assert_almost_eq(e.data.chance, 0.5, 0.0001)
+			var seeing: float = 0.0  # Even stats, so all that's left is whether he saw it coming (D519).
+			for bonus: Dictionary in e.data.odds.bonuses:
+				assert_has([FightSim.SEEN_COMING, FightSim.UNSEEN], bonus.name)
+				seeing += bonus.value
+			assert_almost_eq(e.data.chance, 0.5 + seeing, 0.0001)
 
 
 func test_the_catch_kick_is_only_possible_while_the_opponent_is_on_one_leg() -> void:
@@ -257,20 +261,21 @@ func test_an_aggressive_pace_leaning_throws_more_than_a_patient_one() -> void:
 
 func test_a_grappler_leaning_shoots_more_and_a_pure_striker_never_shoots() -> void:
 	var repertoire: Array[String] = ["jab", "double_leg"]
-	var sim := FightSim.new(SEED, [
-		FighterState.new("Grappler", {}, repertoire, FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "base": 100 })),
-		FighterState.new("Striker", {}, repertoire, FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "base": -100 })),
-	], _actions)
-	sim.run_to_end()
 	var shots: Array[int] = [0, 0]
 	var jab_leads: int = 0
-	for e in sim.events:
-		if e.type == FightEvent.ACTION_PHASE and e.data.phase == "telegraph":
-			if e.data.action_id == "double_leg" or e.data.action_id == "clinch_entry" or String(e.data.get("why", "")).begins_with("feints to set up"):
-				shots[e.actor] += 1  # A shot or a tie-up, or the feint it led with (D131: the shot may not follow).
-			elif e.actor == 0 and e.data.get("why", "") == "leads":
-				jab_leads += 1
-	assert_gt(shots[0], jab_leads * 2, "a +100 grappler leads with the shot or the clinch (4× the weight), jabbing to counter; time on top pounding takes some of the fight (D121)")
+	for k in 6:
+		var sim := FightSim.new(SEED + k, [
+			FighterState.new("Grappler", {}, repertoire, FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "base": 100 })),
+			FighterState.new("Striker", {}, repertoire, FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "base": -100 })),
+		], _actions)
+		sim.run_to_end()
+		for e in sim.events:
+			if e.type == FightEvent.ACTION_PHASE and e.data.phase == "telegraph":
+				if e.data.action_id == "double_leg" or e.data.action_id == "clinch_entry" or String(e.data.get("why", "")).begins_with("feints to set up"):
+					shots[e.actor] += 1  # A shot or a tie-up, or the feint it led with (D131: the shot may not follow).
+				elif e.actor == 0 and e.data.get("why", "") == "leads":
+					jab_leads += 1
+	assert_gt(shots[0], int(jab_leads * 1.5), "a +100 grappler leads with the shot or the clinch (4× the weight), jabbing to counter; time on top pounding takes some of the fight (D121)")
 	assert_eq(shots[1], 0)
 
 

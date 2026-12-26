@@ -71,6 +71,8 @@ func test_the_sheet_counts_every_strike_and_takedown_the_fighters_did() -> void:
 		assert_eq(numbers[i].takedowns, [sim.fighters[i].takedowns_landed, sim.fighters[i].takedowns_tried])
 	var rows: Array[Dictionary] = FightResultCard.sheet_rows(numbers)
 	assert_eq(rows[0].label, "STRIKES LANDED")
+	var saw: Dictionary = rows.filter(func(r: Dictionary) -> bool: return r.get("label", "") == "SAW IT COMING")[0]
+	assert_eq(saw.red, "%d%%" % roundi(100.0 * sim.seen_coming[0] / sim.came_at[0]), "how much of what came at him he read (D519)")
 
 
 func test_control_time_is_the_time_on_top_or_holding_a_submission() -> void:
