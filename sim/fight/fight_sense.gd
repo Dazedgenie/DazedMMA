@@ -54,6 +54,7 @@ const ARC_IQ_MIN: float = 0.4
 ## Chasing, each percent likelier a move is to finish it is worth this many of the judges' points more; protecting a
 ## lead, each percent likelier he is to be finished himself costs him this many.
 const CHASE_FINISH: float = 12.0
+const CHASE_MOST: float = 40.0
 const BANK_FINISHED: float = 12.0
 ## A round within this many of the judges' points is one he calls close.
 const CLOSE_ROUND: float = 8.0
@@ -85,8 +86,11 @@ const STRIKE_PULL: float = 0.1
 
 ## Hand fighting pays off later than the table looks (the underhook now is the throw in half a minute), so these are
 ## never worth less than this to him, in the clinch and on the mat: fighting for grips stays a real part of both (D260–D264).
-const SET_UPS: Array[String] = ["pummel", "strip_grip", "fence_drive", "turn_him", "head_post", "swat_post", "wrist_control",
-	"dig_underhook", "crossface", "posture_up", "strip_hands", "two_on_one", "tie_up", "frame", "stance_shift"]
+const SET_UPS := {
+	"pummel": true, "strip_grip": true, "fence_drive": true, "turn_him": true, "head_post": true, "swat_post": true,
+	"wrist_control": true, "dig_underhook": true, "crossface": true, "posture_up": true, "strip_hands": true,
+	"two_on_one": true, "tie_up": true, "frame": true, "stance_shift": true,
+}
 const CLINCH_LEAST: float = 3.0
 const GROUND_LEAST: float = 1.0
 
@@ -440,8 +444,8 @@ func worth(view: FightView, action: Dictionary, chance: float) -> float:
 		points += known[4] * (edge(view, action) - known[3])
 	points = clampf(points, _least(action), WORTH_MOST)
 	if plan == CHASE:
-		points += CHASE_FINISH * known[5]  # Points won't do it any more: what might finish it?
-		return points  # And there's nothing to save the tank for.
+		# Points won't do it any more: what might finish it? And there's nothing to save the tank for.
+		return minf(points + CHASE_FINISH * known[5], CHASE_MOST)
 	if plan == BANK:
 		points -= BANK_FINISHED * maxf(0.0, known[6])  # The only way to lose is to get caught.
 	return points - price * float(action.stamina_cost)
