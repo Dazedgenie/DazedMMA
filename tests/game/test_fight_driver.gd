@@ -56,6 +56,7 @@ func test_slow_mo_fast_and_pauses_never_change_the_fight() -> void:
 
 func test_normal_is_2x_fight_time_fast_is_4x_and_slow_mo_is_half_of_normal() -> void:
 	var driver := FightDriver.new(_sim())
+	driver.auto_slow = false  # A rock or a scramble early on would slow it by itself.
 	assert_eq(_ticks_in(driver, 1.0), 20, "Normal: 2 fight seconds a second")
 	driver.toggle_fast()
 	assert_eq(_ticks_in(driver, 1.0), 40, "Fast: 4×")
@@ -94,6 +95,7 @@ func test_quarter_speed_plays_a_quarter_of_normal() -> void:
 
 func test_paused_a_step_plays_exactly_one_tick_and_stops_again() -> void:
 	var driver := FightDriver.new(_sim())
+	driver.auto_slow = false  # A rock or a scramble early on would slow it by itself.
 	_ticks_in(driver, 0.5)
 	driver.paused = true
 	var at: int = driver.sim.now

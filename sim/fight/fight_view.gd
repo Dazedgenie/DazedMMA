@@ -275,8 +275,37 @@ func round_number() -> int:
 	return _sim().clock.current_round
 
 
+## How far ahead I am in this round, in the judges' points before they see it their own ways (D512).
+func round_margin() -> float:
+	return my_round_points() - his_round_points()
+
+
+func my_round_points() -> float:
+	return _sim().round_points()[index]
+
+
+func his_round_points() -> float:
+	return _sim().round_points()[1 - index]
+
+
 func rounds() -> int:
 	return _sim().clock.rounds
+
+
+## Do the judges pick a winner of the whole fight (PRIDE, D141) and not of each round?
+func whole_fight_judged() -> bool:
+	return ruleset.judging == Ruleset.WHOLE_FIGHT
+
+
+func ticks_in_round() -> int:
+	return _sim().clock.ticks_per_round()
+
+
+## A hunch about something, 0 to 1: always the same one in this fight, off its seed and not its dice (so having it
+## changes nothing else), and the same from either corner (it goes by who steps first, not by who's red, D252).
+func hunch(about: int) -> float:
+	var sim: FightSim = _sim()
+	return float(hash([sim.fight_seed, sim.first_step == index, about]) % 1000) / 999.0
 
 
 func ticks_left_in_round() -> int:

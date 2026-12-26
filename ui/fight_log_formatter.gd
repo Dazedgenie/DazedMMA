@@ -59,6 +59,18 @@ static func describe(event: FightEvent, sim: FightSim) -> String:
 	return _describe(event, sim)
 
 
+## Why he's taking the fight somewhere else (D516): he's losing it where it is, or winning it where he's going.
+static func _switched(event: FightEvent) -> String:
+	var losing: bool = event.data.get("losing", true)
+	if event.data.get("leaning", "") == StyleLeanings.RANGE:
+		if event.data.more:
+			return "%s is getting the worse of it from range: he wants to be in closer" if losing else "%s likes it up close: he wants to stay there"
+		return "%s doesn't like it up close: he's staying on the outside" if losing else "%s is winning it from range: he's staying on the outside"
+	if event.data.more:
+		return "%s isn't winning it on the feet: he's looking to grab him" if losing else "%s is winning it in close: he wants to grab him again"
+	return "%s doesn't like it on the mat: he wants this one standing" if losing else "%s is winning it on the feet: he wants to keep it there"
+
+
 static func _describe(event: FightEvent, sim: FightSim) -> String:
 	var who: String = _fighter(event.actor, sim)
 	match event.type:
@@ -200,6 +212,19 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 		FightEvent.RESET:
 			var why: String = "he's getting the worse of it" if event.data.get("why", "") == FighterAI.WHY_LOSING else "nothing's landing"
 			return "%s walks back to the middle to reset: %s" % [who, why]
+		FightEvent.CHANGED_PLAN:
+			match String(event.data.get("why", "")):
+				FightSense.CHASE:
+					return "%s knows he needs a finish and goes looking for it" % who
+				FightSense.PRESS:
+					return ("%s needs this round: he picks up the pace" if event.data.get("fight", true) else "%s thinks this round's close: he's going after it") % who
+				FightSense.BANK:
+					return ("%s thinks he's ahead on the cards: he's not taking any risks now" if event.data.get("fight", true) else "%s thinks this round's his: he's seeing it out") % who
+				FightSense.SAVE:
+					return "%s is blowing hard and starts picking his shots" % who
+				FightSense.SWITCH:
+					return _switched(event) % who
+			return "%s has seen enough of the %s: he's timing it now" % [who, _action_name(event.data.get("action_id", ""), sim).to_lower()]
 		FightEvent.POST_ENDED:
 			var how: String = String(event.data.get("how", FightSim.POST_TIME))
 			if how == FightSim.POST_CIRCLED:

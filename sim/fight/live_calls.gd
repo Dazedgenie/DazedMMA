@@ -412,6 +412,15 @@ func focus_weight(id: String) -> float:
 	return float(focus.call.focus.get("weights", {}).get(id, 1.0))
 
 
+## Whether a focus call that's on asks for more of this move, or of its kind (D511: he doesn't wait for a better moment).
+func asks_for(action: Dictionary) -> bool:
+	for f: Dictionary in focuses:
+		var weights: Dictionary = f.call.focus.get("weights", {})
+		if float(weights.get(action.id, 1.0)) > 1.0 or float(weights.get(action.category, 1.0)) > 1.0:
+			return true
+	return false
+
+
 ## *Hand fight!* (D265): while its focus is on, this much on the odds of every grip move (its `grip_bonus`).
 func grip_bonus() -> float:
 	return _sum("grip_bonus")

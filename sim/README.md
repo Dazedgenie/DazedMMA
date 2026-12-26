@@ -20,6 +20,7 @@ Rules (docs/04-tech-and-production.md §2.2):
 | `gameplan.gd` | Multiplies the AI's weights per action or category |
 | `drill_ai.gd` | A fighter in a training drill, not a fight (the sprawl reflex, D411): stands at mid range and starts only the moves he's given |
 | `fighter_ai.gd` | The fighter's own choices with no calls (#14, `docs/01` §20): the range plan and footwork, reads, counters, combinations, tells and what to throw |
+| `fight_sense.gd` | What the fight he's in tells a fighter (D510, `docs/01` §48): what each move is worth from here, where he's the better man, what has failed, the gas tank, the other man's patterns, the scorecards and the clock |
 | `trigger_library.gd` | Loads `data/triggers/*.json` and matches an event against a trigger, as one fighter sees it (tells now; read calls and rules later) |
 | `odds_breakdown.gd` | Where an exchange's odds came from; strike events carry it as `odds` |
 | `ruleset.gd` | Loads `data/rulesets/*.json`: rounds, round length, damage scaling, legal actions |

@@ -88,7 +88,7 @@ func test_the_referee_stops_it_when_health_runs_out() -> void:
 func test_amateur_referees_stop_it_with_some_health_left() -> void:
 	var adult := FightSim.new(SEED, [FighterState.new("Red", {}, []), FighterState.new("Blue", {}, [])], _actions, Ruleset.load_id("amateur_adult"))
 	assert_almost_eq(adult.stop_health(), 0.15, 0.0001, "early_stoppage_bias 0.3 × 0.5")
-	assert_eq(adult.stop_unanswered(), 1, "and step in after one shot fewer")
+	assert_eq(adult.stop_unanswered(), FightSim.STOP_UNANSWERED - 1, "and step in after one shot fewer")
 	var pro: FightSim = _pair()
 	assert_eq(pro.stop_health(), 0.0)
 	assert_eq(pro.stop_unanswered(), FightSim.STOP_UNANSWERED)
@@ -192,7 +192,7 @@ func test_underneath_the_referee_stops_a_fighter_who_never_answers() -> void:
 	assert_eq(ended.size(), 1)
 	assert_eq(ended[0].data.why, FightSim.STOP_SHOTS)
 	var landed: int = _events(sim, FightEvent.STRIKE_LANDED, 0).size()
-	assert_lte(landed, FightSim.STOP_UNANSWERED + roundi(FightSim.GROUND_STOP_PER_HEALTH), "a fresh fighter: about 16 in a row")
+	assert_lte(landed, FightSim.STOP_UNANSWERED + roundi(FightSim.GROUND_STOP_PER_HEALTH), "a fresh fighter: about 17 in a row")
 	assert_gt(landed, 10)
 
 

@@ -119,6 +119,11 @@ func update_calls(view: FightView) -> void:
 		ai.rethink()
 
 
+## Something about this fighter worth telling the feed: the sim emits it after his step.
+func note(type: String, data: Dictionary) -> void:
+	_notes.append({ "type": type, "data": data })
+
+
 func decide(view: FightView) -> Decision:
 	var f: FighterState = view.me
 	if f.queued_action_id != "":

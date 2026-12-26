@@ -57,6 +57,8 @@ const PART_LEAD := "lead"
 const PART_CAGE := "cage"
 const PART_TIED := "tied"
 const PART_DOWNED := "downed"
+## What reading each kind of move is called in the spots a fighter knows his moves by (FightSense.spot, D511).
+const READS := { STRIKE: "strike", TAKEDOWN: "shot" }
 const PARTS: Array[String] = [PART_DEFENCE, PART_COUNTER, PART_COMBINATION, PART_SET_UP, PART_LEAD, PART_CAGE, PART_TIED, PART_DOWNED]
 ## Far to close: the bands a standing fighter can plan to fight from.
 const BANDS: Array[String] = [Octagon.BAND_LONG, Octagon.BAND_MID, Octagon.BAND_POCKET]
@@ -504,6 +506,9 @@ const STRIKE_SETUP_PER_IQ: float = 0.2
 const BAIT_RATE: float = 0.003
 const BAIT_COUNTER_TICKS: int = 6
 
+## What he makes of the fight: his odds, what has worked (FightSense, D511).
+var sense := FightSense.new()
+
 var _triggers: TriggerLibrary
 var _ready_for: FighterState
 ## The fighter's repertoire plus the moves everyone knows (ActionLibrary.basic_ids: get up,
@@ -652,6 +657,7 @@ func choose(view: FightView, layer: DecisionLayer) -> Decision:
 		# Hurt: only the odd desperate shot.
 		return _part(_lead(view, layer), PART_LEAD) if _leads(view, layer) else DecisionLayer.IDLE
 	var registered: bool = _registered(view)
+	sense.reads("" if not registered or _opp.decided or not READS.has(_opp.category) else READS[_opp.category])
 	var d: Decision = null
 	if registered and _opp.category == TAKEDOWN:
 		d = _part(_defend(view, layer), PART_DEFENCE)
@@ -706,6 +712,8 @@ func _shut_in_tie_up(view: FightView, layer: DecisionLayer) -> Decision:
 	if not view.shut_in() or not view.opponent.is_free() or view.roll() >= TIE_UP_RATE:
 		return null
 	if shut_in_answer(view, layer) != ANSWER_TIE_UP or not _usable(view, view.actions.get_action(CLINCH_ENTRY)):
+		return null
+	if _waits(view, layer, CLINCH_ENTRY):
 		return null
 	return Decision.new(CLINCH_ENTRY, DecisionLayer.AI, "ties him up off the fence")
 
@@ -984,7 +992,10 @@ func _follow_up(view: FightView, layer: DecisionLayer) -> Decision:
 		_chain = 0
 		return null
 	_chain += 1
-	var d := Decision.new(options[_pick(view, weights)], DecisionLayer.AI, why)
+	var pick: String = options[_pick(view, weights)]
+	if _waits(view, layer, pick):
+		return null
+	var d := Decision.new(pick, DecisionLayer.AI, why)
 	d.combo = _pick_combo(view, last, d.action_id)
 	if d.combo != "":
 		d.combo_step = 1
@@ -1095,6 +1106,8 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var id: String = options[_pick(view, weights)]
+	if _waits(view, layer, id):
+		return DecisionLayer.IDLE
 	if _feints_first(view, id):
 		_follow = { "kind": TELL, "id": id, "until": view.now + _feint_ticks(view) + FEINT_FOLLOW_TICKS, "reason": "shoots off the feint" }
 		return Decision.new(FightSim.FEINT, DecisionLayer.AI, "feints to set up the %s" % String(view.actions.get_action(id).name).to_lower())
@@ -1109,6 +1122,15 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 	if id == FightSim.SWAT_POST:
 		return Decision.new(id, DecisionLayer.AI, "swats the hand off his head")
 	return Decision.new(id, DecisionLayer.AI, "swarms" if view.opponent.is_rocked() else "leads")
+
+
+## Not yet: it isn't worth it from here, or not worth the stamina, and he's smart enough to wait for something
+## better (FightSense.goes_for, D511).
+func _waits(view: FightView, layer: DecisionLayer, id: String) -> bool:
+	var action: Dictionary = view.actions.get_action(id)
+	if not sense.has(FightSense.WORTH) or action.category == DEFENSE or layer.calls.asks_for(action):
+		return false  # His corner's asking for it: no second-guessing.
+	return view.roll() >= sense.goes_for(view, action, _seen_chance(view, action, _odds(view, id)))
 
 
 ## A takedown it's about to lead with would be blind (D131): does it feint first?
@@ -1327,6 +1349,8 @@ func _tied(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var k: int = _pick(view, weights)
+	if _waits(view, layer, options[k]):
+		return DecisionLayer.IDLE
 	if view.actions.get_action(options[k]).category == SUBMISSION:
 		_sub_at = view.now
 	return Decision.new(options[k], DecisionLayer.AI, reasons[k])
@@ -1395,6 +1419,8 @@ func _pound(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return DecisionLayer.IDLE
 	var k: int = _pick(view, weights)
+	if _waits(view, layer, options[k]):
+		return DecisionLayer.IDLE
 	return Decision.new(options[k], DecisionLayer.AI, "pounds the rocked fighter" if view.opponent.is_rocked() else "ground and pound")
 
 
@@ -1446,6 +1472,8 @@ func _work_position(view: FightView, layer: DecisionLayer) -> Decision:
 	if options.is_empty():
 		return null
 	var k: int = _pick(view, weights)
+	if not hunting and _waits(view, layer, options[k]):
+		return null
 	if view.actions.get_action(options[k]).category == SUBMISSION:
 		_sub_at = view.now
 	return Decision.new(options[k], DecisionLayer.AI, reasons[k])
@@ -1665,6 +1693,7 @@ func _score(view: FightView, layer: DecisionLayer, action: Dictionary, chance: f
 		w *= caught_fade(action.id)
 	if plain > 0.0:
 		w *= pow(chance / plain, OPENING_SHARPNESS)
+	w *= sense.valued(view, action, chance) * sense.mixing(action.id)
 	if counter:
 		w *= FightSim.COUNTER_DAMAGE
 	return layer.weight(view, action, w)
@@ -1875,8 +1904,15 @@ func _ticks_until_past(view: FightView) -> int:
 func _lean(view: FightView, layer: DecisionLayer, which: String) -> float:
 	if view.now >= _lean_tick + LEAN_EVERY or view.now < _lean_tick:
 		_lean_tick = view.now
+		sense.look(view)
+		for told: Dictionary in sense.news:
+			layer.note(FightEvent.CHANGED_PLAN, told)
+		sense.news.clear()
 		for leaning: String in StyleLeanings.LEANINGS:
-			_leanings[leaning] = layer.leaning(view, leaning)
+			var style: float = layer.leaning(view, leaning)
+			if leaning != StyleLeanings.BASE or style > -100.0:  # A pure striker never shoots, however it's going.
+				style = clampf(style + sense.shift(leaning), -100.0, 100.0)
+			_leanings[leaning] = style
 	return _leanings[which]
 
 
@@ -2291,6 +2327,7 @@ func on_event(view: FightView, event: FightEvent, layer: DecisionLayer) -> void:
 				_last_move = event.data.action_id
 			if event.data.phase == "telegraph":
 				if event.actor == me:
+					sense.threw(event.data.action_id)
 					_chain = _chain if event.data.get("why", "") == "combination" else 0
 				else:
 					_saw_start(view, event, layer)
@@ -2305,6 +2342,8 @@ func on_event(view: FightView, event: FightEvent, layer: DecisionLayer) -> void:
 			if event.actor == me:
 				_post_off_at = event.tick  # D493.
 		FightEvent.GRAPPLE_WON, FightEvent.GRAPPLE_STOPPED:
+			if event.actor == me:
+				sense.tried(event.data.action_id, event.type == FightEvent.GRAPPLE_WON)
 			if event.actor != me and _last_move != "" and _timed_on_me(view, event):
 				_caught[_last_move] = int(_caught.get(_last_move, 0)) + 1
 				rethink()
@@ -2368,6 +2407,8 @@ func _saw_start(view: FightView, event: FightEvent, layer: DecisionLayer) -> voi
 		chance += wise_bonus(event.tick)
 		_grapples_seen.append(event.tick)
 	chance += press_read(view)
+	if view.is_standing():
+		chance += sense.seen_it(id)  # On the ground there's only so much either of them can do.
 	if view.opponent.blind_shot:
 		chance += BLIND_READ  # Nothing to hide it (D131).
 	if view.opponent.combo_step > 0:

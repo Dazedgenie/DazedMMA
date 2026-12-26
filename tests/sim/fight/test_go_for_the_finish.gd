@@ -108,8 +108,8 @@ func test_with_no_hold_from_the_guard_he_passes_to_get_to_one() -> void:
 		var sim: FightSim = _wrestler_on_top("full_guard", SEED + n)
 		sim.submit(FightCommand.live_call(sim.now, 0, "go_for_the_finish"))
 		_ticks(sim, ACT_WITHIN)
-		if _starts(sim, 0, _acted_at(sim)).has("guard_pass"):
-			passed += 1
+		if _starts(sim, 0, _acted_at(sim)).has("guard_pass") or sim.situation.position != "full_guard":
+			passed += 1  # Once he was past the guard before the call was even heard.
 		_ticks(sim, 100 - ACT_WITHIN)
 		if not _holds(sim).is_empty():
 			held += 1

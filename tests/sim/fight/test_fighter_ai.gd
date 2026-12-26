@@ -75,6 +75,8 @@ func test_a_fighter_whose_kick_gets_caught_throws_it_less() -> void:
 	var counts := func(caught: int) -> Dictionary:
 		var kicker := FighterState.new("Kicker", {}, ["body_kick", "teep"], 0.3, StyleLeanings.new({ "range": -100 }))
 		var sim: FightSim = _sim(_statue(), kicker, 2.4, 2)  # seed 2, as in the test above (D253, D290)
+		for part in FightSense.PARTS:
+			sim.decisions[1].ai.sense.without[part] = true  # Only the catches: he'd mix up two kicks and wait on them anyway (§48).
 		for n in caught:
 			sim._emit(FightEvent.ACTION_PHASE, 1, { "action_id": "body_kick", "phase": "telegraph" })
 			sim._emit(FightEvent.GRAPPLE_WON, 0, { "action_id": "catch_kick_single", "result": "success" })
@@ -108,6 +110,7 @@ func test_a_read_registers_one_reaction_time_after_the_move_is_first_seen() -> v
 	sim.fighters[1].phase = "telegraph"
 	sim.fighters[1].phase_ticks_left = 1
 	var ai: FighterAI = _ai(sim)
+	ai.sense.without[FightSense.PATTERNS] = true  # The same jab 200 times: he'd be timing it by now (D515).
 	var seen := 0
 	for k in 200:
 		var e := FightEvent.new(k, 1, FightEvent.ACTION_PHASE, 1, { "action_id": "jab", "phase": "telegraph" })
@@ -148,6 +151,7 @@ func test_a_longer_telegraph_and_a_higher_fight_iq_are_read_more_often() -> void
 	for iq in [20, 90]:
 		var sim: FightSim = _sim(FighterState.new("Reader", { "fight_iq": iq }, ["jab"], 0.0001), _statue())
 		var ai: FighterAI = _ai(sim)
+		ai.sense.without[FightSense.PATTERNS] = true  # As above.
 		var n := 0
 		for k in 400:
 			sim.fighters[1].action_id = "head_kick"
@@ -214,26 +218,28 @@ func test_a_jab_that_falls_short_is_not_a_blocked_jab() -> void:
 
 
 func test_the_wrestler_shifts_his_stance_before_he_shoots() -> void:
-	var sim := FightSim.new(SEED, [_roster.make("wrestler"), _statue()], _actions)
-	for k in 3000:
-		sim.tick()
-		if not sim.situation.is_standing():
-			sim._break_apart(1)  # The statue never gets up on its own: stand them up to see the next shot.
-	var starts: Array[Dictionary] = _starts(sim, 0)
 	var shots: int = 0
 	var after_shift: int = 0
-	for n in starts.size():
-		if starts[n].action_id != "double_leg" or starts[n].why.begins_with("opening") or starts[n].why.begins_with("counters") \
-				or starts[n].why == "shoots off the feint" \
-				or starts[n].why == "takes it down from the clinch":  # Set up with a feint (D131), or tied up on the fence first (D234).
-			continue
-		shots += 1
-		if n > 0 and starts[n - 1].action_id == "stance_shift" and starts[n].tick - starts[n - 1].tick <= 10:
-			after_shift += 1
-			assert_eq(starts[n].why, "tell: stance shift")
+	var shifts: int = 0
+	for fight in 10:  # Ten fights since he waits for a good moment to shoot (D511): fewer shots a minute.
+		var sim := FightSim.new(SEED + fight, [_roster.make("wrestler"), _statue()], _actions)
+		for k in 3000:
+			sim.tick()
+			if not sim.situation.is_standing():
+				sim._break_apart(1)  # The statue never gets up on its own: stand them up to see the next shot.
+		var starts: Array[Dictionary] = _starts(sim, 0)
+		for n in starts.size():
+			shifts += 1 if starts[n].action_id == "stance_shift" else 0
+			if starts[n].action_id != "double_leg" or starts[n].why.begins_with("opening") or starts[n].why.begins_with("counters") \
+					or starts[n].why == "shoots off the feint" \
+					or starts[n].why == "takes it down from the clinch":  # Set up with a feint (D131), or tied up on the fence first (D234).
+				continue
+			shots += 1
+			if n > 0 and starts[n - 1].action_id == "stance_shift" and starts[n].tick - starts[n - 1].tick <= 10:
+				after_shift += 1
+				assert_eq(starts[n].why, "tell: stance shift")
 	assert_gt(shots, 5, "the wrestler should shoot")
 	assert_eq(after_shift, shots, "every shot he leads with comes straight after a stance shift")
-	var shifts: int = starts.filter(func(s: Dictionary) -> bool: return s.action_id == "stance_shift").size()
 	assert_gt(shifts, shots, "now and then the shift comes with no shot (the 10%)")
 
 

@@ -32,6 +32,7 @@ Rules:
 | `data/playtest/` | `playtest@1` | The playtest's fights in order (D118, `docs/playtests/`) |
 | `data/tips/` | `tip@1` | The tutorial's tip cards, one per file (D316, `docs/03` §11.6) |
 | `data/divisions/` | `division@1` | The six men's weight divisions, one per file (D56, D351, `docs/03` §12.1) |
+| `data/ai/` | `move_worth@1` | `move_worth.json`: what every move is worth in every spot, learned from the fighters' own fights by `tools/move_worth.gd`. The fighter AI reads it (D511, `docs/01` §48.3) |
 | `data/world/` | `matchups@1`, `promotions@1` | `matchups.json`: the quick result model's table for the world's other fights, every style against every style, made from the engine by `tools/matchups.gd` (D350, D353, `docs/03` §12.3). `promotions.json`: what each career's promotions are made from (D354, §12.4) |
 | `data/sessions/` | `session@1` | Training sessions: drills, sparring, conditioning, rest (`docs/02` §3.5, D125) |
 | `data/week_plans/` | `week_plan@1` | Week plans: a session in each of the 12 slots of a training week (`docs/02` §3.5) |
@@ -350,6 +351,16 @@ A weight division (D56, D351, `docs/03` §12.1). Loaded by `Weight` (`sim/world/
 | `limit_kg`, `limit_lb` | numbers | The weigh-in limit (the validator checks the two agree to within 1 lb) |
 | `size` | number | How big the division is next to the others, 0.5 to 1.5 (1 an average one): the world's pyramid counts are multiplied by it, so lightweight's 1.25 keeps about 95 pros against an average one's 75 (D359, `docs/03` §12.9) |
 | `order` | number | 1 for the lightest, up by one to the heaviest |
+
+### move_worth@1 (`data/ai/move_worth.json`, made by `tools/move_worth.gd`)
+What every move is worth in every spot a fighter can be in (D511, `docs/01` §48.3). Loaded by `FightSense` (`sim/fight/fight_sense.gd`).
+Not edited by hand: re-run the tool when moves change.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `seconds` | number | How long after each choice the points were counted |
+| `fights` | number | How many fights it was learned from |
+| `spots` | `{spot: {move: [8 numbers]}}` | Each spot (`FightSense.spot`: "standing pocket", "standing hurt", "reads a strike mid", "clinch held", "full_guard bottom", ...) and each move seen there at least 25 times. The numbers: what it's worth over doing nothing, in the judges' points, at average odds and edge; those average odds (0–1); what one whole point of odds adds; the average edge (how much better he is where the move takes the fight than where it is, −2 to 2); what one whole point of edge adds; how much likelier he is to finish the fight soon after, in percent; how much likelier to be finished; how many times it was seen |
 
 ### matchups@1 (`data/world/matchups.json`, made by `tools/matchups.gd`)
 The quick result model's table (D350, D353, `docs/03` §12.3). Loaded by `ResultModel` (`sim/world/result_model.gd`). Not
