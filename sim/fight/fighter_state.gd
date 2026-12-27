@@ -204,6 +204,9 @@ var feints_bit: int = 0
 ## Strikes thrown at, and landed on, an opponent bitten on a feint, as they arrive (D236).
 var off_feint_thrown: int = 0
 var off_feint_landed: int = 0
+## The move of the other man's that he last saw start (D519): {id, read (did he see it coming?), notice (the tick it
+## registers), usual and usual_notice (how often, and when, an average man would have)}. Empty without an AI.
+var sees: Dictionary = {}
 var blind_shots: int = 0
 var blind_landed: int = 0
 ## Combinations thrown (counted as their second move starts), the strikes after the first in
@@ -422,7 +425,16 @@ func is_down() -> bool:
 ## Ticks between a trigger and this fighter's own reaction to it. One number
 ## shared by read calls, drilled rules and the AI (D93).
 func reaction_ticks() -> int:
-	return maxi(1, roundi((REACTION_TICKS_AT_ZERO - REACTION_TICKS_PER_SPEED * stat("speed")) * (1.0 + tired())))
+	return _reaction_at(stat("speed"))
+
+
+## The same for a man of average Speed, as tired as this one (what's usual, D519).
+func usual_reaction_ticks() -> int:
+	return _reaction_at(DEFAULT_STAT)
+
+
+func _reaction_at(speed: float) -> int:
+	return maxi(1, roundi((REACTION_TICKS_AT_ZERO - REACTION_TICKS_PER_SPEED * speed) * (1.0 + tired())))
 
 
 func spend_stamina(amount: float) -> void:

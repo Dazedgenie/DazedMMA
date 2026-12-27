@@ -688,7 +688,7 @@ guess for the balance harness; stat effects are in `11` §3.5.
 | Piece | Rule |
 |---|---|
 | Each free tick | In order: (1) danger first (A2): a rocked fighter covers up and gets out; a shot it read gets sprawled on (60% + 30% × Takedown defense). (2) Follow through: a tell, or the next strike of a combination. (3) An opening it read in time. (4) Meeting an opponent who walks in. (5) Now and then, a lead |
-| Reads | A move registers one reaction time after the fighter first sees it start. Read chance = (0.15 + 0.5 × Fight IQ/100) × a telegraph factor (a 2-tick telegraph is normal, each tick longer or shorter ±20%, 0.5–1.5×); half when rocked. A read gets used 75% of the time, ±20% for Pace (patient fighters take more). Fighters step in turn each tick, so a move that starts after your step is first seen next tick (fair to both corners) |
+| Reads | A move registers one reaction time after the fighter first sees it start. Read chance = 0.8 × Fight IQ/100 (40% at 50; 0.15 + 0.5 × until D519) × a telegraph factor (a 2-tick telegraph is normal, each tick longer or shorter ±20%, 0.5–1.5×); half when rocked. A read gets used 75% of the time, ±20% for Pace (patient fighters take more). Fighters step in turn each tick, so a move that starts after your step is first seen next tick (fair to both corners) |
 | Counters and openings | A counter is timed to land in the opponent's wind-up or recovery (+10%, ×1.3 damage, §18); an opening is timed to land while the opponent's flag is up (`ONE_LEG` during a kick, `LEANING` after a hook). Outside fighters may step back instead: up to 60% at Range −100, plus 30% × head hurt for anyone |
 | Catch-kicks | Never on their own (D103): a move that needs an opening (`required`) gets no weight from the AI. Only a call or a drilled rule throws it |
 | Leads | Per tick: work rate (0.015, about one lead every 7 s) × (1 + Pace/200); × (1.5 + Risk/200) against a rocked opponent; × 0.35 while resetting or crowded; × 0.6 while still walking in; fading below half a tank; × 1.25 in the last 15 s of a round and when behind going into the final round. Never more than 4× the work rate |
@@ -4606,7 +4606,7 @@ of them (10.4% without it) and gets caught in 14.2% (9.2%); two rounds up agains
 **Fight IQ is worth what it was.** The same man with Fight IQ 80 beats himself at 30 53.6% to 46.4%, with the new parts and without
 them (480 fights each from seed 991, so give or take 4%). They change what a smart man does with it (he waits, changes plan,
 watches the clock), not how much he wins by. It's a small stat next to the others: the same test on cardio gives 90.6%, on
-striking defence 78.9%. Whether it should count for more is Kyle's call (asked 2026-12-26).
+striking defence 78.9%. Kyle picked "Yes, about 65 to 35" the same day: §49 (D519) does it.
 
 ### 48.3 The table of what moves are worth (D511)
 `data/ai/move_worth.json` (`docs/09` move_worth@1) is learned from the fighters' own fights by `tools/move_worth.gd`. It plays fights
@@ -4699,3 +4699,41 @@ The 30-year check (`03` §12.9) passes on it.
 `tests/sim/fight/test_fight_sense.gd` (every part on its own: what it reads, what it shifts, Fight IQ deciding how much, and the
 fight unchanged with all of it off), `tests/data/test_data_files.gd` (the table's shape). To switch a part off by hand:
 `sim.decisions[i].ai.sense.without["arc"] = true`.
+
+## 49. Seeing it coming: Fight IQ that wins fights (D519)
+The audit's follow-up (§48.2) found that Fight IQ hardly decided anything: the same man with 80 beat himself at 30 only 54 to 46,
+against 91 to 9 for cardio. Kyle (2026-12-26) picked "Yes, about 65 to 35" on a card.
+
+Reading a move was the main thing Fight IQ did (§20), but a read was only worth something when he had an answer ready: a slip, a
+sprawl, a counter. Doubling how much Fight IQ changes how often he reads got it to 55 to 45. So now **a read is worth something by
+itself**:
+
+| Part | How it works | To change it |
+|---|---|---|
+| Seeing it coming | When a strike, takedown, clinch move or ground move arrives, its odds look at whether the other man read it in time (§20's read, and his reaction time). Seen coming, it's less likely to work; not seen, more likely, with 15 points between the two. A cross at a man of Fight IQ 50 is 9 points less likely to land when he sees it and 6 more when he doesn't | `READ_EDGE` 0.15 (`sim/fight/fight_sim.gd`, `_seen_coming`) |
+| Even for an average man | The 15 points are split so that a man of Fight IQ 50 and Speed 50 comes out even over a fight. A move too quick for him to have seen in time (about half of all jabs) costs nobody anything for not seeing it | `usual` and `usual_notice`, worked out in `FighterAI._saw_start` |
+| Reading by Fight IQ | 0.8 × Fight IQ / 100 of what comes, before the telegraph factor: 24% at 30, 40% at 50, 64% at 80. It was 30, 40 and 55% | `READ_BASE` 0, `READ_PER_IQ` 0.8 (`sim/fight/fighter_ai.gd`) |
+| What else counts | His corner calling it (*Defend the shot!*), a drilled rule watching for it, and quick or slow reactions. They move his reads off the average, so they move the odds too | §22, §23 |
+| What doesn't | Things that change what anybody would see: shots one after another, a blind shot, a man pressing on the same call, a combination or a habit he's seen before, biting on a feint, being rocked. They still help or hurt his answers as they did, but the odds don't change for them, or a wrestler would pay twice for shooting and a feint would pay twice for biting | `usual` counts them for the average man too |
+
+The odds in the full feed say it (*seen coming −9*, *not seen coming +6*). The fight sheet after a fight has a **Saw it coming**
+row: how much of what arrived each man had read in time. Fight IQ is on the tale of the tape too (`06` §6.7), and a big gap in it is
+a key to the fight. The balance harness prints a *Reads* line (columns `seen_*`, `came_*`).
+
+**What it did** (cloud, 2026-12-26):
+
+| Check | Before (§48) | Now |
+|---|---|---|
+| The same man, Fight IQ 80 against 30 (480 fights, seed 991, `tools/ai_duel.gd --with=fight_iq:80 --other=fight_iq:30`) | 53.6% | 65.3% (61.4–69.3%), and every style gains, from +10 points for BJJ to +53 for the Wrestler and the Leg-kick specialist |
+| Kicker against Boxer (300 fights from seed 5001 and 600 from 6001) | 42% for the Kicker (500 fights) | 40.0% for the Kicker, 58.9% for the Boxer |
+| What good coaching adds, over the eight pairings of §48.5 | +7.1% wins | +8.3% wins |
+| Every style against every other (2,400 fights) | 41% end early, pairs average 22.1 points from even | 43% end early, 22.2 points from even, 0.5% draws |
+
+Style by style over those 2,400 fights, most are within the dice of where they were (a style's 300 fights give or take 6 points). The
+ones that moved most are the Counter-striker (39 to 45%, Fight IQ 65) and the Volume striker (36 to 41%, 55) up, and the
+Ground-and-pound wrestler (56 to 51%) and the Brawler (38 to 34%, Fight IQ 40) down.
+
+What was tried first: reading twice as sharply with no value of its own (55 to 45), 30 points between seen and not seen (66 to 34,
+but grapplers paid for every repeated shot), and 20 points with the average man's timing counted (70 to 30, too much).
+
+Tests: `tests/sim/fight/test_seen_coming.gd`.

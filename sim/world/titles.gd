@@ -51,6 +51,11 @@ const SQUEEZE: float = 0.4
 ## more possible"): added to his side of the odds, as the man who's been five rounds before and knows the belt. Against
 ## an even man he wins about 75%.
 const CHAMPION_EDGE: float = 1.1
+## A long reign gets harder to keep going (D520; Kyle, 2026-12-27: "No, make them lose sooner" of a champion with about 30
+## defences): after EDGE_LASTS defences, each one more takes EDGE_WEAR off his side of the odds, with no floor, as every
+## contender has studied him by then. His edge is gone at about 11 defences and he's the underdog against an even man after.
+const EDGE_LASTS: int = 5
+const EDGE_WEAR: float = 0.2
 const TITLE_PAY: int = 2
 ## His title fight offer (D356): once he's in his promotion's top OFFER_FROM and the belt's due on the line.
 const OFFER_FROM: int = 2
@@ -239,12 +244,18 @@ static func his_eliminator(w: World, k: String, result: String, week: int) -> vo
 		set_next(w, k, Career.FIGHTER_ID, week)
 
 
+## How much of the odds a champion with `defences` behind him has lost to the men who've studied him (EDGE_LASTS).
+static func wear_of(defences: int) -> float:
+	return EDGE_WEAR * maxi(0, defences - EDGE_LASTS)
+
+
 ## A title fight between two of the world's men: 5 rounds on the quick result model, onto both records, rankings points
 ## and the belt (`a` is the champion when there is one). Returns the fight's result with `title` (the belt's key).
 static func title_fight(w: World, k: String, a: Dictionary, b: Dictionary, week: int, rng: RandomNumberGenerator) -> Dictionary:
 	var b_: Dictionary = w.titles[k]
-	var edge: float = CHAMPION_EDGE if String(b_.champion) != "" and String(b_.champion) == String(a.id) else 0.0
-	var r: Dictionary = WorldWeeks.fight(w, a, b, week, rng, ROUNDS, SQUEEZE, edge)
+	var defending: bool = String(b_.champion) != "" and String(b_.champion) == String(a.id)
+	var r: Dictionary = WorldWeeks.fight(w, a, b, week, rng, ROUNDS, SQUEEZE, CHAMPION_EDGE if defending else 0.0,
+		wear_of(int(b_.defences)) if defending else 0.0)
 	r.title = k
 	_clear_next(w, b_)
 	var holder: String = String(b_.champion)

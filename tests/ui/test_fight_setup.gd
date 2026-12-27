@@ -100,6 +100,14 @@ func test_the_keys_name_a_cage_cutter_against_poor_feet() -> void:
 	assert_string_contains(trapper, "Cut the cage! (R)")
 
 
+func test_the_keys_name_the_smarter_fighter() -> void:
+	# Fight IQ decides fights since D519, so it's on the tape; it isn't somewhere to take the fight.
+	assert_string_contains("\n".join(TaleOfTheTape.keys(_profile({ "fight_iq": 85 }), _profile({}))), "You're the smarter fighter (A+ against his B)")
+	var his: String = "\n".join(TaleOfTheTape.keys(_profile({}), _profile({ "fight_iq": 85 })))
+	assert_string_contains(his, "He's the smarter fighter (A+ against your B)")
+	assert_false(his.contains("don't fight him there"))
+
+
 func test_the_keys_name_reach_then_height_and_a_southpaw() -> void:
 	assert_string_contains(TaleOfTheTape.keys(_profile({}, 180, 190), _profile({}))[0], "You have 10 cm more reach")
 	assert_string_contains(TaleOfTheTape.keys(_profile({}), _profile({}, 186, 182))[0], "He's 6 cm taller")

@@ -174,8 +174,8 @@ The setup screen (§6.1) is laid out like a broadcast's tale of the tape, in the
   a body figure (fresh) drawn to his height, and his style sheet's scouting card: the summary, then strengths (+) and
   weaknesses (−).
 - **The tape, in the middle:** height, reach, stance and build face to face; the taller and longer-armed man's number is in
-  his corner's colour. Then ten headline stats (speed, cardio, chin, boxing, kicking, power, takedowns, takedown
-  defense, top control, submissions) as bars growing out from the middle. **Yours are exact** (the number and its
+  his corner's colour. Then eleven headline stats (speed, cardio, chin, boxing, kicking, power, takedowns, takedown
+  defense, top control, submissions, and Fight IQ since it decides fights, D519) as bars growing out from the middle. **Yours are exact** (the number and its
   grade). **His are scouted** (D24): only the grade, and his bar is solid to the grade's floor and faint across the
   rest of the band that grade covers (a B is somewhere from 50 to 64).
 - **Keys to the fight**, under the tape, for the red corner: a reach edge of 5 cm or more (or, if reach is close, a
@@ -237,7 +237,8 @@ cage in the same corner-board look as the camp screens and the setup (D170, D172
 - **Both fighters as they finished:** the body figure (D150) and the HEAD · BODY · LEGS readout for each.
 - **The fight sheet**, face to face like the tale of the tape (the better number lit in its corner's colour): strikes
   landed of thrown, then to the head, body and legs; knockdowns scored; takedowns landed of tried; control time (time
-  on top in any ground position, or holding a submission); submission tries (leg locks too); and, under a line, how
+  on top in any ground position, or holding a submission); submission tries (leg locks too); how much of what came at him
+  he saw coming (D519, `01` §49); and, under a line, how
   long each man circled and cut off the cage (D119).
 - **The judges:** each judge's card round by round, each round's score in the colour of the man who won it, and the
   totals in bold. A finish shows the rounds scored before it and says the cards didn't decide it; under PRIDE rules

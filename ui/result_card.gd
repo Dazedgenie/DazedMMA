@@ -243,8 +243,8 @@ static func verdict_line(sim: FightSim) -> String:
 
 
 ## The fight sheet's numbers for both fighters, from the fight's events: strikes landed and thrown by target,
-## knockdowns scored, takedowns, control time (seconds on top or holding a submission), submission attempts, and
-## the circling and cutting off of D119 (seconds).
+## knockdowns scored, takedowns, control time (seconds on top or holding a submission), submission attempts,
+## how much of what came at him he saw coming (D519), and the circling and cutting off of D119 (seconds).
 static func sheet(sim: FightSim) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in 2:
@@ -252,6 +252,7 @@ static func sheet(sim: FightSim) -> Array[Dictionary]:
 		out.append({ "strikes": { "head": [0, 0], "body": [0, 0], "legs": [0, 0] }, "knockdowns": 0,
 			"takedowns": [f.takedowns_landed, f.takedowns_tried], "control_s": 0.0,
 			"subs": f.subs_tried + f.leg_locks_tried,
+			"saw_coming": float(sim.seen_coming[i]) / maxi(1, sim.came_at[i]),
 			"circled_s": float(sim.circling_ticks[i]) / FightClock.TICKS_PER_SECOND,
 			"cut_off_s": float(sim.cutting_ticks[i]) / FightClock.TICKS_PER_SECOND })
 	var roles: Array = ["neutral", "neutral"]
@@ -301,6 +302,8 @@ static func sheet_rows(numbers: Array[Dictionary]) -> Array[Dictionary]:
 	rows.append(_row("CONTROL TIME", _clock(numbers[0].control_s), _clock(numbers[1].control_s),
 		roundi(numbers[1].control_s) - roundi(numbers[0].control_s)))
 	rows.append(_row("SUBMISSION TRIES", str(numbers[0].subs), str(numbers[1].subs), numbers[1].subs - numbers[0].subs))
+	var saw: Array = numbers.map(func(n: Dictionary) -> int: return roundi(100.0 * n.saw_coming))
+	rows.append(_row("SAW IT COMING", "%d%%" % saw[0], "%d%%" % saw[1], saw[1] - saw[0]))
 	rows.append({ "divider": true })
 	rows.append(_row("CIRCLED", _clock(numbers[0].circled_s), _clock(numbers[1].circled_s), 0))
 	rows.append(_row("CUT OFF THE CAGE", _clock(numbers[0].cut_off_s), _clock(numbers[1].cut_off_s), 0))
