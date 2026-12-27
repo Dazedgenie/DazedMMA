@@ -1224,10 +1224,18 @@ because a lad was fitted to his division at the weight he is now and grew out of
 30 years old at the end), played a year at a time; every 5 years it measures the world: active men 550 to 800, pros in
 each division 45 to 140, the best man averaging 72 to 90, at most a quarter of belts vacant, no active pro over 46, no
 record over 80 fights, retired pros' median age 30 to 39; and at the end: world organisation champions averaging 2 to 4
-defences, at most 12 reigns of 10+ defences and none over 28, every world organisation belt with 4 champions or more, the save under 1.5 MB. **The stand-in** takes his offers as
+defences, at most 12 reigns of 10+ defences and none over 35, every world organisation belt with 4 champions or more, the save under 1.5 MB. **The stand-in** takes his offers as
 they come (a step up, a title shot or an eliminator first), turns pro as soon as he can, asks for a step up now and then,
 wins 65% of his fights by decision, and his camps are weeks on his plan. After 30 years the test loads his save, runs a
 week and opens every hub page. On seed 3 he had about 150 fights and was 40, about 25 s in all.
+
+**One very long reign now and then** (D520). The limit on one reign was 28 defences, set from four worlds whose longest
+were 15 to 25. Any change that reshuffles the world's dice could fail it by luck, and D519 did, with a reign of 31.
+Played over 24 worlds each, 3 went past 28 without D519 and 3 with it. The longest was 31 both times, and the averages
+were the same too: about 3.1 defences for a world organisation champion and 7.5 to 7.8 reigns of 10 or more. So the
+limit is 35, and the average and the count of long reigns still catch a world whose champions stop losing. Letting
+`Titles.CHAMPION_EDGE` wear off from the 10th defence to the 20th was tried on the same 24 worlds and left out: 1 still
+went past 28 (seed 3, with 29).
 
 **Run it by hand** for more seeds, or after changing the world's numbers:
 
