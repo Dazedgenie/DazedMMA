@@ -660,6 +660,9 @@ func pull_out() -> void:
 func trained_profile() -> Dictionary:
 	var out: Dictionary = camp.fight_profile()
 	out.id = String(_start.get("id", "fighter")) + "_camp"
+	out.look = FighterLook.for_profile(_start)  # The same man in the cage as everywhere else, whatever his id (D537).
+	if _start.has("home"):
+		out.home = _start.home
 	return out
 
 

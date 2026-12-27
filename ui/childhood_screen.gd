@@ -98,7 +98,7 @@ func _init(p_childhood: Childhood = null, p_backgrounds: BackgroundLibrary = nul
 	back.custom_minimum_size.x = 180.0
 	_next = CampPlanner._button(row, "Next", press_next)
 	_next.custom_minimum_size.x = 260.0
-	_start = CampPlanner._button(row, "Start career", press_start)
+	_start = CampPlanner._button(row, "Pick your gym", press_start)
 	_start.custom_minimum_size = Vector2(280.0, 60.0)
 	CampPlanner.style_fight_button(_start, 32)
 

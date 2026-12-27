@@ -363,6 +363,14 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D534 | A simmed fight goes straight to the result | **No walk-out, no hand raised, no old round break left up; the fight night card fits its buttons on the screen** | Two display bugs from the audit. `03` §10.5 |
 | D535 | CI plays whole careers | **Four uncoached careers from 16 to 24 on every PR (`tools/career_check.gd`)** | Every part had tests and the career as a whole had none, so nothing noticed D530's problem. `02` §3.12 |
 | D536 | Your assistant calls a simmed fight | **The AI corner, as good as the other man's** | Only the opponent had a corner in a simmed fight, so simming cost him wins for nothing. `03` §10.5 |
+| D537 | He looks like himself in the cage | **The look picked for him goes into the fight, for your stable's men too** | The first-hour playthrough (2026-12-27): the camp dropped it, so a fighter picked with brown skin and black hair fought pale and blond. `03` §11.7 |
+| D538 | No made-up promotion shares a real one's initials | **A name whose initials spell a real promotion (or KFC) is rolled again** | "Union Fighting Championship" showed as the UFC. New careers only. `03` §11.7 |
+| D539 | Nobody he's offered shares his surname | **Skipped among the world's men and the newcomers** | His first fight was Ogunleye against Ogunleye. `03` §11.7 |
+| D540 | An ordinary week off isn't a suspension | **After a fight that wasn't a stoppage loss or a hard one he has a week off: no Suspended tip, and *Advance* doesn't stop when it ends** | *Advance* stopped after almost every fight just to say he was cleared: 63 times against 67 stops for offers. `03` §11.7 |
+| D541 | News from the camp | **A birthday, school and the gym's news from camp weeks show on the hub after the fight** | Most of his birthdays fell in a camp, 18 among them, and nothing said so. `03` §11.7 |
+| D542 | Your corner's card waits for its lesson | **The plan and drilled rules card is hidden in his first two career fights** | It said "Own game, empty, empty" before either was open. `03` §11.7 |
+| D543 | One way to say how hurt he is | **The round break shows what's left of the head, body and legs in %, as the result screen does** | The break said "head hurt 71" and the result "head 88%" for about the same damage. `03` §11.7 |
+| D544 | Small first-hour fixes | **"Pick your gym" after his childhood, long names shrink to fit, no cold January in warm countries, the Play tip covers every minigame, "early build" on the title** | Each read wrong in the playthrough. `03` §11.7 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

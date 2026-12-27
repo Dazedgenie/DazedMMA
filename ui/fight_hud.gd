@@ -75,6 +75,8 @@ var _clock: Label
 var _speed: Label
 var _judges: Label
 var _corner: PanelContainer
+## False hides your corner's card (the plan and drilled rules): his first two career fights, before they open (D542).
+var corner_open: bool = true
 var _plan_name: Label
 var _plan_drift: Label
 var _rule_names: Array[Label] = []
@@ -504,6 +506,7 @@ func read_call(slot: int) -> String:
 func _show_play(on: bool) -> void:
 	for c: Control in [_strip, _corner, feed]:
 		c.visible = on
+	_corner.visible = on and corner_open
 	if not on:
 		for c: Control in [_bubble, _our_call, _position_panel, _danger_panel]:
 			c.visible = false

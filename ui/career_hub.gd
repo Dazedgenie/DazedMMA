@@ -1177,7 +1177,7 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 		lines.append("[color=%s]%s: %d days to heal%s.[/color]" % [BAD.to_html(false), Injuries.name_of(c.trainee.injury, c.trainee.injury_area),
 			c.trainee.injured_days, (" (" + fx + " until then)") if fx != "" else ""])
 	if c.suspended_days > 0:
-		lines.append("Suspended: %d days until he can fight." % c.suspended_days)
+		lines.append(("Suspended: %d days until he can fight." if c.suspended() else "A week off after his fight: free again in %d days.") % c.suspended_days)
 	var belt: String = Titles.held_by(c.world(), Career.FIGHTER_ID) if c.pro else ""
 	if c.offers.is_empty() and c.booked.is_empty() and belt != "":
 		var due: int = int(Titles.belt(c.world(), belt).last) + Titles.DEFENCE_WEEKS
@@ -1204,6 +1204,10 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 	if gym != "":
 		lines.append(gym)
 	lines.append("His savings: $%d" % c.money)
+	if not c.camp_news.is_empty():  # What the camp's weeks brought (D541).
+		var said: Array = c.camp_news.map(func(e: Dictionary) -> String: return "%s (%s)" % [Career.event_text(e), c.short_date(int(e.get("week", c.week)))])
+		lines.append("")
+		lines.append("[color=%s]During his camp:[/color] [color=%s]%s.[/color]" % [DIM.to_html(false), WARN.to_html(false), ". ".join(said)])
 	if not reports.is_empty():
 		lines.append("")
 		lines.append(last_text(c, reports))

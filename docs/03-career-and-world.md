@@ -778,6 +778,33 @@ in `game/main.gd` (`show_hub`, `open_career_camp`, `_career_camp_week`, `_career
 `tests/game/test_main_scene.gd`, `tests/data/test_data_files.gd`. Fights don't change (no golden re-pin). Then update this
 section and D316.
 
+### 11.7 The first hour, polished (D537–D544)
+
+For the public demo (Kyle, 2026-12-27: "Polish childhood to first pro fights") a new career was played on screen from the
+title to the first result, and three more (simmed) to their fifth pro fight, writing down what each press led to. First batch:
+
+- **He looks like himself in the cage** (D537). The camp's fighter lost the look picked for him; `CampPlanner.trained_profile`
+  now carries it, and a stable man keeps the look he's drawn with everywhere else.
+- **No real promotion's initials** (D538). `Promotions._taken` turns down a name whose initials are in `real`
+  (`data/world/promotions.json`). A career saved before keeps its promotions' names.
+- **No opponent with his surname** (D539): `Matchmaker.pick_man` and `World.add_newcomer`.
+- **A week off isn't a suspension** (D540). `Career.suspended()` is a doctor's one: a KO or TKO loss, or a hard fight
+  (`Aftermath`). After any other fight he still has the 7 days, called a week off, and *Advance* runs on through it.
+- **News from the camp** (D541). `Career.end_camp_week` keeps what the camp's weeks brought (a birthday, school, the rent, a
+  room, the coaches) in `camp_news`, saved, and the hub shows it as *During his camp* until the next week is run.
+- **Your corner's card** (D542) is hidden until the gameplan and drilled rules open (`FightHud.corner_open`, lesson 3).
+- **The round break in %** (D543): what's left of each area, the result screen's numbers (`RoundBreakCard.rows`).
+- **Words and fit** (D544): *Pick your gym* after his childhood, a long name shrinking to fit the new-career stage, the walk-in
+  "off the street" in warm countries (`GymScreen.WARM_JANUARY`), and the first camp's second tip about every session with a
+  Play box.
+
+**What the playthroughs also found, not changed yet:** 13 to 22 amateur fights before turning pro, with nearly every one before 18 going to the
+judges; the same few beats every time (offers, camp, fight); the boy at 8 drawn as a grown fighter in gloves; the range words
+("Mid range") on the canvas.
+
+**What to change:** the places named above. Tests: `test_career.gd`, `test_promotions.gd`, `test_matchmaker.gd` in
+`tests/sim/world/`, `tests/ui/test_camp_planner.gd`, `tests/ui/test_round_break_card.gd`, `tests/game/test_main_scene.gd`.
+
 ## 12. A world to climb (D350–D359)
 
 Phase 3 of the plan (§10, D300). Kyle (2026-11-01): "We can start planning phase 3". Today every opponent is made for one

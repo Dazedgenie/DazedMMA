@@ -30,6 +30,10 @@ const PREVIEW_FRAME := { "height_cm": 175, "reach_cm": 177, "build": "average" }
 const STAGE := Color("#12151a")
 const STAGE_WIDTH: float = 400.0
 const TILE_COLUMNS: int = 3
+## His name on the stage: its size, the smallest a long one shrinks to, and the room left at the sides.
+const PLATE_FONT: int = 40
+const PLATE_FONT_LEAST: int = 20
+const PLATE_MARGIN: float = 32.0
 const TILE_SIZE := Vector2(0.0, 74.0)
 
 ## False when all the save slots are in use (main.gd sets it): Start career says to delete one first.
@@ -193,7 +197,7 @@ func _init(p_names: NameLibrary = null, p_backgrounds: BackgroundLibrary = null)
 	preview.tooltip_text = "Him as you've picked him: his skin, hair and beard, in his stance"
 	stage_box.add_child(preview)
 	_plate_name = Label.new()
-	DisplayFont.apply(_plate_name, 40)
+	DisplayFont.apply(_plate_name, PLATE_FONT)
 	_plate_name.add_theme_color_override("font_color", TEXT)
 	_plate_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_plate_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -503,6 +507,11 @@ func _show_plate() -> void:
 	var nick: String = _nickname.text.strip_edges()
 	var name_text: String = _name.text.strip_edges()
 	_plate_name.text = (name_text if nick == "" else "%s '%s'" % [name_text, nick]).to_upper()
+	var size_fits: int = PLATE_FONT  # A long name shrinks to fit the stage instead of losing its end (D544).
+	var font: Font = _plate_name.get_theme_font("font")
+	while size_fits > PLATE_FONT_LEAST and font.get_string_size(_plate_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_fits).x > STAGE_WIDTH - PLATE_MARGIN:
+		size_fits -= 1
+	_plate_name.add_theme_font_size_override("font_size", size_fits)
 	var town: Dictionary = _towns[maxi(_hometown.selected, 0)] if not _towns.is_empty() else {}
 	_plate_from.text = "%s · %s, %s · age %d" % [String(STANCES[maxi(_stance.selected, 0)][0]), String(town.get("city", "")),
 		String(town.get("country", "")), BackgroundLibrary.START_AGE]

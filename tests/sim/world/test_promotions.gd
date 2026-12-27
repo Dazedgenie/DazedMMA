@@ -135,3 +135,17 @@ func test_the_hub_lists_the_promotions_with_their_next_cards() -> void:
 	assert_string_contains(text, "Regional promotion")
 	assert_string_contains(text, "Next: ")
 	assert_string_contains(text, "Last lightweight card" if c.division_now() == "lightweight" else "Last ")
+
+
+func test_no_promotions_initials_are_a_real_ones() -> void:
+	# "Union Fighting Championship" came out as the UFC (D538).
+	assert_true(Promotions._taken("Union Fighting Championship", {}, Promotions.data()))
+	var w: World = _career().world()
+	var real: Array = Promotions.data().real
+	var first_seed: int = w.seed_value
+	for i in 300:
+		w.seed_value = first_seed + i
+		for p: Dictionary in Promotions.make(w, 0):
+			if String(p.short) in real:
+				fail_test("%s is the %s" % [p.name, p.short])
+	w.seed_value = first_seed

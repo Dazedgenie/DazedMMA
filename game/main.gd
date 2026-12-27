@@ -224,7 +224,7 @@ func _ready() -> void:
 	ui.move_child($UI/Version, -1)  # Over the full-screen setup.
 	_console = $UI/DebugConsole
 	ui.move_child(_console, -1)
-	$UI/Version.text = "%s · fight prototype · Godot %s" % [
+	$UI/Version.text = "%s · early build · Godot %s" % [
 		ProjectSettings.get_setting("application/config/name"),
 		Engine.get_version_info().string,
 	]
@@ -390,7 +390,7 @@ func show_hub(reports: Array = []) -> void:
 		places.append("offers")
 	if career.offers.any(func(o: Dictionary) -> bool: return o.get("tournament") is Dictionary):
 		places.append("tournament")
-	if career.suspended_days > 0:
+	if career.suspended():
 		places.append("suspended")
 	if career.gym_money < 0:
 		places.append("gym_behind")
@@ -542,7 +542,7 @@ func _career_camp_week(report: Dictionary) -> void:
 		save_career()
 		show_career_tips(["fight_night"])
 		return
-	career.end_week()
+	career.end_camp_week()
 	save_career()
 
 
@@ -717,8 +717,9 @@ static func aftermath_text(fight: Dictionary) -> String:
 	var out: String = "Medical suspension: %d days" % days
 	var why: String = String(fight.get("suspension_why", ""))
 	if why != "":
-		out += " (%s)" % why
-	out += "."
+		out += " (%s)." % why
+	else:
+		out = "A week off fighting, then he's free again."  # Not a doctor's word (D540).
 	if lost > 0.0:
 		out += " [color=#ff8787]He loses %s Chin for good.[/color]" % ("%.1f" % lost).trim_suffix(".0")
 	return out
@@ -1005,6 +1006,7 @@ func start_fight(p_settings: Dictionary) -> void:
 	sounds.watch(sim)
 	hud.pause_allowed = bool(settings.get("easy", false))
 	hud.allowed_calls = Array(settings.get("calls", []))
+	hud.corner_open = Tutorial.plan_open(int(settings.get("lesson", 0)))
 	hud.watch(driver)
 	hud.visible = true
 	$UI/Version.visible = false  # The call bar's second row sits where it is.

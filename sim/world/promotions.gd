@@ -287,7 +287,8 @@ static func _taken(name: String, used: Dictionary, src: Dictionary) -> bool:
 	if used.has(name):
 		return true
 	for real: Variant in src.get("real", []):
-		if String(real).to_lower() == name.to_lower():
+		# Nor may its initials spell a real one: "Union Fighting Championship" was the UFC (D538).
+		if String(real).to_lower() == name.to_lower() or String(real) == short_name(name):
 			return true
 	return false
 

@@ -142,7 +142,7 @@ func make_offer(c: Career, style_id: String, difficulty: String, rng: RandomNumb
 		var style_ids: Array = styles.ids().filter(func(x: Variant) -> bool: return not String(x) in used)
 		style_ids.sort()
 		var new_style: String = style_id if style_id != "" else String(style_ids[rng.randi_range(0, style_ids.size() - 1)])
-		id = w.add_newcomer(rng, division, c.pro, new_style, target, newcomer_age(c, rng), c.week)
+		id = w.add_newcomer(rng, division, c.pro, new_style, target, newcomer_age(c, rng), c.week, surname(c.fighter_name()))
 	var card_ids: Array = cards.keys()
 	card_ids.sort()
 	var on: String = String(card_ids[rng.randi_range(0, card_ids.size() - 1)]) if not card_ids.is_empty() else ""
@@ -378,6 +378,8 @@ func pick_man(c: Career, w: World, division: String, target: float, style_id: St
 			continue  # Nor a man booked or offered against your stable (D450).
 		if not promotions.is_empty() and not String(m.get("promotion", "")) in promotions:
 			continue  # A pro offer is on one of these promotions' cards (D354).
+		if surname(String(m.name)) == surname(c.fighter_name()):
+			continue  # Two men with one surname can't be told apart on the fight screen (D539).
 		if (style_id != "" and String(m.style) != style_id) or (style_id == "" and String(m.style) in taken_styles):
 			continue
 		var age: float = World.age_of(m, c.week)
@@ -393,6 +395,11 @@ func pick_man(c: Career, w: World, division: String, target: float, style_id: St
 	if not close.is_empty():
 		return close[rng.randi_range(0, close.size() - 1)]
 	return best if best_score <= NEWCOMER_PAST else ""
+
+
+## "Danny Hill" → "Hill".
+static func surname(full_name: String) -> String:
+	return full_name.strip_edges().get_slice(" ", full_name.strip_edges().get_slice_count(" ") - 1)
 
 
 ## A newcomer's age (World.add_newcomer): 16 or 17 for a teenager, else about his.

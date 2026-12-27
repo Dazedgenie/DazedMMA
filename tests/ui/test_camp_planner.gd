@@ -329,3 +329,14 @@ func test_a_hurt_fighters_tiles_say_the_sessions_he_will_miss() -> void:
 	assert_false(_planner.tile_text(5).contains("out hurt"), "film study is light, so it goes ahead")
 	assert_string_contains(_planner.condition_text(), "Leg injury: 5 more days")
 	assert_gt(float(_planner._figure.hurt.legs), 0.0, "the figure shows where")
+
+
+func test_he_goes_into_the_fight_looking_like_himself() -> void:
+	# D537: the look picked for him was dropped on the way into the cage, and everyone's id changes there.
+	var picked := { "skin": 5, "hair": "black", "hair_style": "buzzed", "beard": "none" }
+	var him: Dictionary = FighterLibrary.load_dir().profile("wrestler")
+	assert_eq(_planner.trained_profile().look, FighterLook.for_profile(him), "a man without one keeps the look he's drawn with")
+	him.look = picked
+	var planner := CampPlanner.new(him, 1)
+	add_child_autofree(planner)
+	assert_eq(FighterLook.for_profile(planner.trained_profile()), picked)

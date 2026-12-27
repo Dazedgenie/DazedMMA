@@ -731,7 +731,7 @@ func test_simming_a_career_fight_goes_straight_to_the_result() -> void:
 	assert_false(_main.hud.dialog_open(), "no round break left up (D534)")
 	assert_not_null(_main.driver.sim.corners[0], "your assistant makes the calls (D536)")
 	assert_string_contains(_main.result.text(), "Simmed")
-	assert_string_contains(_main.result.text(), "Medical suspension")
+	assert_string_contains(_main.result.text(), "Medical suspension" if _main.career.suspended() else "A week off fighting", "what it did to him (D305, D540)")
 	assert_eq(str(_main.result.button_labels()), str(["Back to the hub"]))
 
 
@@ -826,6 +826,7 @@ func test_a_new_career_teaches_the_game_with_tips_and_a_first_fight_of_three_cal
 	assert_eq(_main.hud.dialog_title(), "Your first calls", "the fight waits on its tip")
 	assert_true(_main.hud.is_allowed("takedown"))
 	assert_false(_main.hud.is_allowed("catch_the_kick"), "Catch the kick! comes in fight 2")
+	assert_false(_main.hud.corner_open, "no plan and rules card before they open (D542)")
 	_main.driver.throw_towel()
 	var frames: int = 0
 	while _main.state != _main.OVER and frames < 100:

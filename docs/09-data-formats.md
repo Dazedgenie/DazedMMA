@@ -407,6 +407,7 @@ each with a `.backup.json` of the save before it). Written by `CareerSaves` (`ga
 | `trainee` | `TrainingCamp.snapshot()`: `stats` (with fractions), `style`, `fatigue`, `injured_days`, `injury_area`, `injury` (its `data/injuries` id, D406; "" for none or one saved before D406), `age_years`, `potential`, `chin_max` (D530; a save without it gets one as it loads), `camp_gains` (this camp's, for the soft cap) and `dice` |
 | `calendar` | `first_monday` (days since 1 Jan 1970 of week 0's Monday) and `week` (weeks since) |
 | `suspended_days`, `money`, `pro`, `week_plan`, `worn_last_week` | Days of medical suspension left; money; turned pro; the data/week_plans id run between fights; whether training wore him down last week, so *Advance* stops only on the first such week (D303; optional, false when missing) |
+| `camp_news` | What the last camp's weeks brought, for the hub: events (`kind`, `week` and each kind's own fields) as a week's report has them (D541; optional, none when missing) |
 | `next_offers_week` | The first week the next set of fight offers can come in (D304; optional, next week when missing) |
 | `next_tournament_week` | The first week a one-day tournament can be one of his offers (D315; optional, 12 weeks on when missing) |
 | `medals` | His tournament medals, oldest first: `{medal (gold, silver, bronze), name, week, size}` (D315; optional, none when missing) |
