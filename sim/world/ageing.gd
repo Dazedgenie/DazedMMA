@@ -1,17 +1,18 @@
 class_name Ageing
 extends RefCounted
 ## Getting older and how far a fighter can go (docs/02 §3.8, D136): after the physical prime the body slows down
-## while skills and Fight IQ can still grow. Kyle agreed (2026-10-29): physical stats start falling at 30, about 1% a
-## year, then about 2% a year after 34; Speed, Cardio, Recovery and the Chin go first, Strength and Power later and
+## while skills and Fight IQ can still grow. Kyle (2026-12-26): "physical peak late 20s, early 30s", so
+## physical stats start falling at 32, about 1% a year, 2% from 35 and 4% from 38 (D532; from 30 and 34 before); Speed, Cardio, Recovery and the Chin go first, Strength and Power later and
 ## slower (Durability goes with them here). Studies of master athletes find aerobic and anaerobic power fall 7–14% a
 ## decade. Pure logic: TrainingCamp ages its fighter a week at a time.
 
 const WEEKS_PER_YEAR: float = 52.0
 
-## [stat ids, from this age, % a year, from this age, % a year after]: the share of the stat lost each year.
+## [stat ids, from this age, % a year, from this age, % a year after, from this age, % a year
+## at the end]: the share of the stat lost each year. The last step (D532) is what ends a career: the body goes in his late 30s.
 const DECLINE: Array = [
-	[["speed", "cardio", "recovery", "chin"], 30.0, 0.01, 34.0, 0.02],
-	[["strength", "power", "durability"], 33.0, 0.005, 36.0, 0.01],
+	[["speed", "cardio", "recovery", "chin"], 32.0, 0.01, 35.0, 0.02, 38.0, 0.04],
+	[["strength", "power", "durability"], 34.0, 0.005, 37.0, 0.01, 39.0, 0.03],
 ]
 
 ## Scouting a hidden potential (Kyle: yes, scouting shows a range): the range shown is this many
@@ -32,6 +33,8 @@ static func ages(stat_id: String) -> bool:
 static func yearly_decline(stat_id: String, age_years: float) -> float:
 	for entry: Array in DECLINE:
 		if stat_id in entry[0]:
+			if age_years >= entry[5]:
+				return entry[6]
 			if age_years >= entry[3]:
 				return entry[4]
 			if age_years >= entry[1]:

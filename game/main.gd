@@ -566,7 +566,7 @@ func _career_fight(profile: Dictionary) -> void:
 
 
 ## Sim the fight (D305): the same fight, played out at once with no sound, straight to the result. The fighters' own AI
-## fights it (the AI corner calls nothing for him: the player isn't watching).
+## fights it, and an assistant in his corner calls it as well as the other man's corner does (D536): not as well as you can.
 func sim_career_fight(profile: Dictionary) -> void:
 	var s: Dictionary = _career_settings(profile, true)
 	s.sim = true
@@ -672,7 +672,7 @@ func _finish_career_fight(sim: FightSim, record: Dictionary, injury: Dictionary)
 	save_career()
 	var lines: Array[String] = []
 	if bool(settings.get("sim", false)):
-		lines.append("Simmed: the fighters' own AI fought it.")
+		lines.append("Simmed: your assistant made the calls.")
 	if int(career.fights[-1].get("fine", 0)) > 0:
 		lines.append("[color=#ff8787]He missed weight: $%d of his purse went to the other man.[/color]" % int(career.fights[-1].fine))
 	elif int(career.fights[-1].get("fine_got", 0)) > 0:
@@ -860,7 +860,7 @@ func _finish_stable_fight(sim: FightSim, record: Dictionary) -> Array[String]:
 		res = "loss"
 	var lines: Array[String] = []
 	if bool(settings.get("sim", false)):
-		lines.append("Simmed: the fighters' own AI fought it.")
+		lines.append("Simmed: your assistant made the calls.")
 	lines.append_array(career.finish_stable_fight(String(settings.stable), res, String(ended.get("result", "")),
 		sim.clock.current_round, sim.fight_seed))
 	save_career()
@@ -971,6 +971,8 @@ func start_fight(p_settings: Dictionary) -> void:
 		rules.rounds = rules.title_rounds  # A title fight (D356): 5 rounds.
 	var sim := FightSim.new(fight_seed, _roster.make_pair(red, settings.blue), _actions, rules)
 	sim.corners[1] = Corner.new(Corner.AI, fight_seed)
+	if bool(settings.get("sim", false)):
+		sim.corners[0] = Corner.new(Corner.AI, hash([fight_seed, "your corner"]))  # You're not there: your assistant calls it, as his does (D536).
 	driver = FightDriver.new(sim, 0)
 	driver.normal_rate = float(settings.get("normal_rate", 2.0))
 	driver.auto_slow = bool(settings.get("auto_slow", true))
@@ -997,7 +999,7 @@ func start_fight(p_settings: Dictionary) -> void:
 	arena.tell_watch = Scouting.Watch.new(settings.known_tells) if settings.get("known_tells") is Array else null
 	arena.watch(driver)
 	arena.hud_names_holds = true  # The danger meter names the hold (D466).
-	_moments = bool(settings.get("moments", false)) and arena.can_play_moments() \
+	_moments = bool(settings.get("moments", false)) and not bool(settings.get("sim", false)) and arena.can_play_moments() \
 		and (DisplayServer.get_name() != "headless" or moments_in_headless)
 	sounds.volume = float(settings.get("sound_volume", 1.0))
 	sounds.watch(sim)
@@ -1379,7 +1381,10 @@ func _current_rules() -> Array:
 func _on_fight_over(event: FightEvent) -> void:
 	state = OVER
 	var sim: FightSim = driver.sim
-	if arena.holds_finish(event.data) and DisplayServer.get_name() != "headless":
+	var simmed: bool = bool(settings.get("sim", false))  # Nobody's watching: straight to the result (D305).
+	if simmed:
+		hud.hide_dialog()  # The last round break's panel, still up (D534).
+	if not simmed and arena.holds_finish(event.data) and DisplayServer.get_name() != "headless":
 		await arena.finish_shown  # The finish held on the cage first (D374: the referee waves it off; D366 the tap).
 		if driver == null or driver.sim != sim:
 			return
@@ -1390,7 +1395,7 @@ func _on_fight_over(event: FightEvent) -> void:
 		await arena.ceremony.moment_done
 		if driver == null or driver.sim != sim:
 			return
-	if (DisplayServer.get_name() != "headless" or verdict_in_headless) and not bool(settings.get("sim", false)):
+	if (DisplayServer.get_name() != "headless" or verdict_in_headless) and not simmed:
 		_read_the_verdict(sim)  # Not a simmed fight: that goes straight to the result (D305).
 		await verdict_read
 		if driver == null or driver.sim != sim:

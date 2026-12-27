@@ -458,10 +458,11 @@ why and the Chin lost. Chin already wears a little with hard sparring (`docs/02`
 top, and it doesn't heal.
 
 **Simming a fight.** The fight night card in a career has **Sim the fight** beside *Fight!*: the same fight (the booked man,
-the rules, a seed from the career's dice, the camp's condition), played out at once with the sound off and no calls (the
-fighters' own AI fights it), straight to the result screen, which says it was simmed. It counts exactly as a watched fight.
+the rules, a seed from the career's dice, the camp's condition), played out at once with the sound off (the
+fighters' own AI fights it, and your assistant makes the calls, as good as the other man's corner: D536), straight to the
+result screen, which says it was simmed. It counts exactly as a watched fight.
 
-**Not yet:** a doctor's check that can lengthen a suspension (named injuries from a fight are built: §13.10, D406), and the AI corner coaching a simmed fight for him (D113).
+**Not yet:** a doctor's check that can lengthen a suspension (named injuries from a fight are built: §13.10, D406).
 
 **What to change:** the days and the Chin in `sim/world/aftermath.gd` (`KO_DAYS`, `KO_CHIN`, `TKO_DAYS`, `TKO_CHIN`,
 `HARD_DAYS`, `HARD_HEAD`, `HARD_BODY`, `OTHER_DAYS`); where it's applied in `Career.finish_fight`; Sim the fight in

@@ -40,6 +40,8 @@ const PERSONALITY_SPREAD: int = 30
 const STYLE_SPREAD: int = 10
 ## Reach is his height plus this many cm (from, to).
 const REACH_OVER_HEIGHT: Array[int] = [-2, 6]
+## Long limbs (docs/11 §4.3, D533): this much more reach.
+const LONG_LIMBS_CM: int = 6
 
 static var _default: BackgroundLibrary
 
@@ -147,6 +149,8 @@ func make_fighter(background_id: String, fighter_seed: int, roster: FighterLibra
 			gifts.append(gift)
 			gift_pool.erase(gift)
 	p.gifts = gifts
+	if "long_limbs" in gifts:
+		p.frame.reach_cm += LONG_LIMBS_CM
 	p.flaws = []
 	if rng.randf() < FLAW_CHANCE:
 		p.flaws = [_pick(rng, _flaws.duplicate(), bg.get("flaw_weights", {}))]

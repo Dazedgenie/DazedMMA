@@ -623,7 +623,7 @@ func test_fighter_profiles_are_complete_and_in_range() -> void:
 		else:
 			_expect_ids(problems, where, "actions", weights.keys())
 			_expect_numbers(problems, where, "tendencies.actions", weights, weights.keys(), 0, 10)
-		for field: String in ["age", "potential"]:
+		for field: String in ["age", "potential", "chin_max"]:
 			if f.has(field) and not f[field] is float:
 				problems.append("%s: '%s' is a number" % [where, field])
 		if f.get("age", 25.0) is float and (f.get("age", 25.0) < 14.0 or f.get("age", 25.0) > 45.0 or fmod(f.get("age", 25.0), 1.0) != 0.0):

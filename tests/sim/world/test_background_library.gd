@@ -75,6 +75,17 @@ func test_gifts_and_flaws_are_zero_to_two_and_zero_to_one_and_real() -> void:
 	assert_between(with_flaw, 40, 100, "about a third have a flaw")
 
 
+func test_long_limbs_reach_further() -> void:
+	var seen: int = 0
+	for fighter_seed in 60:
+		var p: Dictionary = _bgs.make_fighter("track_star", fighter_seed, _roster)
+		var over: int = int(p.frame.reach_cm) - int(p.frame.height_cm)
+		var extra: int = BackgroundLibrary.LONG_LIMBS_CM if "long_limbs" in p.gifts else 0
+		assert_between(over, BackgroundLibrary.REACH_OVER_HEIGHT[0] + extra, BackgroundLibrary.REACH_OVER_HEIGHT[1] + extra)
+		seen += int(extra > 0)
+	assert_gt(seen, 5, "track stars often have them")
+
+
 func test_a_fighter_from_every_background_can_fight() -> void:
 	var actions: ActionLibrary = ActionLibrary.load_dir()
 	for id: String in _bgs.ids():

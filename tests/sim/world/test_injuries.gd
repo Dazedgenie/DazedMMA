@@ -82,6 +82,17 @@ func test_a_fight_injures_him_by_what_happened() -> void:
 	assert_gt(brittle, hands + 80, "twice as likely with Brittle hands")
 
 
+func test_a_bleeder_gets_cut_more_often() -> void:
+	var rng := RandomNumberGenerator.new()
+	var cuts := { true: 0, false: 0 }
+	for bleeder: bool in [true, false]:
+		rng.seed = 5
+		for n in 1500:
+			var got: Dictionary = Injuries.from_fight({ "head": 0.6 }, 0, ["bleeder"] if bleeder else [], rng)
+			cuts[bleeder] += int(String(got.get("id", "")) == Injuries.CUT)
+	assert_gt(cuts[true], roundi(cuts[false] * 1.8), str(cuts))
+
+
 func test_the_worst_injuries_rarely_leave_a_lasting_dent_and_most_never_do() -> void:
 	assert_eq(Injuries.lasting("sprained_ankle", 0.0, 0.5), {}, "a sprain heals clean")
 	var dent: Dictionary = Injuries.lasting("torn_knee_ligament", 0.0, 1.0)

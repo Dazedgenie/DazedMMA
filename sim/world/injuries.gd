@@ -25,6 +25,11 @@ const FIGHT_CHANCE: float = 0.35
 const HAND_PER_PUNCH: float = 0.0015
 const BRITTLE_HANDS: float = 2.0
 const BRITTLE_FLAW := "brittle_hands"
+## The Bleeder flaw (docs/11 §4.3, D533): a head injury this much likelier, and this many times likelier to be a cut.
+const BLEEDER_FLAW := "bleeder"
+const BLEEDER_HEAD: float = 1.5
+const BLEEDER_CUT: float = 3.0
+const CUT := "cut_over_eye"
 ## Hiding an injury from the doctor: the chance he's found out.
 const HIDE_BASE: float = 0.15
 const HIDE_PER_DAY: float = 0.025
@@ -131,10 +136,13 @@ static func from_fight(hurt: Dictionary, punches: int, flaws: Array, rng: Random
 	for cause: String in ["head", "body", "legs", "punches"]:
 		var chance: float = HAND_PER_PUNCH * punches * (BRITTLE_HANDS if BRITTLE_FLAW in flaws else 1.0) if cause == "punches" \
 			else FIGHT_CHANCE * clampf(float(hurt.get(cause, 0.0)), 0.0, 1.0)
+		var bleeds: bool = cause == "head" and BLEEDER_FLAW in flaws
+		if bleeds:
+			chance *= BLEEDER_HEAD
 		var roll: float = rng.randf()
 		var pick: float = rng.randf()
 		if roll < chance:
-			var id: String = _pick_fight(cause, pick)
+			var id: String = _pick_fight(cause, pick, BLEEDER_CUT if bleeds else 1.0)
 			if id != "":
 				found.append(id)
 	var best: Dictionary = {}
@@ -145,7 +153,7 @@ static func from_fight(hurt: Dictionary, punches: int, flaws: Array, rng: Random
 	return best
 
 
-static func _pick_fight(cause: String, roll: float) -> String:
+static func _pick_fight(cause: String, roll: float, cut_share: float = 1.0) -> String:
 	var pool: Array = []
 	var total: float = 0.0
 	var ids: Array = all().keys()
@@ -153,8 +161,9 @@ static func _pick_fight(cause: String, roll: float) -> String:
 	for id: String in ids:
 		var fight: Dictionary = all()[id].get("fight", {})
 		if String(fight.get("cause", "")) == cause:
-			pool.append([id, float(fight.get("weight", 1.0))])
-			total += float(fight.get("weight", 1.0))
+			var weight: float = float(fight.get("weight", 1.0)) * (cut_share if id == CUT else 1.0)
+			pool.append([id, weight])
+			total += weight
 	var at: float = roll * total
 	for entry: Array in pool:
 		at -= float(entry[1])

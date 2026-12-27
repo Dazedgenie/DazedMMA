@@ -79,7 +79,7 @@ Moved out: **Coachability** becomes a personality axis only (§5.1). **Explosive
 | **Frame**: height, reach, build | Reach lengthens strike range; build sets natural weight (D35) and nudges Strength/Speed ceilings |
 | **Stance**: orthodox / southpaw / switch | Southpaw angle bonus against orthodox; switch stance unlocks later |
 | **Potential** | Overall ceiling; where training XP slows down (`02` §3.3) |
-| **Max chin** | The cap that Chin wears down from |
+| **Max chin** | The cap that Chin grows to by 22 and wears down from (`02` §3.12, D530) |
 | **Aging curve** | When the peak window starts and how fast decline comes |
 | **Injury proneness** | Training and fight injury risk |
 
@@ -226,6 +226,12 @@ Each fighter rolls **0–2 gifts and 0–1 flaw**, weighted by frame and backgro
 | Ice in the veins (Composure drops slower) | Fragile (Composure breaks faster) |
 | Fast learner (training XP bonus) | Slow healer (longer injury layoffs) |
 | Natural southpaw / Long limbs | Hard cut (weight cuts are riskier: half as likely again to miss weight, D405, `03` §13.9) *discovered* |
+
+What each does now (D533, 2026-12-26): **Granite chin** +10 and **Glass jaw** −12 on the most his Chin can ever be (`02`
+§3.12); **Ice in the veins** and **Fragile** let him take 10% of full head hurt more, or less, before he panics
+(`FighterState.NERVE`, worth 20 points of Composure); **Long limbs** 6 cm more reach (`BackgroundLibrary.LONG_LIMBS_CM`);
+**Bleeder** a head injury from a fight half as likely again, and three times likelier to be the cut (`Injuries.BLEEDER_*`). The rest
+work as the table says, except Heavy hands' bonus KO chance, which isn't built.
 
 ---
 

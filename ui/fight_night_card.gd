@@ -262,7 +262,7 @@ func _build_fighter_card() -> Control:
 	corner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(corner)
 	_portrait = FighterPortrait.new(FighterPortrait.FULL, 0, 12.0)
-	_portrait.custom_minimum_size = Vector2(320.0, 560.0)
+	_portrait.custom_minimum_size = Vector2(320.0, 470.0)
 	_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(_portrait)
 	_figure = _portrait.badge

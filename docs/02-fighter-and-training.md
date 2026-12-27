@@ -170,13 +170,13 @@ fatigue they add (or take away), their injury risk, any style push, any chin wea
 | Rehab (physio, easy technique) (D135) | | | −8 | | heals a day faster |
 
 **Points from XP** (§3.3, D13). Each session's XP is split by its shares, and one point of an attribute costs
-**4 × e^(attribute / 25)** XP: about 13 at 30, 30 at 50 and 66 at 70, so every 25 points costs e (≈2.7) times as much
+**7 × e^(attribute / 25)** XP (D531; 4 × before): about 23 at 30, 52 at 50 and 115 at 70, so every 25 points costs e (≈2.7) times as much
 (it was 10 × until D136 sped camps up so a top prospect reaches the top level by 28–29, §3.8). The
 XP is then multiplied by:
 - **Session quality**: 1.0 when it auto-resolves; a session played as a minigame scores 0.8 (bad) to 1.5 (great). Auto is
   the baseline, never a gate (A5), and about two thirds of a great session (D14).
-- **Age**: × 1.2 up to 23, × 1.0 to 29, × 0.8 to 33, × 0.6 after. The body's stats (the ones that age, §3.8) have their own
-  curve: × 1.2 up to 23, × 1.0 to 27, × 0.6 to 30, × 0.3 to 34, × 0.1 after.
+- **Age**: × 1.0 to 29, × 0.8 to 33, × 0.6 after. The body's stats (the ones that age, §3.8) have their own
+  curve: × 1.0 to 30, × 0.6 to 32, × 0.3 to 35, × 0.1 after (D531).
 - **Coachable** (`11` §4.1): × (1 + Coachable / 400), so × 1.25 at +100 and × 0.75 at Stubborn −100. **Fast learner** × 1.15.
 - **Fatigue**: full up to 40, then down in a line to × 0.5 at 100.
 - **Variety**: × 1.1 for the whole week when its plan trains attributes from at least 3 of the 5 groups (§2).
@@ -210,7 +210,7 @@ never does. A skipped session gives nothing and costs nothing.
 **Style** (`11` §4.2). Each session's style push and the week's instruction (the gameplan's strongest leaning moves 0.25 a
 session and its others in proportion, so a week of Push the pace is about +3 Pace and +2 Range) move the fighter's leanings through `StyleLeanings`, which earns and fades the named
 traits. Pushes are × (1 + Coachable / 200), and × 0.4 from age 30 (a style sets). **Hard sparring wears the Chin** 0.05 a
-session (`03` §5); nothing trains it back up.
+session (`03` §5); nothing trains it back up. A career fighter's Chin first grows to its limit (§3.12, D530).
 
 **Not yet:** the minigames other than mitt work (§3.9; `played` scores are already taken), rule drilling in the middle of a camp (A6), camp
 phases, scouting and the weight cut. A career's training is saved with it (D301, `03` §10.1): the fighter trains in one
@@ -334,13 +334,13 @@ continue to increase"). It matches what fights show: in 8,332 UFC bouts (AgentMM
 a decade.
 
 **Getting older** (`sim/world/ageing.gd`). Every week the camp runs makes the fighter a week older (`TrainingCamp.age_years`;
-the fight gets the new age). From 30 the body slows (the numbers Kyle agreed):
-- **Speed, Cardio, Recovery and Chin** lose 1% of what they are a year from 30, and 2% a year from 34.
-- **Strength, Power and Durability** go later and slower: 0.5% a year from 33, 1% from 36.
+the fight gets the new age). From 32 the body slows (Kyle, 2026-12-26: "physical peak late 20s, early 30s"):
+- **Speed, Cardio, Recovery and Chin** lose 1% of what they are a year from 32, 2% a year from 35 and 4% from 38 (D532; from 30 and 34 before).
+- **Strength, Power and Durability** go later and slower: 0.5% a year from 34, 1% from 37, 3% from 39.
 - **Skills and the mental stats never age.** A 34-year-old still learns them (× 0.6, §3.5).
 
-**The body stops answering training.** The stats that age have their own learning curve (§3.5): full to 27, then × 0.6 to
-30, × 0.3 to 34 and × 0.1 after. So training builds the body until about 29, it holds at 30, and after that training only
+**The body stops answering training.** The stats that age have their own learning curve (§3.5): full to 30, then × 0.6 to
+32, × 0.3 to 35 and × 0.1 after (D531). So training builds the body until about 31, and after that training only
 slows the decline.
 
 **Between camps** (Kyle: training between camps "should be optional for the player to decide"). Two new week plans for
@@ -353,7 +353,7 @@ shows it ("potential 78–92 (scouted)"); its *True potential* box is the real n
 
 **The career curve** (`tools/career_curve.gd`). There's no career calendar yet, so this tool runs a fighter through years
 of camps and prints their stat groups by age (also `build/career/curve.csv`). A top prospect (every stat 45 at 18,
-potential 90, three 8-week camps a year with a taper, training between camps) comes out like this:
+potential 90, three 8-week camps a year with a taper, training between camps) comes out like this (before D531; the table now is in §3.12):
 
 | Age | Physical | Striking | Wrestling | Grappling | Mental |
 |---|---|---|---|---|---|
@@ -515,6 +515,48 @@ titles (*End of round 1*, *Fight over*) are in Barlow Condensed now (§3.10). No
 Then update this section and D171.
 
 ---
+
+### 3.12 A career that holds up (D530–D536)
+
+The full-game audit (2026-12-26) simmed whole careers and found they couldn't be won: nothing raised his Chin, so it only
+fell while the men he fought had Chins to match their level (about 38 for an amateur, 60 to 78 for a good pro). He was also
+as good at 22 as he'd ever be, and still an 80 at 45. Kyle: fix the career first.
+
+**His Chin (D530).** He's born with a hidden **limit**: 62 plus two rolls of 1 to 8, a quarter point more for each point his
+starting Chin is over 28, +10 with Granite chin, −12 with Glass jaw. Each week it climbs evenly toward the limit, and arrives
+at 22. No session trains it. Whatever wears it (hard sparring, knockouts, a lasting dent, age) takes the same off the limit, so a point
+lost at 17 is still lost at 30. The camp's forecast says how much it grew. Only his own fighter has a limit: the world's men
+and your stable are as they were. A career saved before this gets the Chin he'd have grown, less what its knockouts cost.
+
+**Growing (D531).** A point of any stat costs 7 × e^(stat / 25) XP, not 4 ×; under-23s lost their 1.2 bonus; the body answers
+training fully until 30. The top prospect of §3.8 (45 at 18, potential 90) now comes out like this, and beside him an
+ordinary lad (28 at 16, potential 77), every stat averaged:
+
+| Age | Top prospect | His body | Ordinary lad | His body |
+|---|---|---|---|---|
+| 18 | 45 | 45 | 43 | 42 |
+| 22 | 59 | 58 | 56 | 53 |
+| 25 | 65 | 63 | 62 | 58 |
+| 28 | 70 | 67 | 65 | 61 |
+| 30 | 73 | 69 | 67 | 63 |
+| 32 | 74 | 70 (the peak) | 68 | 64 (the peak) |
+| 37 | 76 | 68 | 69 | 61 |
+| 40 | 75 | 62 | 68 | 56 |
+| 44 | 73 | 54 | 67 | 49 |
+
+**The check (D535).** `tools/career_check.gd` plays careers with the real camps, fights, offers and gym, simmed and with no
+minigames, always taking the even fight, and turning pro as early as it can. CI's *careers* job plays four from 16 to 24 on every PR and fails
+when: he wins under 30% or over 70% of his pro fights over them all, his Chin is under 40 at the end, or he averages under 45
+or over 66 at 22. The table is in the run's summary.
+
+    godot --headless --path . --script res://tools/career_check.gd -- --seeds=1,2 --to=30
+
+**Not yet:** retirement and an ending (D449), learning techniques, a use for his savings, wear on the Chins of the world's men.
+
+**What to change:** the Chin limit in `sim/world/chin_limit.gd` (`BASE`, `DIE`, `GROWN_AT`, `GIFTS`, `FLAWS`); how fast he learns
+in `sim/world/training_camp.gd` (`XP_PER_POINT`, `AGE_LEARNING`, `BODY_AGE_LEARNING`); how fast he fades in
+`sim/world/ageing.gd` (`DECLINE`); the check's bounds at the top of `tools/career_check.gd`. Tests:
+`tests/sim/world/test_chin_limit.gd`, `test_ageing.gd`.
 
 ## 4. Fight camp & fight week
 

@@ -191,6 +191,12 @@ the week plans a camp rotates through, and `--between=off` rests the weeks betwe
     godot --headless --script res://tools/career_curve.gd -- --fighter=wrestler --start=45 --age=18 --to=38 --potential=90
     godot --headless --script res://tools/career_curve.gd -- --between=off --plans=striker,balanced,speed,power --fighter=boxer
 
+`career_check.gd` plays whole careers, camps and fights and offers and gym, simmed, and fails when they don't hold up: he can't win, his
+Chin is gone, or he's grown too fast or slow (D535, `docs/02` §3.12). `--seeds` which careers, `--to` the age to stop at,
+`--read` judges the reports in a folder together (CI plays four side by side). A career to 24 takes about a minute and a half on its own:
+
+    godot --headless --path . --script res://tools/career_check.gd -- --seeds=1,2 --to=24
+
 `golden.gd` plays the golden fights (#35, D122, `docs/01` §2.2), the four fights pinned in
 `tests/golden/golden_fights.json`, and says which ones changed and how. With `--update` it pins the new results: do that
 only when a change is meant to change fights, commit the file and say why in the PR.
