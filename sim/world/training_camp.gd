@@ -23,8 +23,8 @@ const PLAYED_MIN: float = 0.8
 const PLAYED_MAX: float = 1.5
 
 ## XP for one point: XP_PER_POINT × e^(stat / XP_CURVE), so every 25 points costs e (≈2.7) times as much.
-## 4 (was 10) so a top prospect reaches the top level by 28–29 (D136, docs/02 §3.8).
-const XP_PER_POINT: float = 4.0
+## 7 (was 4) so he keeps improving into his late 20s instead of being finished at 22 (D531, docs/02 §3.12).
+const XP_PER_POINT: float = 7.0
 const XP_CURVE: float = 25.0
 ## Near the fighter's potential it slows down more: × e^(points past (potential − CEILING_SOFT) / CEILING_SCALE).
 const CEILING_SOFT: float = 10.0
@@ -41,11 +41,12 @@ const GIFT_CEILINGS := {
 const FAST_LEARNER: float = 1.15
 ## Coachable +100 learns × 1.25, Stubborn −100 × 0.75 (docs/11 §4.1).
 const COACHABLE_PER_POINT: float = 1.0 / 400.0
-## [up to this age, XP ×]: young fighters learn fastest.
-const AGE_LEARNING: Array = [[23, 1.2], [29, 1.0], [33, 0.8], [999, 0.6]]
-## The body's own curve, for the stats that age (Ageing.DECLINE): it stops answering training soon after 27, so even
-## a fighter who trains perfectly peaks physically around 28–29 (D136, Kyle) while skills and Fight IQ keep growing.
-const BODY_AGE_LEARNING: Array = [[23, 1.2], [27, 1.0], [30, 0.6], [34, 0.3], [999, 0.1]]
+## [up to this age, XP ×]: he learns slower from 30.
+const AGE_LEARNING: Array = [[29, 1.0], [33, 0.8], [999, 0.6]]
+## The body's own curve, for the stats that age (Ageing.DECLINE): it stops answering training soon after 30, so even
+## a fighter who trains perfectly peaks physically around 29–32 (D531; Kyle, 2026-12-26: "physical peak late 20s, early
+## 30s") while skills and Fight IQ keep growing.
+const BODY_AGE_LEARNING: Array = [[30, 1.0], [32, 0.6], [35, 0.3], [999, 0.1]]
 ## Each stat's points past this in one camp count half (the soft cap per camp, D13).
 const CAMP_SOFT_CAP: float = 3.0
 const PAST_SOFT_CAP: float = 0.5
@@ -136,6 +137,8 @@ var injury: String = ""  # Which injury it is (data/injuries id, D406); "" for a
 var age: int
 var age_years: float  # Age with the weeks since the last birthday: each week run adds one (Ageing, D136).
 var potential: float
+## The most his Chin can be (ChinLimit, D530): it grows to this by 22 and wears with it. ChinLimit.NONE outside a career.
+var chin_max: float
 
 var _profile: Dictionary
 ## The head coach's specialty (Coach, D311): a career sets it; "" trains as before.
@@ -165,6 +168,7 @@ func _init(profile_in: Dictionary, camp_seed: int, library: TrainingLibrary = nu
 	age = int(_profile.get("age", DEFAULT_AGE))
 	age_years = float(age)
 	potential = float(_profile.get("potential", DEFAULT_POTENTIAL))
+	chin_max = float(_profile.get("chin_max", ChinLimit.NONE))
 	var enum_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(STATS_PATH))
 	if enum_data is Dictionary:
 		_groups = enum_data.get("values", {})
@@ -203,7 +207,7 @@ func run_plan(plan_in: Dictionary, played: Dictionary = {}, fight_week: bool = f
 	var plan: Dictionary = with_taken(plan_in)
 	var week := {
 		"plan": String(plan.get("id", "")), "slots": [], "gains": {}, "leanings": {}, "injuries": [],
-		"done": 0, "skipped": 0, "injured": 0, "chin_wear": 0.0,
+		"done": 0, "skipped": 0, "injured": 0, "chin_wear": 0.0, "chin_grown": 0.0,
 		"fatigue_start": fatigue, "fatigue_peak": fatigue, "fatigue_end": 0.0,
 		"injury_odds": 0.0, "skips_expected": 0.0, "variety": false, "fight_week": fight_week,
 		"instruction": "" if plan.get("instruction") == null else String(plan.instruction),
@@ -231,6 +235,12 @@ func run_plan(plan_in: Dictionary, played: Dictionary = {}, fight_week: bool = f
 	week.fatigue_end = fatigue
 	week.injury_odds = 1.0 - _unhurt
 	week.aged = Ageing.age_a_week(stats, age_years)
+	if chin_max != ChinLimit.NONE:
+		chin_max -= minf(chin_max, float(week.aged.get("chin", 0.0)))
+		var grown: float = ChinLimit.growth_a_week(stat("chin"), chin_max, age_years)
+		if grown > 0.0:
+			stats["chin"] = stat("chin") + grown
+			week.chin_grown = grown
 	age_years += 1.0 / Ageing.WEEKS_PER_YEAR
 	age = int(age_years + 0.0001)
 	return week
@@ -251,6 +261,7 @@ func forecast(plan: Dictionary, fight_week: bool = false) -> Dictionary:
 	copy.injury = injury
 	copy.age_years = age_years
 	copy.age = age
+	copy.chin_max = chin_max
 	copy._camp_gains = _camp_gains.duplicate()
 	copy._forecasting = true
 	return copy.run_plan(plan, {}, fight_week)
@@ -322,7 +333,7 @@ func snapshot() -> Dictionary:
 	return {
 		"stats": stats.duplicate(), "style": leanings, "fatigue": fatigue,
 		"injured_days": injured_days, "injury_area": injury_area, "injury": injury,
-		"age_years": age_years, "potential": potential,
+		"age_years": age_years, "potential": potential, "chin_max": chin_max,
 		"camp_gains": _camp_gains.duplicate(), "dice": str(_rng.state),
 	}
 
@@ -340,11 +351,19 @@ func restore(snap: Dictionary) -> void:
 	age_years = float(snap.get("age_years", age_years))
 	age = int(age_years + 0.0001)
 	potential = float(snap.get("potential", potential))
+	chin_max = float(snap.get("chin_max", chin_max))
 	_camp_gains = {}
 	for id: String in snap.get("camp_gains", {}):
 		_camp_gains[id] = float(snap.camp_gains[id])
 	if snap.has("dice"):
 		_rng.state = String(snap.dice).to_int()
+
+
+## Chin gone for good: off his Chin and off the most it can grow back to (D530).
+func lose_chin(points: float) -> void:
+	stats["chin"] = maxf(0.0, stat("chin") - points)
+	if chin_max != ChinLimit.NONE:
+		chin_max = maxf(0.0, chin_max - points)
 
 
 ## The letter grade for a stat value (docs/11 §2.4).
@@ -469,7 +488,10 @@ func _run_slot(id: String, day: int, quality: float, variety: float, instruction
 		var hurt_entry := { "day": day, "session": id, "days_out": days, "area": area, "injury": named }
 		var dent: Dictionary = Injuries.lasting(named, _rng.randf(), _rng.randf())
 		if not dent.is_empty():
-			stats[String(dent.stat)] = maxf(1.0, stat(String(dent.stat)) - float(dent.points))  # A lasting dent (D406).
+			if String(dent.stat) == "chin":
+				lose_chin(float(dent.points))
+			else:
+				stats[String(dent.stat)] = maxf(1.0, stat(String(dent.stat)) - float(dent.points))  # A lasting dent (D406).
 			hurt_entry.dent = dent
 		week.injuries.append(hurt_entry)
 	var mult: float = clampf(quality, PLAYED_MIN, PLAYED_MAX) * fatigue_factor() * variety * Gym.xp_share(gym, String(session.get("kind", "")), id) \
@@ -483,7 +505,7 @@ func _run_slot(id: String, day: int, quality: float, variety: float, instruction
 		week.gains[stat_id] = week.gains.get(stat_id, 0.0) + points
 	var wear: float = float(session.get("chin_wear", 0.0))
 	if wear > 0.0:
-		stats["chin"] = maxf(0.0, stat("chin") - wear)
+		lose_chin(wear)
 		week.chin_wear += wear
 	var speed: float = style_speed()
 	for leaning: String in session.get("leanings", {}):

@@ -93,7 +93,7 @@ func test_young_coachable_fast_learners_learn_faster_than_old_stubborn_ones() ->
 	var vet := TrainingCamp.new(_fighter({ "age": 35, "personality": { "coachable": -100 } }), 1)
 	var normal := TrainingCamp.new(_fighter(), 1)
 	assert_almost_eq(normal.learning(), 1.0, 0.0001)
-	assert_almost_eq(kid.learning(), 1.2 * 1.25 * 1.15, 0.0001)
+	assert_almost_eq(kid.learning(), 1.25 * 1.15, 0.0001)
 	assert_almost_eq(vet.learning(), 0.6 * 0.75, 0.0001)
 
 

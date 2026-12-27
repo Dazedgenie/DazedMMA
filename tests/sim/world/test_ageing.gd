@@ -15,21 +15,22 @@ func _fighter(overrides: Dictionary = {}) -> Dictionary:
 	return f
 
 
-func test_nothing_declines_before_thirty() -> void:
+func test_nothing_declines_before_thirty_two() -> void:
 	for id: String in ["speed", "cardio", "recovery", "chin", "strength", "power", "boxing"]:
-		assert_eq(Ageing.yearly_decline(id, 29.9), 0.0, id)
+		assert_eq(Ageing.yearly_decline(id, 31.9), 0.0, id)
 
 
-func test_speed_goes_about_one_percent_a_year_from_thirty_and_two_after_thirty_four() -> void:
-	assert_almost_eq(Ageing.yearly_decline("speed", 30.0), 0.01, 0.0001)
-	assert_almost_eq(Ageing.yearly_decline("cardio", 33.5), 0.01, 0.0001)
-	assert_almost_eq(Ageing.yearly_decline("chin", 34.0), 0.02, 0.0001)
+func test_speed_goes_about_one_percent_a_year_from_thirty_two_two_from_thirty_five_and_four_from_thirty_eight() -> void:
+	assert_almost_eq(Ageing.yearly_decline("speed", 32.0), 0.01, 0.0001)
+	assert_almost_eq(Ageing.yearly_decline("cardio", 34.5), 0.01, 0.0001)
+	assert_almost_eq(Ageing.yearly_decline("chin", 35.0), 0.02, 0.0001)
+	assert_almost_eq(Ageing.yearly_decline("speed", 38.0), 0.04, 0.0001)
 
 
 func test_strength_and_power_go_later_and_slower() -> void:
-	assert_eq(Ageing.yearly_decline("strength", 32.0), 0.0)
-	assert_almost_eq(Ageing.yearly_decline("power", 33.0), 0.005, 0.0001)
-	assert_lt(Ageing.yearly_decline("power", 36.0), Ageing.yearly_decline("speed", 36.0))
+	assert_eq(Ageing.yearly_decline("strength", 33.0), 0.0)
+	assert_almost_eq(Ageing.yearly_decline("power", 34.0), 0.005, 0.0001)
+	assert_lt(Ageing.yearly_decline("power", 40.0), Ageing.yearly_decline("speed", 40.0))
 
 
 func test_skills_and_fight_iq_never_age() -> void:
@@ -42,11 +43,11 @@ func test_skills_and_fight_iq_never_age() -> void:
 	assert_true(Ageing.ages("speed"))
 
 
-func test_a_year_at_thirty_one_takes_about_one_percent_off_speed() -> void:
+func test_a_year_at_thirty_three_takes_about_one_percent_off_speed() -> void:
 	var stats := { "speed": 70.0 }
 	var lost: float = 0.0
 	for week in 52:
-		lost += float(Ageing.age_a_week(stats, 31.0).get("speed", 0.0))
+		lost += float(Ageing.age_a_week(stats, 33.0).get("speed", 0.0))
 	assert_almost_eq(stats.speed, 70.0 * pow(1.0 - 0.01 / 52.0, 52.0), 0.001)
 	assert_almost_eq(lost, 70.0 - stats.speed, 0.0001, "it reports what it took")
 
@@ -62,15 +63,15 @@ func test_each_week_of_camp_makes_the_fighter_a_week_older() -> void:
 	assert_eq(camp.profile().age, 35, "the fight gets his new age")
 
 
-func test_the_body_stops_answering_training_after_twenty_seven_but_skills_keep_learning() -> void:
+func test_the_body_stops_answering_training_after_thirty_but_skills_keep_learning() -> void:
 	var young := TrainingCamp.new(_fighter({ "age": 25 }), 1)
-	var thirty := TrainingCamp.new(_fighter({ "age": 31 }), 1)
+	var thirty := TrainingCamp.new(_fighter({ "age": 33 }), 1)
 	assert_almost_eq(young.learning("speed"), young.learning("boxing"), 0.0001)
 	assert_lt(thirty.learning("speed"), thirty.learning("boxing") * 0.5)
 	assert_almost_eq(thirty.learning("boxing"), 0.8, 0.0001)
 
 
-func test_a_top_prospect_who_trains_well_peaks_physically_around_twenty_nine() -> void:
+func test_a_top_prospect_who_trains_well_peaks_physically_around_thirty() -> void:
 	var stats := {}
 	for id: String in TrainingCamp.STAT_NAMES:
 		stats[id] = 45
@@ -78,16 +79,16 @@ func test_a_top_prospect_who_trains_well_peaks_physically_around_twenty_nine() -
 	var library := TrainingLibrary.shared()
 	var physical := {}
 	var plans: Array[String] = ["wrestler", "wrestler", "jiu_jitsu", "balanced"]
-	while camp.age < 34:
+	while camp.age < 38:
 		camp.start_camp()
 		for w in 8:
 			camp.run_plan(library.plan("taper" if w == 7 else plans[w % plans.size()]), {}, w == 7)
 		for w in 9:
 			camp.run_plan(library.plan("between_fights"))
 		physical[camp.age] = (camp.stat("speed") + camp.stat("cardio") + camp.stat("strength") + camp.stat("recovery")) / 4.0
-	assert_gt(physical[29], physical[25])
-	assert_gt(physical[29], physical[33], "past the prime the body slows down")
-	assert_between(camp.stat("takedowns"), 80.0, 95.0, "his main skills reach the top level")
+	assert_gt(physical[30], physical[26])
+	assert_gt(physical[30], physical[36], "past the prime the body slows down")
+	assert_between(camp.stat("takedowns"), 76.0, 95.0, "his main skills reach the top level")
 	assert_gt(camp.stat("fight_iq"), 80.0)
 
 

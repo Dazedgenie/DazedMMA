@@ -11,6 +11,16 @@ func _hurt_head(f: FighterState, amount: float) -> void:
 	f.damage.head = int(amount * FighterState.HURT_SCALE * (f.stat("chin") + 50))
 
 
+func test_ice_in_the_veins_panics_later_and_fragile_sooner() -> void:
+	var men: Array[FighterState] = []
+	for traits: Array in [[["ice_in_the_veins"], []], [[], []], [[], ["fragile"]]]:
+		men.append(FighterState.from_profile({ "name": "Him", "stats": { "composure": 50, "chin": 50 }, "gifts": traits[0], "flaws": traits[1] }))
+	for area_hurt: Array in [[600, [false, false, true]], [700, [false, true, true]], [800, [true, true, true]]]:
+		for n in men.size():
+			men[n].damage.head = area_hurt[0]
+			assert_eq(men[n].is_panicking(), area_hurt[1][n], "man %d at %d head damage" % [n, area_hurt[0]])
+
+
 func test_a_fresh_fighter_fights_at_their_stats() -> void:
 	var f := _fighter({ "boxing": 70, "speed": 60 })
 	assert_eq(f.effective_stat("boxing"), 70.0)

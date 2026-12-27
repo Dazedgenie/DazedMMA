@@ -30,6 +30,8 @@ const MAX_HURT_PENALTY: float = 0.3
 const MAX_BODY_DRAIN: float = 0.3
 ## Panic when head hurt reaches 0.4 + Composure / 200 (Composure 50 → 65% hurt).
 const PANIC_BASE: float = 0.4
+## Ice in the veins and Fragile (docs/11 §4.3, D533): how much more, or less, of the head hurt it takes.
+const NERVE := { "ice_in_the_veins": 0.1, "fragile": -0.1 }
 const PANIC_DEFENSE_PENALTY: float = 0.2
 const PANIC_POWER_BONUS: float = 0.15
 const PANIC_WORK_RATE_BONUS: float = 0.2
@@ -75,8 +77,10 @@ var style: StyleLeanings
 var tells: Array = []
 ## Combinations this fighter has drilled (data/combos ids, the profile's `combos`, D133).
 var combos: Array[String] = []
+## How much later (or sooner) he panics than his Composure says: Ice in the veins, Fragile (NERVE).
+var nerve: float = 0.0
 ## The rest of the profile (docs/09 fighter@1): frame, stance, personality, gifts and
-## flaws. Kept for the world and saves; the fight doesn't read them yet.
+## flaws. Kept for the world and saves; of the gifts and flaws the fight reads only NERVE's.
 var profile: Dictionary = {}
 
 ## Where they stand in the cage, in metres from the centre (Octagon).
@@ -277,6 +281,8 @@ static func from_profile(p: Dictionary) -> FighterState:
 	f.tells = p.get("tells", []).duplicate(true)
 	f.combos.assign(p.get("combos", []))
 	f.profile = p
+	for trait_id: Variant in Array(p.get("gifts", [])) + Array(p.get("flaws", [])):
+		f.nerve += float(NERVE.get(trait_id, 0.0))
 	if p.get("condition") is Dictionary:
 		f.start_condition(p.condition)
 	return f
@@ -329,7 +335,7 @@ func effective_stat(id: String) -> float:
 	if defense or id == "power":
 		if head < 0.0:
 			head = hurt("head")
-		if head >= PANIC_BASE + int(stats.get("composure", DEFAULT_STAT)) / 200.0:
+		if head >= PANIC_BASE + nerve + int(stats.get("composure", DEFAULT_STAT)) / 200.0:
 			value *= (1.0 - PANIC_DEFENSE_PENALTY) if defense else (1.0 + PANIC_POWER_BONUS)
 	return value
 
@@ -402,7 +408,7 @@ func health() -> float:
 
 ## Composure broken: defense and Fight IQ drop, power and output go up (wild swings).
 func is_panicking() -> bool:
-	return hurt("head") >= PANIC_BASE + stat("composure") / 200.0
+	return hurt("head") >= PANIC_BASE + nerve + stat("composure") / 200.0
 
 
 func is_rocked() -> bool:
