@@ -115,7 +115,10 @@ func test_changing_levels_is_easier_to_land_and_staying_up_top_is_not() -> void:
 	var cross: FightEvent = _rolled(high, 0, "cross", 0)
 	assert_false(_has_bonus(cross.data.odds, "changes levels"), "jab and cross both go to the head")
 	var jab: FightEvent = _rolled(high, 0, "jab", 0)
-	assert_eq(jab.data.odds.bonuses.size(), 0, "the first move of a combination is a plain strike")
+	var named: Array = jab.data.odds.bonuses.map(func(b: Dictionary) -> String: return b.name)
+	named.erase(FightSim.SEEN_COMING)  # He sees any punch coming or he doesn't (D519).
+	named.erase(FightSim.UNSEEN)
+	assert_eq(named, [], "the first move of a combination is a plain strike")
 
 
 func test_a_combination_he_has_seen_before_lands_less_up_to_three_times() -> void:

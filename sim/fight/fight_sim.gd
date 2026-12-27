@@ -61,6 +61,11 @@ const STOPPABLE_PHASES: Array[String] = ["telegraph", "windup", "active"]
 const COUNTER_PHASES: Array[String] = ["windup", "recovery"]
 const COUNTER_BONUS: float = 0.10
 const COUNTER_DAMAGE: float = 1.3
+## Seeing it coming (D519, docs/01 §49): this much between the odds of a move the other man read in time and of one he
+## didn't. A man of average Fight IQ reads just often enough for the two to come out even.
+const READ_EDGE: float = 0.15
+const SEEN_COMING := "seen coming"
+const UNSEEN := "not seen coming"
 ## Striking defence (D180, docs/01 §38). A check or a slip has to be up (in its active phase) as
 ## the strike lands: one roll on its odds, and either way it's spent. A checked kick lands on the
 ## shin: the kicker's kicking leg (his rear leg) takes CHECK_KICKER_SHARE of the kick, the checker's
@@ -501,6 +506,10 @@ var turned_back: Array[int] = [0, 0]
 var resets: Array[int] = [0, 0]
 var resets_made: Array[int] = [0, 0]
 var resets_cut: Array[int] = [0, 0]
+## Seeing it coming (D519), reported after the fight, read-only: how many of the other man's moves that arrived each
+## fighter had read in time, out of how many.
+var seen_coming: Array[int] = [0, 0]
+var came_at: Array[int] = [0, 0]
 ## Whether each fighter was resetting on their last step (D290).
 var _resetting: Array[bool] = [false, false]
 ## How far each fighter moved on their last tick (zero when they stood still).
@@ -1724,6 +1733,22 @@ func odds(i: int, id: String) -> float:
 	return odds_breakdown(i, id).chance
 
 
+## The odds of a move of fighter i's that's arriving, for whether the other man saw it coming (D519): READ_EDGE apart,
+## split so that a man of average Fight IQ and Speed, who'd read this one `usual` of the time, comes out even.
+func _seen_coming(i: int, b: OddsBreakdown) -> OddsBreakdown:
+	var sees: Dictionary = fighters[1 - i].sees
+	if sees.is_empty() or sees.id != b.action_id or b.missing != "":
+		return b
+	var usual: float = float(sees.usual) if now >= int(sees.usual_notice) else 0.0
+	came_at[1 - i] += 1
+	if bool(sees.read) and now >= int(sees.notice):
+		seen_coming[1 - i] += 1
+		b.add_bonus(SEEN_COMING, -READ_EDGE * (1.0 - usual))
+	elif usual > 0.0:
+		b.add_bonus(UNSEEN, READ_EDGE * usual)
+	return b.settle()
+
+
 ## Fighter i's odds for this action on stats alone: no flags, no counter (the AI's
 ## range plan, #14). Cheaper than odds_breakdown.
 func plain_odds(i: int, id: String) -> float:
@@ -1988,7 +2013,7 @@ func _land_strike(i: int, action: Dictionary) -> void:
 	if through_guard == AVOIDED:
 		return
 	var counter: bool = is_counter(i)
-	var breakdown: OddsBreakdown = odds_breakdown(i, action.id)
+	var breakdown: OddsBreakdown = _seen_coming(i, odds_breakdown(i, action.id))
 	var chance: float = breakdown.chance
 	if _rng.randf() >= chance:
 		miss.chance = chance
@@ -2112,7 +2137,7 @@ func _make_contact(i: int, action: Dictionary) -> void:
 	elif not action.ranges.has(band()):
 		stopped.reason = "out of range"
 	else:
-		var b: OddsBreakdown = odds_breakdown(i, action.id)
+		var b: OddsBreakdown = _seen_coming(i, odds_breakdown(i, action.id))
 		if b.missing == "":
 			fighters[i].grip = b
 			fighters[i].grip_off_backed = fighters[1 - i].backed_off_ticks > 0 and _has_bonus(b, POSTURED_UP)

@@ -108,11 +108,11 @@ const STAND_LEG_GRAB: float = 0.25
 ## about 28%); a striker stood up to stay standing.
 const STOOD_FOLLOW: float = 0.4
 
-## Reading a move: (0.15 + 0.5 × Fight IQ / 100) × telegraph factor, where a 2-tick
-## telegraph is normal and each tick longer or shorter is ±20% (docs/11 §3.3: a shorter
+## Reading a move: 0.8 × Fight IQ / 100 × telegraph factor (D519: 40% at 50, 24% at 30,
+## 64% at 80), where a 2-tick telegraph is normal and each tick longer or shorter is ±20% (docs/11 §3.3: a shorter
 ## telegraph is harder to read). Rocked, half as likely.
-const READ_BASE: float = 0.15
-const READ_PER_IQ: float = 0.5
+const READ_BASE: float = 0.0
+const READ_PER_IQ: float = 0.8
 const READ_TELEGRAPH_NORMAL: int = 2
 const READ_PER_TELEGRAPH_TICK: float = 0.2
 const READ_FACTOR_MIN: float = 0.5
@@ -2402,7 +2402,10 @@ func _saw_start(view: FightView, event: FightEvent, layer: DecisionLayer) -> voi
 		return  # Nothing to read: whether it bites is the feint's own roll (D131).
 	var telegraph: int = view.opponent.phase_ticks_left if view.opponent.phase == "telegraph" else 0
 	var factor: float = clampf(1.0 + READ_PER_TELEGRAPH_TICK * (telegraph - READ_TELEGRAPH_NORMAL), READ_FACTOR_MIN, READ_FACTOR_MAX)
-	var chance: float = layer.read_chance(view, action, (READ_BASE + READ_PER_IQ * f.effective_stat("fight_iq") / 100.0) * factor)
+	var by_iq: float = READ_PER_IQ * (f.effective_stat("fight_iq") - FighterState.DEFAULT_STAT) / 100.0 * factor
+	var average: float = (READ_BASE + READ_PER_IQ * FighterState.DEFAULT_STAT / 100.0) * factor
+	var chance: float = layer.read_chance(view, action, average + by_iq)
+	var called: float = chance - average - by_iq  # What his corner and his drilled rules add.
 	if action.category == TAKEDOWN or action.category == CLINCH:
 		chance += wise_bonus(event.tick)
 		_grapples_seen.append(event.tick)
@@ -2413,15 +2416,19 @@ func _saw_start(view: FightView, event: FightEvent, layer: DecisionLayer) -> voi
 		chance += BLIND_READ  # Nothing to hide it (D131).
 	if view.opponent.combo_step > 0:
 		chance += COMBO_SEEN_READ * view.combo_seen_before()  # He's seen this one before (D133).
+	var clear: float = 1.0  # How much of it he's in a state to see.
 	if f.bit_ticks > 0:
-		chance *= BIT_READ  # Still reacting to the feint (D131).
+		clear *= BIT_READ  # Still reacting to the feint (D131).
 	if f.is_rocked():
-		chance *= ROCKED_READ
+		clear *= ROCKED_READ
+	var usual: float = (chance - by_iq - called) * clear  # What a man of average Fight IQ would read here on his own (D519).
+	chance *= clear
 	# Fighters step in turn each tick: a move started after this fighter's step is
 	# first seen next tick, so the reaction time counts from then (fair to both corners).
 	var seen: int = event.tick + (1 if view.steps_after_me(event.actor) else 0)
 	_opp = { "id": id, "category": action.category, "at": event.tick,
 		"notice": seen + f.reaction_ticks(), "read": view.roll() < chance, "decided": false }
+	f.sees = { "id": id, "read": _opp.read, "notice": _opp.notice, "usual": clampf(usual, 0.0, 1.0), "usual_notice": seen + f.usual_reaction_ticks() }
 
 
 ## How keen the fighter still is on this move after the opponent kept timing shots on it (CAUGHT_FADE).

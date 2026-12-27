@@ -91,12 +91,16 @@ func test_from_mid_range_a_knee_still_falls_short_of_a_man_who_isn_t_shooting() 
 
 # --- The AI --------------------------------------------------------------------------
 
+## Over eight 5-minute rounds: a shot that works ends the shooting, so one round can have only one or two.
 func _knees_into_shots(range_leaning: int) -> int:
-	var shooter := FighterState.new("Shooter", { "takedowns": 60 }, ["double_leg"], 0.08, StyleLeanings.new({ "range": 100, "base": 100 }))
-	var kicker := FighterState.new("Kicker", { "fight_iq": 100, "clinch_striking": 70 }, ["jab", "knee"], 0.0001, StyleLeanings.new({ "range": range_leaning }))
-	var sim := FightSim.new(SEED, [shooter, kicker], _actions, 1, 300)
-	_ticks(sim, 3000)
-	return _starts(sim, 1).filter(func(s: Dictionary) -> bool: return s.why == "knees into the shot").size()
+	var knees: int = 0
+	for k in 8:
+		var shooter := FighterState.new("Shooter", { "takedowns": 60 }, ["double_leg"], 0.08, StyleLeanings.new({ "range": 100, "base": 100 }))
+		var kicker := FighterState.new("Kicker", { "fight_iq": 100, "clinch_striking": 70 }, ["jab", "knee"], 0.0001, StyleLeanings.new({ "range": range_leaning }))
+		var sim := FightSim.new(SEED + k, [shooter, kicker], _actions, 1, 300)
+		_ticks(sim, 3000)
+		knees += _starts(sim, 1).filter(func(s: Dictionary) -> bool: return s.why == "knees into the shot").size()
+	return knees
 
 
 func test_an_outside_fighter_knees_the_shots_he_reads_and_an_inside_one_sprawls_first() -> void:

@@ -66,7 +66,7 @@ Problems found while reading:
 | | **Guard** | Sweeps, sub threats and staying safe off the back | |
 | | **Submissions** | Lock-in odds and starting danger in the struggle (`01` §9) | |
 | | **Submission defense** | Defending the lock-in and the struggle beats | |
-| Mental | **Fight IQ** | Shorter call delay (`01` §6.2); drilled-rule reliability; the AI picks better actions | Adapting to repeated patterns |
+| Mental | **Fight IQ** | Sees what's coming, so less of it works (`01` §49); shorter call delay (`01` §6.2); drilled-rule reliability; the AI picks better actions | Adapting to repeated patterns |
 | | **Composure** | Panic threshold: how much damage and bad moments before calls get ignored and swings get wild | Momentum swings |
 | | **Heart** | Surviving rocked states; late-round output when hurt; comeback chance | |
 
@@ -148,7 +148,7 @@ in `sim/fight/fighter_state.gd`, `sim/fight/fight_sim.gd` and `sim/fight/contest
 | Panic | When head hurt reaches 40% + Composure/2 % (Composure 50 = 65%): Fight IQ and the defense stats −20%, Power +15%, 20% busier |
 | Timing (§3.3) | Speed 100 → telegraph and wind-up −20%, Speed 0 → +20% (kick telegraphs use the average of Speed and Kicking). Tired stretches them up to another +30% (`01` §8). Whole ticks, never below one |
 | Style leanings (§4.2) | Four leanings with the ±30 hint, ±60 trait and ±40 fade lines. The fighter AI (`01` §20) reads them: Pace (+100 = 1.5× as many leads, −100 = half; patient fighters take more of the openings they read and stalk slower), Base (+100 doubles takedowns and halves strikes, −100 never shoots), Range (where in the range plan they like to stand, how much they circle, step back from strikes and reset) and Risk (safe fighters throw quick shots, wild ones big ones and swarm a rocked opponent harder) |
-| Fight IQ in the AI | Reads: (0.15 + 0.5 × Fight IQ/100) of moves, before the telegraph factor. Picks: weights to the power 1 + Fight IQ/100, so sharp fighters pick their best option more often. What's working: up to ±40% at 50, ±80% at 100. Meeting an advance: × (0.5 + Fight IQ/100) |
+| Fight IQ in the AI | Reads: 0.8 × Fight IQ/100 of moves (D519), before the telegraph factor, and a move he read in time is 15 points less likely to work than one he didn't (`01` §49). Picks: weights to the power 1 + Fight IQ/100, so sharp fighters pick their best option more often. What's working: up to ±40% at 50, ±80% at 100. Meeting an advance: × (0.5 + Fight IQ/100) |
 | Footwork in the AI | Movement is a Footwork contest (`01` §18, §20.2, D107). A presser aims ahead of a moving opponent by the presser's share. Chasing someone who's getting away, a fighter keeps up by their footwork edge = (2 × share)², at most 1: even feet get all of the chase, 50 against 70 (a 30% share) about a third. Cutting the cage off near the fence gets the presser's share of the sideways step. Good feet get out, bad feet get trapped |
 | Technique in the AI | Combinations: another strike at (0.15 + 0.45 × the move's technique stat/100) × (1 + Pace/200), so Boxing chains punches and Kicking chains kicks |
 | Debug | The console summary shows stamina, panic and worn-down stats as *Boxing 70 → 49 (tired)*, plus style hints and traits; strike lines show the odds they were rolled at |

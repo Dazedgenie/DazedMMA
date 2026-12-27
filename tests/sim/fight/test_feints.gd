@@ -306,7 +306,7 @@ func test_strikers_feint_by_style_the_kicker_to_draw_him_and_the_boxer_to_set_up
 	assert_gt(int(why[0].get("feints to draw him", 0)), 0, "the Kicker baits the counter (D236): %s" % why[0])
 	assert_false(why[0].has("feints to set up"), "an outside fighter doesn't feint into his own strikes")
 	assert_gt(int(why[1].get("feints to set up", 0)), 0, "the Boxer sets his shots up (D236): %s" % why[1])
-	assert_false(why[1].has("feints to draw him"), "and doesn't bait")
+	assert_lt(int(why[1].get("feints to draw him", 0)) * 2, int(why[1]["feints to set up"]), "and hardly baits: only if he's changed plan and stepped back (D514)")
 
 
 func test_a_strike_on_a_man_bitten_on_a_feint_lands_more_often() -> void:
