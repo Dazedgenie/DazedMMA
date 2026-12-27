@@ -44,12 +44,12 @@ func test_the_check_names_what_is_out_of_bounds() -> void:
 	var s: Dictionary = { "year": 5, "active": 400, "pros": { "lightweight": 200 }, "best": 95.0, "belts": 36, "vacant": 20,
 		"oldest": 50.0, "busiest": 90, "retired_median": 25.0 }
 	var end: Dictionary = s.duplicate()
-	end.merge({ "long_reigns": 20, "most_defences": 40, "world_champions": { "lightweight": 1 }, "world_mean_defences": 0.8,
+	end.merge({ "long_reigns": 20, "most_defences": 30, "world_champions": { "lightweight": 1 }, "world_mean_defences": 0.8,
 		"save_kb": 3000 })
 	var p: Array[String] = WorldCheck.problems({ "years": 30, "snapshots": [s], "end": end })
 	assert_eq(p.size(), 12, "\n".join(p))
 	assert_string_contains("\n".join(p), "400 active men")
-	assert_string_contains("\n".join(p), "a reign of 40 defences")
+	assert_string_contains("\n".join(p), "a reign of 30 defences")
 	assert_string_contains("\n".join(p), "world champions averaged 0.8 defences")
 
 
@@ -66,6 +66,33 @@ func test_a_title_fight_is_closer_than_the_mens_averages_say() -> void:
 	var title: float = float(WorldWeeks.fight(w, a, b, w.played + 1, rng, Titles.ROUNDS, Titles.SQUEEZE).chance)
 	assert_gt(plain, title, "the better man's edge counts for less")
 	assert_gt(title, 0.5, "but he's still the favourite")
+
+
+func test_a_long_title_reign_gets_harder_to_keep_going() -> void:
+	assert_eq(Titles.wear_of(0), 0.0)
+	assert_eq(Titles.wear_of(Titles.EDGE_LASTS), 0.0, "nothing in his first few defences")
+	assert_gt(Titles.wear_of(20), Titles.wear_of(10), "and more with each one after")
+	var c: Career = _career()
+	var w: World = c.world()
+	var k: String = w.titles.keys().filter(func(x: String) -> bool: return String(w.titles[x].champion) != "")[0]
+	var belt: Dictionary = w.titles[k]
+	var champion: Dictionary = w.man(String(belt.champion))
+	var pros: Array = w.men.values().filter(func(m: Dictionary) -> bool: return bool(m.pro) and m.id != champion.id)
+	var next: Dictionary = pros.filter(func(m: Dictionary) -> bool: return absf(w.average(m) - w.average(champion)) < 1.0)[0]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var kept: Array[int] = [0, 0]
+	var expected: Array[float] = [0.0, 0.0]
+	for i in 200:
+		var long: int = i % 2
+		belt.champion = String(champion.id)
+		belt.defences = 20 if long == 1 else 0
+		# Copies, so winning and losing 200 times doesn't change how good they are.
+		var r: Dictionary = Titles.title_fight(w, k, champion.duplicate(true), next.duplicate(true), w.played + 1, rng)
+		kept[long] += 1 if String(r.winner) == "a" else 0
+		expected[long] += float(r.chance)
+	assert_gt(kept[0], kept[1] + 20, "a new champion keeps his belt far more often than one 20 defences in: %s of 100" % str(kept))
+	assert_almost_eq(expected[0], expected[1], 10.0, "but the odds the news goes by are the same, so his loss is still an upset")
 
 
 func test_the_best_men_fade_faster_after_34() -> void:

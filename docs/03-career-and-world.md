@@ -1224,18 +1224,29 @@ because a lad was fitted to his division at the weight he is now and grew out of
 30 years old at the end), played a year at a time; every 5 years it measures the world: active men 550 to 800, pros in
 each division 45 to 140, the best man averaging 72 to 90, at most a quarter of belts vacant, no active pro over 46, no
 record over 80 fights, retired pros' median age 30 to 39; and at the end: world organisation champions averaging 2 to 4
-defences, at most 12 reigns of 10+ defences and none over 35, every world organisation belt with 4 champions or more, the save under 1.5 MB. **The stand-in** takes his offers as
+defences, at most 12 reigns of 10+ defences and none over 28, every world organisation belt with 4 champions or more, the save under 1.5 MB. **The stand-in** takes his offers as
 they come (a step up, a title shot or an eliminator first), turns pro as soon as he can, asks for a step up now and then,
 wins 65% of his fights by decision, and his camps are weeks on his plan. After 30 years the test loads his save, runs a
 week and opens every hub page. On seed 3 he had about 150 fights and was 40, about 25 s in all.
 
-**One very long reign now and then** (D520). The limit on one reign was 28 defences, set from four worlds whose longest
-were 15 to 25. Any change that reshuffles the world's dice could fail it by luck, and D519 did, with a reign of 31.
-Played over 24 worlds each, 3 went past 28 without D519 and 3 with it. The longest was 31 both times, and the averages
-were the same too: about 3.1 defences for a world organisation champion and 7.5 to 7.8 reigns of 10 or more. So the
-limit is 35, and the average and the count of long reigns still catch a world whose champions stop losing. Letting
-`Titles.CHAMPION_EDGE` wear off from the 10th defence to the 20th was tried on the same 24 worlds and left out: 1 still
-went past 28 (seed 3, with 29).
+**Long reigns wear off** (D520). The limit on one reign was set from four worlds whose longest were 15 to 25, and D519
+met a reign of 31. That was luck, not D519: over 24 worlds each, 3 went past 28 without it and 3 with it. Kyle
+(2026-12-27) picked "No, make them lose sooner" over leaving a rare 30-defence champion in. So the champion's edge lasts
+his first 5 defences (`Titles.EDGE_LASTS`), and each one after takes 0.2 off his side of the odds (`Titles.EDGE_WEAR`,
+`wear_of`): it's gone by about the 11th, and after that he's the underdog against an even man, as every contender has
+studied him. Nothing about the first 5 changes. The news still goes by the odds without the wear, so a long champion
+losing reads as the upset it is. His own title fights are on the engine and don't change.
+
+| 24 worlds of 30 years each | Before | Now |
+|---|---|---|
+| The longest reign in a world, typically | 20 defences | **14** |
+| The longest reign of all | 31 | **20** |
+| Reigns of 10 or more, a world | 7.5 | **5.5** |
+| World organisation champions average | 3.1 defences | **2.8** (2.3 to 3.5) |
+| Lose their first defence | 28% | 28% |
+
+A wear that started later (from the 9th defence, 0.2 each) left reigns of 24, and a gentler one (from the 6th, 0.11
+each) 25.
 
 **Run it by hand** for more seeds, or after changing the world's numbers:
 
@@ -1244,7 +1255,7 @@ went past 28 (seed 3, with 29).
 It prints each seed's 5-year lines and anything out of bounds, and exits 1 if any seed is.
 
 **To change it:** the bounds and the stand-in in `WorldCheck` (`ACTIVE`, `PROS_IN_A_DIVISION`, `LONG_REIGNS_MAX`,
-`MOST_DEFENCES`, `WORLD_DEFENCES`, `STAND_IN_WINS`, …); title fights in `Titles.SQUEEZE` and `Titles.CHAMPION_EDGE`; fading in `WorldWeeks.TOP_DECLINE` and
+`MOST_DEFENCES`, `WORLD_DEFENCES`, `STAND_IN_WINS`, …); title fights in `Titles.SQUEEZE`, `Titles.CHAMPION_EDGE`, and `Titles.EDGE_LASTS` and `EDGE_WEAR` for long reigns; fading in `WorldWeeks.TOP_DECLINE` and
 `TOP_DECLINE_FROM`; forgetting in `WorldWeeks.FORGET_PROS_WEEKS` (`let_go`); division sizes in `data/divisions/*.json`
 `size` (`Weight.size_of`, `World.count_in`). Tests: `tests/sim/world/test_world_check.gd`. Then update this section and
 D359.
