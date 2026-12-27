@@ -276,6 +276,8 @@ func test_at_18_the_hub_says_whether_turning_pro_looks_wise() -> void:
 	for i in 3:
 		c.add_fight({ "result": "loss", "opponent": "opp_1" })
 	assert_eq(String(Matchmaker.pro_advice(c).word), Matchmaker.PRO_RISKY, "3-4: a few more wins first")
+	c.add_fight({ "result": "win", "opponent": "opp_1" })
+	assert_eq(String(Matchmaker.pro_advice(c).word), Matchmaker.PRO_LATE, "4-4: half is enough (D547)")
 	assert_true(c.turn_pro(), "advice only: the choice is yours")
 	assert_true(Matchmaker.pro_advice(c).is_empty())
 

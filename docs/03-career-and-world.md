@@ -663,8 +663,8 @@ the hub says one of:
 | Word | When |
 |---|---|
 | Not yet | Fewer than 4 amateur fights: he can turn pro after N more |
-| Risky | He's won under 60% of his decided amateur fights, or his stats average under 38 (a C; a top prospect is 45 at 18, `02` §3.8) |
-| Wise | He's won 60% or more and his stats average 38 or more |
+| Risky | He's won under half (60% before D547) of his decided amateur fights, or his stats average under 38 (a C; a top prospect is 45 at 18, `02` §3.8) |
+| Wise | He's won half or more and his stats average 38 or more |
 | Time to turn pro | As *wise*, from 22: every year he waits is a prime year gone |
 
 It's advice only: *Turn pro* still works whenever `can_turn_pro` allows it (18, four amateur fights).
@@ -805,7 +805,7 @@ camp, fight), changed in §11.8. Not changed yet: nearly every fight before 18 g
 **What to change:** the places named above. Tests: `test_career.gd`, `test_promotions.gd`, `test_matchmaker.gd` in
 `tests/sim/world/`, `tests/ui/test_camp_planner.gd`, `tests/ui/test_round_break_card.gd`, `tests/game/test_main_scene.gd`.
 
-### 11.8 His amateur years: fewer fights, with story between (D545, D546)
+### 11.8 His amateur years: fewer fights, with story between (D545–D547)
 
 Kyle (2026-12-27) picked "Fewer fights, with story between" for the years before he turns pro, then "About 8" fights before
 18, "Yours, as his coach" for whose choices they are, and "Small, with a trade-off" for how much they change him.
@@ -814,6 +814,10 @@ Kyle (2026-12-27) picked "Fewer fights, with story between" for the years before
 (`Matchmaker.LESSON_GAP`), then 10 to 13 weeks (`TEEN_GAP`) until he's 18, when it's back to 1 to 3. Over 40 careers taking
 two tournaments he'd had 7 to 11 fights by 18, 8 on average. Turning an offer down doesn't lengthen the wait. The hub says
 when the next show is a way off.
+
+**Ready to turn pro** (D547; Kyle, 2026-12-27, "Once he wins half his fights"). The hub's word on it (§11.4) asks for half his
+decided amateur fights won, not 60%: over 8 fights one bad night decided it, and a lad with an even record could be held back
+another ten fights (`Matchmaker.PRO_WIN_SHARE`). His skills still have to be there.
 
 **Story scenes** (D546, `sim/world/story.gd`, `data/stories/`, `docs/09` story@1). From his first fight until he turns pro,
 with nothing booked or on offer, something comes up 6 to 9 weeks after the last one (`GAP_MIN`, `GAP_MAX`). *Advance* stops,

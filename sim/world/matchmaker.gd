@@ -62,7 +62,7 @@ const SERIES_START: int = 9
 ## Turning pro (docs/08 §2, D314): the hub's word on it from PRO_AGE. Wise when he has won at least PRO_WIN_SHARE of his
 ## decided amateur fights and his stats average PRO_READY_AVG (a C: a top prospect is 45 at 18, docs/02 §3.8); and from
 ## PRO_LATE_AGE, waiting longer costs him prime years.
-const PRO_WIN_SHARE: float = 0.6
+const PRO_WIN_SHARE: float = 0.5
 const PRO_READY_AVG: float = 38.0
 const PRO_LATE_AGE: int = 22
 ## The hub's word on turning pro.
