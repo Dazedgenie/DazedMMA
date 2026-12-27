@@ -76,6 +76,19 @@ without changing a fight (event hashes checked on 60 fights across every data/fi
 - The sim's announce state for range and cage proximity is three small arrays instead of nested dictionaries.
 - The footwork refresh works out each fighter's Footwork once instead of three times.
 
+More with D548 (PR #207). The fighting AI work (D510–D519) had made the self-check fight about 30% slower (48 ms to 63 ms on
+one machine), so it missed the CI budget on GitHub's slowest machines. This took about 9% back (63 ms to 58 ms) without
+changing a fight (event hashes checked on 224 fights, 96 of them with corners making about 5,300 calls):
+
+- `effective_stat` asks what's wrong with the fighter first and whether it touches that stat second; `hurt` stops at no damage.
+- `FighterAI.choose` runs each cheap test before the call it guards, and the per-tick code reads `rocked_ticks`, `down_ticks`
+  and `action_id` directly.
+- `FightSense` reads one fighter's round points without copying the pair (`round_points_of`) and adds up its four places itself.
+- The clock works out the round's length once a tick, and the pressing count, head post, fence drive and reset count are only
+  called when there's one going on.
+
+Compare fights **with corners** as well as without: a slip in the pressing count while doing this only showed up with calls.
+
 **Speed work must not change fights.** Run the same fights (same seeds and fighters) before and after, and compare a hash of
 each fight's event list (`JSON.stringify(sim.events_as_dicts()).md5_text()`). If any hash differs, the change altered
 behaviour: re-run the balance harness and treat it as a design change. The golden fights (§2.2) make the same check on every

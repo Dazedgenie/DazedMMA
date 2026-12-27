@@ -260,3 +260,38 @@ func _assert_same(got: Variant, want: Variant, path: String = "") -> void:
 		assert_true((got is float or got is int) and absf(float(got) - float(want)) <= 1e-9 * maxf(1.0, absf(float(want))), "%s: %s vs %s" % [path, got, want])
 	else:
 		assert_eq(got, want, path)
+
+
+func test_what_happens_during_a_camp_is_kept_for_the_hub() -> void:
+	var c: Career = _career()  # D541: nothing said he'd turned 18 when it fell in a camp.
+	c.trainee.age_years = 17.99
+	c.trainee.age = 17
+	c.trainee.run_plan(TrainingLibrary.shared().plan("time_off"))
+	c.end_camp_week()
+	assert_eq(c.camp_news.map(func(e: Dictionary) -> String: return e.kind), [Career.BIRTHDAY, Career.LEFT_SCHOOL])
+	assert_eq(int(c.camp_news[0].age), 18)
+	assert_string_contains(CareerHub.week_text(c), "During his camp:")
+	var loaded: Career = Career.from_dict(_through_json(c.to_dict()))
+	assert_eq(loaded.camp_news.map(Career.event_text), c.camp_news.map(Career.event_text), "a save keeps it")
+	assert_eq(int(loaded.camp_news[0].week), int(c.camp_news[0].week))
+	c.trainee.run_plan(TrainingLibrary.shared().plan("time_off"))
+	c.end_camp_week()
+	assert_eq(c.camp_news.size(), 2, "once each")
+	c.run_week("time_off")
+	assert_true(c.camp_news.is_empty(), "old news after a week between fights")
+
+
+func test_the_week_off_after_an_ordinary_fight_is_not_a_suspension() -> void:
+	var c: Career = _career()  # D540: Advance stopped after every fight only to say he was cleared.
+	c.next_offers_week = 1000
+	c.story = { "next": 1000 }  # Nor a story scene (D546).
+	c.add_fight({ "result": "win", "method": "Unanimous decision", "round": 3, "opponent": "x", "suspension_days": 7, "suspension_why": "" })
+	c.suspended_days = 5
+	assert_false(c.suspended())
+	assert_false("Suspended" in CareerHub.week_text(c))
+	assert_gt(c.advance().size(), 1, "nothing to stop for")
+	c.fights[-1].suspension_why = "a KO loss"
+	c.suspended_days = 5
+	assert_true(c.suspended())
+	assert_string_contains(CareerHub.week_text(c), "Suspended: 5 days")
+	assert_eq(c.advance().size(), 1, "the doctor clearing him is news")

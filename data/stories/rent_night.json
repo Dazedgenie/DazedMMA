@@ -1,0 +1,49 @@
+{
+	"schema": "story@1",
+	"id": "rent_night",
+	"title": "Short this month",
+	"text": "The boiler's gone, and it's going to cost the gym. {name} overheard you on the phone. The next day he puts an envelope on your desk and won't say what's in it.",
+	"when": {
+		"fights": [
+			2,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "back",
+			"text": "Give it back to him.",
+			"outcome": "He argues. You win. He trains that night like he owes you something anyway.",
+			"told": "You gave him his money back when the boiler went.",
+			"personality": {
+				"loyal": 10
+			},
+			"gym_money": -120
+		},
+		{
+			"id": "take",
+			"text": "Take it, and write him a receipt.",
+			"outcome": "He's a partner now, he tells everyone. He starts turning the lights off when people leave a room.",
+			"told": "You took his money for the boiler.",
+			"personality": {
+				"ego": 8,
+				"discipline": 5
+			},
+			"money": -120
+		},
+		{
+			"id": "show",
+			"text": "Put on a show: tickets on the door, {name} on the pads.",
+			"outcome": "Forty people come to a cold gym and pay to watch. He's shattered, and the boiler's paid for.",
+			"told": "You put on a show to pay for the boiler.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"ego": 5
+			},
+			"gym_money": 150,
+			"fatigue": 18
+		}
+	]
+}

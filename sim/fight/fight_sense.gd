@@ -279,15 +279,25 @@ func _adapt(view: FightView) -> void:
 		_seen_round = view.round_number()
 		_seen_mine = 0.0
 		_seen_his = 0.0
+	var mine: float = view.my_round_points()
+	var his: float = view.his_round_points()
 	var at: Array = _places[_place(view)]
-	at[0] += view.my_round_points() - _seen_mine
-	at[1] += view.his_round_points() - _seen_his
-	_seen_mine = view.my_round_points()
-	_seen_his = view.his_round_points()
-	_adapted[StyleLeanings.BASE] = _pulled(_going([TIED, MAT]) - _going([OUTSIDE, INSIDE]))
-	_adapted[StyleLeanings.RANGE] = _pulled(_going([INSIDE]) - _going([OUTSIDE]))
-	_tell_adapted(StyleLeanings.BASE, [TIED, MAT], [OUTSIDE, INSIDE])
-	_tell_adapted(StyleLeanings.RANGE, [INSIDE], [OUTSIDE])
+	at[0] += mine - _seen_mine
+	at[1] += his - _seen_his
+	_seen_mine = mine
+	_seen_his = his
+	var out: Array = _places[OUTSIDE]
+	var close: Array = _places[INSIDE]
+	var tied: Array = _places[TIED]
+	var mat: Array = _places[MAT]
+	var grappling: float = _going(tied[0] + mat[0], tied[1] + mat[1])
+	var striking: float = _going(out[0] + close[0], out[1] + close[1])
+	var inside: float = _going(close[0], close[1])
+	var outside: float = _going(out[0], out[1])
+	_adapted[StyleLeanings.BASE] = _pulled(grappling - striking)
+	_adapted[StyleLeanings.RANGE] = _pulled(inside - outside)
+	_tell_adapted(StyleLeanings.BASE, grappling, striking)
+	_tell_adapted(StyleLeanings.RANGE, inside, outside)
 
 
 func _place(view: FightView) -> String:
@@ -299,13 +309,8 @@ func _place(view: FightView) -> String:
 	return MAT
 
 
-## His share of what's been scored in these places, −1 (none of it) to 1 (all of it).
-func _going(places: Array[String]) -> float:
-	var mine: float = 0.0
-	var his: float = 0.0
-	for place in places:
-		mine += _places[place][0]
-		his += _places[place][1]
+## His share of what's been scored somewhere, −1 (none of it) to 1 (all of it).
+static func _going(mine: float, his: float) -> float:
 	return (mine - his) / (mine + his + ADAPT_PRIOR)
 
 
@@ -313,14 +318,14 @@ func _pulled(better: float) -> float:
 	return clampf(better * adapt_pull * iq, -ADAPT_MOST, ADAPT_MOST)
 
 
-## Where the leaning takes him when it goes `up`, and where when it goes `down`.
-func _tell_adapted(leaning: String, up: Array[String], down: Array[String]) -> void:
+## `up` and `down`: how it's going (_going) where the leaning takes him when it goes up, and when it goes down.
+func _tell_adapted(leaning: String, up: float, down: float) -> void:
 	var by: float = _adapted[leaning]
 	var more: bool = by > 0.0
 	var toward: String = leaning + (MORE if more else LESS)
 	if absf(by) >= ADAPT_TOLD and not _switched.has(toward):
 		_switched[toward] = true
-		news.append({ "why": SWITCH, "leaning": leaning, "more": more, "losing": _going(down if more else up) < 0.0 })
+		news.append({ "why": SWITCH, "leaning": leaning, "more": more, "losing": (down if more else up) < 0.0 })
 
 
 func _fade(now: int) -> void:

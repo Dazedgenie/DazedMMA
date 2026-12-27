@@ -1,0 +1,52 @@
+{
+	"schema": "story@1",
+	"id": "saturday_job",
+	"title": "Saturday money",
+	"text": "The garage on the corner has offered {name} Saturdays. It's decent money and he hasn't got any. It's also your only morning with the whole team in.",
+	"when": {
+		"ages": [
+			16,
+			17
+		],
+		"fights": [
+			1,
+			5
+		]
+	},
+	"choices": [
+		{
+			"id": "take",
+			"text": "Tell him to take it.",
+			"outcome": "He comes in on Mondays smelling of oil, with his own money in his pocket and a grip like a vice.",
+			"told": "You told him to take the Saturday job.",
+			"stats": {
+				"strength": 1,
+				"scrambles": -1
+			},
+			"money": 400
+		},
+		{
+			"id": "clean",
+			"text": "Pay him to clean the gym instead.",
+			"outcome": "The mats have never been so clean, and he's first in and last out every weekend.",
+			"told": "You paid him to clean the gym on Saturdays.",
+			"personality": {
+				"loyal": 8
+			},
+			"money": 200,
+			"gym_money": -200
+		},
+		{
+			"id": "no",
+			"text": "Ask him to turn it down.",
+			"outcome": "He does, and he gets the best sparring of his week. He wears the same boots until they have holes in them.",
+			"told": "You asked him to turn down a Saturday job.",
+			"stats": {
+				"takedown_defense": 2
+			},
+			"personality": {
+				"loyal": -5
+			}
+		}
+	]
+}

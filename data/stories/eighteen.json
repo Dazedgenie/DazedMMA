@@ -1,0 +1,53 @@
+{
+	"schema": "story@1",
+	"id": "eighteen",
+	"title": "Eighteen",
+	"text": "He's eighteen. He waits until everyone has gone, then sits down on the edge of the mat. \"So,\" {name} says. \"Am I going to be any good at this?\"",
+	"when": {
+		"ages": [
+			18,
+			19
+		]
+	},
+	"must": true,
+	"choices": [
+		{
+			"id": "honest",
+			"text": "Tell him everything he still can't do.",
+			"outcome": "It's a long list. He asks you to write it down, and sticks it inside his locker.",
+			"told": "You told him everything he still couldn't do.",
+			"stats": {
+				"fight_iq": 2,
+				"heart": -1
+			},
+			"personality": {
+				"coachable": 8
+			}
+		},
+		{
+			"id": "yes",
+			"text": "Tell him yes.",
+			"outcome": "He doesn't say anything for a while. He's never been told that before, not by someone who'd know.",
+			"told": "You told him he was going to be good.",
+			"stats": {
+				"heart": 2
+			},
+			"personality": {
+				"ego": 8
+			}
+		},
+		{
+			"id": "work",
+			"text": "Tell him to be here at six and find out.",
+			"outcome": "He's there at half past five. So are you.",
+			"told": "You told him to be there at six and find out.",
+			"stats": {
+				"cardio": 1
+			},
+			"personality": {
+				"discipline": 8
+			},
+			"fatigue": 12
+		}
+	]
+}

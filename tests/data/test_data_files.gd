@@ -96,6 +96,9 @@ const SCHEMAS := {
 	"vignette@1": { "folder": "vignettes", "fields": {
 		"title": TYPE_STRING, "age": TYPE_FLOAT, "text": TYPE_STRING, "choices": TYPE_ARRAY,
 	} },
+	"story@1": { "folder": "stories", "fields": {
+		"title": TYPE_STRING, "text": TYPE_STRING, "when": TYPE_DICTIONARY, "choices": TYPE_ARRAY,
+	} },
 	"gym@1": { "folder": "gyms", "fields": {
 		"name": TYPE_STRING, "about": TYPE_STRING, "xp": TYPE_DICTIONARY, "fee": TYPE_ARRAY, "names": TYPE_ARRAY,
 		"owners": TYPE_ARRAY, "backgrounds": TYPE_ARRAY,
@@ -1021,6 +1024,52 @@ func test_childhood_scenes_have_three_choices_that_lean_toward_real_backgrounds(
 		for bg: String in backgrounds:
 			if not covered[age].has(bg):
 				problems.append("no scene at age %d leans toward '%s': every background must be reachable at every age" % [age, bg])
+	_report(problems)
+
+
+func test_story_scenes_ask_for_real_things_and_every_choice_gives_and_costs_something() -> void:
+	var problems: Array[String] = []
+	var stats: Dictionary = _items("enums").get("stats", {}).get("values", {})
+	var scenes: Dictionary = _items("stories")
+	for id: String in scenes:
+		var s: Dictionary = scenes[id]
+		var where := "story scene '%s'" % id
+		for key: String in s.get("when", {}):
+			if not key in Story.CONDITIONS:
+				problems.append("%s: when can't ask for '%s' (%s)" % [where, key, Story.CONDITIONS])
+		for earlier: Variant in s.get("when", {}).get("chose", []):
+			var from: Dictionary = scenes.get(String(earlier).get_slice("/", 0), {})
+			if not (from.get("choices", []) as Array).any(func(ch: Dictionary) -> bool: return String(ch.id) == String(earlier).get_slice("/", 1)):
+				problems.append("%s: follows '%s', which isn't a choice" % [where, earlier])
+		var words: Array[String] = [String(s.title), String(s.text)]
+		var choices: Array = s.get("choices", [])
+		if choices.size() != 3:
+			problems.append("%s: needs exactly 3 choices, has %d" % [where, choices.size()])
+		var choice_ids: Array = []
+		for ch: Dictionary in choices:
+			var at := "%s choice '%s'" % [where, ch.get("id")]
+			if String(ch.get("id", "")) == "" or ch.id in choice_ids:
+				problems.append("%s: needs an id of its own" % at)
+			choice_ids.append(ch.get("id"))
+			for field: String in ["text", "outcome", "told"]:
+				if String(ch.get(field, "")).is_empty():
+					problems.append("%s: %s must be a sentence" % [at, field])
+				words.append(String(ch.get(field, "")))
+			for key: String in ch:
+				if not key in ["id", "text", "outcome", "told"] + Story.EFFECTS:
+					problems.append("%s: '%s' isn't something a choice can do (%s)" % [at, key, Story.EFFECTS])
+			_expect_numbers(problems, at, "stats", ch.get("stats", {}), stats.keys(), -3, 3)
+			_expect_numbers(problems, at, "personality", ch.get("personality", {}), PERSONALITY_AXES, -15, 15)
+			var did: Array = Story.effects(ch).map(func(e: Dictionary) -> bool: return bool(e.good))
+			if not true in did or not false in did:
+				problems.append("%s: needs something it gives and something it costs (D546)" % at)
+		for line: String in words:
+			var left: String = line
+			for word: String in Story.WORDS:
+				left = left.replace("{%s}" % word, "")
+			if "{" in left or "}" in left:
+				problems.append("%s: a word in braces isn't one of %s: %s" % [where, Story.WORDS, line])
+	assert_gte(scenes.size(), 20, "enough scenes that two careers' amateur years differ")
 	_report(problems)
 
 

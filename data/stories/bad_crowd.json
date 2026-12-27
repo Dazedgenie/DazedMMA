@@ -1,0 +1,52 @@
+{
+	"schema": "story@1",
+	"id": "bad_crowd",
+	"title": "The car outside",
+	"text": "Three nights running there's been a car outside with its engine on and its music up. {name} gets in it after training. Tonight one of them leaned out and asked if he ever does \"private jobs\", with those hands.",
+	"when": {
+		"discipline_below": 20,
+		"fights": [
+			1,
+			6
+		]
+	},
+	"choices": [
+		{
+			"id": "drive",
+			"text": "Drive him home yourself from now on.",
+			"outcome": "It's twenty minutes each way and mostly silence. By the second week he's telling you things. By the third the car has stopped coming.",
+			"told": "You drove him home every night to keep him out of a car.",
+			"personality": {
+				"loyal": 10,
+				"discipline": 5
+			},
+			"gym_money": -80
+		},
+		{
+			"id": "warn",
+			"text": "Tell him what happens to boys in that car.",
+			"outcome": "He says you sound like his mother. But he heard you, and he starts taking the bus.",
+			"told": "You warned him about the crowd in the car.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"discipline": 8,
+				"coachable": -5
+			}
+		},
+		{
+			"id": "own",
+			"text": "It's his life. Say nothing.",
+			"outcome": "He finds out on his own what they wanted, one night, and gets away over a fence. He never tells you how he cut his arm.",
+			"told": "You said nothing about the crowd in the car.",
+			"stats": {
+				"speed": 1,
+				"heart": 1
+			},
+			"personality": {
+				"discipline": -8
+			}
+		}
+	]
+}

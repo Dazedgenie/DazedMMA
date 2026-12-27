@@ -260,14 +260,16 @@ static func is_close(result: String, method: String) -> bool:
 
 ## A new man joins the world (when nobody in it fits an offer): `pro` or an amateur, of this style, about this average
 ## stat, this age now, fighting in this division. Returns his id.
-func add_newcomer(rng: RandomNumberGenerator, division_id: String, pro: bool, style_id: String, avg: float, age_now: float, week: int) -> String:
+func add_newcomer(rng: RandomNumberGenerator, division_id: String, pro: bool, style_id: String, avg: float, age_now: float, week: int,
+		not_surname: String = "") -> String:
 	var level: Dictionary = LEVELS[0]
 	if pro:
 		level = LEVELS[1]
 		for l: Dictionary in LEVELS.slice(1):
 			if avg >= float(l.avg[0]):
 				level = l
-	var m: Dictionary = _make_man(rng, division_id, level, week, { "style": style_id, "avg": avg, "age": age_now, "fit_now": true })
+	var m: Dictionary = _make_man(rng, division_id, level, week, { "style": style_id, "avg": avg, "age": age_now, "fit_now": true,
+		"not_surname": not_surname })
 	return String(m.id)
 
 
@@ -288,7 +290,11 @@ func _make_man(rng: RandomNumberGenerator, division_id: String, level: Dictionar
 	var town: String = hometown if from_id == country_id and not pro and rng.randf() < HOMETOWN_SHARE else ""
 	var person: Dictionary = _names.roll_in(rng, from_id, town)
 	for i in NAME_TRIES:
-		if not _name_taken(String(person.name)):
+		if not _name_taken(String(person.name)) and Matchmaker.surname(String(person.name)) != String(fixed.get("not_surname", "")):
+			break
+		person.name = _names.random_name(rng, from_id)
+	for i in NAME_TRIES:  # Out of fresh names, a repeated one will do, but never his surname (D539).
+		if Matchmaker.surname(String(person.name)) != String(fixed.get("not_surname", "")):
 			break
 		person.name = _names.random_name(rng, from_id)
 	if rng.randf() >= float(level.get("nickname", 1.0)):

@@ -460,6 +460,11 @@ static func fighter_card_text(c: Career, gift_names: Dictionary = {}, flaw_names
 	for person: Variant in c.childhood.get("people", []):
 		if person is Dictionary:
 			lines.append(Childhood.person_text(person))
+	var told: Array[String] = Story.shared().story_lines(c)
+	if not told.is_empty():
+		lines.append("")
+		lines.append("[b]His story so far[/b]")
+		lines.append_array(told)  # What you did as his coach between his amateur fights (D546).
 	if c.coach_specialty != "":
 		lines.append("[color=%s]Your specialty:[/color] %s. %s" % [DIM.to_html(false), Coach.specialty_name(c.coach_specialty),
 			Coach.specialty_does(c.coach_specialty)])
@@ -1177,13 +1182,16 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 		lines.append("[color=%s]%s: %d days to heal%s.[/color]" % [BAD.to_html(false), Injuries.name_of(c.trainee.injury, c.trainee.injury_area),
 			c.trainee.injured_days, (" (" + fx + " until then)") if fx != "" else ""])
 	if c.suspended_days > 0:
-		lines.append("Suspended: %d days until he can fight." % c.suspended_days)
+		lines.append(("Suspended: %d days until he can fight." if c.suspended() else "A week off after his fight: free again in %d days.") % c.suspended_days)
 	var belt: String = Titles.held_by(c.world(), Career.FIGHTER_ID) if c.pro else ""
 	if c.offers.is_empty() and c.booked.is_empty() and belt != "":
 		var due: int = int(Titles.belt(c.world(), belt).last) + Titles.DEFENCE_WEEKS
 		lines.append("The champion: he fights only to defend %s, due from %s." % [Titles.title_name(c.world(), belt), c.date_text(5, maxi(due, c.week))])
 	elif c.offers.is_empty() and c.booked.is_empty() and c.trainee.injured_days == 0 and c.suspended_days == 0:
-		lines.append("Free to fight: offers come in every few weeks.")
+		if not c.pro and c.age() < Matchmaker.PRO_AGE and c.next_offers_week - c.week > Matchmaker.GAP_MAX:
+			lines.append("No fight for a while: the next show's not for a couple of months. Use the time to build him.")  # D545.
+		else:
+			lines.append("Free to fight: offers come in every few weeks.")
 	if c.booked.is_empty():
 		lines.append("This week: the %s plan." % String(TrainingLibrary.shared().plan(c.week_plan).get("name", c.week_plan)).to_lower())
 	if c.pro and c.record_text(true) == "0-0-0":
@@ -1204,6 +1212,10 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 	if gym != "":
 		lines.append(gym)
 	lines.append("His savings: $%d" % c.money)
+	if not c.camp_news.is_empty():  # What the camp's weeks brought (D541).
+		var said: Array = c.camp_news.map(func(e: Dictionary) -> String: return "%s (%s)" % [Career.event_text(e), c.short_date(int(e.get("week", c.week)))])
+		lines.append("")
+		lines.append("[color=%s]During his camp:[/color] [color=%s]%s.[/color]" % [DIM.to_html(false), WARN.to_html(false), ". ".join(said)])
 	if not reports.is_empty():
 		lines.append("")
 		lines.append(last_text(c, reports))

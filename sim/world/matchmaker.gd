@@ -18,6 +18,10 @@ const TITLE_EVEN: float = 3.0
 ## Weeks after a set of offers closes (or after a fight) before the next set comes.
 const GAP_MIN: int = 1
 const GAP_MAX: int = 3
+## The same after an amateur's fight until he's PRO_AGE (D545; Kyle, 2026-12-27: "About 8" fights before he can turn pro):
+## a little longer through his lesson fights, then months, with story scenes between (Story).
+const LESSON_GAP: Array[int] = [3, 5]
+const TEEN_GAP: Array[int] = [10, 13]
 ## The camp an offer leaves him, if he takes it the week it comes in: the fight is on that many weeks' last Saturday.
 ## Taken in its last open week, the camp is a week shorter, so never less than CAMP_WEEKS_MIN.
 const CAMP_WEEKS_MIN: int = 4
@@ -58,7 +62,7 @@ const SERIES_START: int = 9
 ## Turning pro (docs/08 §2, D314): the hub's word on it from PRO_AGE. Wise when he has won at least PRO_WIN_SHARE of his
 ## decided amateur fights and his stats average PRO_READY_AVG (a C: a top prospect is 45 at 18, docs/02 §3.8); and from
 ## PRO_LATE_AGE, waiting longer costs him prime years.
-const PRO_WIN_SHARE: float = 0.6
+const PRO_WIN_SHARE: float = 0.5
 const PRO_READY_AVG: float = 38.0
 const PRO_LATE_AGE: int = 22
 ## The hub's word on turning pro.
@@ -142,7 +146,7 @@ func make_offer(c: Career, style_id: String, difficulty: String, rng: RandomNumb
 		var style_ids: Array = styles.ids().filter(func(x: Variant) -> bool: return not String(x) in used)
 		style_ids.sort()
 		var new_style: String = style_id if style_id != "" else String(style_ids[rng.randi_range(0, style_ids.size() - 1)])
-		id = w.add_newcomer(rng, division, c.pro, new_style, target, newcomer_age(c, rng), c.week)
+		id = w.add_newcomer(rng, division, c.pro, new_style, target, newcomer_age(c, rng), c.week, surname(c.fighter_name()))
 	var card_ids: Array = cards.keys()
 	card_ids.sort()
 	var on: String = String(card_ids[rng.randi_range(0, card_ids.size() - 1)]) if not card_ids.is_empty() else ""
@@ -378,6 +382,8 @@ func pick_man(c: Career, w: World, division: String, target: float, style_id: St
 			continue  # Nor a man booked or offered against your stable (D450).
 		if not promotions.is_empty() and not String(m.get("promotion", "")) in promotions:
 			continue  # A pro offer is on one of these promotions' cards (D354).
+		if surname(String(m.name)) == surname(c.fighter_name()):
+			continue  # Two men with one surname can't be told apart on the fight screen (D539).
 		if (style_id != "" and String(m.style) != style_id) or (style_id == "" and String(m.style) in taken_styles):
 			continue
 		var age: float = World.age_of(m, c.week)
@@ -393,6 +399,11 @@ func pick_man(c: Career, w: World, division: String, target: float, style_id: St
 	if not close.is_empty():
 		return close[rng.randi_range(0, close.size() - 1)]
 	return best if best_score <= NEWCOMER_PAST else ""
+
+
+## "Danny Hill" → "Hill".
+static func surname(full_name: String) -> String:
+	return full_name.strip_edges().get_slice(" ", full_name.strip_edges().get_slice_count(" ") - 1)
 
 
 ## A newcomer's age (World.add_newcomer): 16 or 17 for a teenager, else about his.
@@ -527,6 +538,13 @@ static func purse_for(c: Career, promotion: Dictionary = {}) -> Dictionary:
 ## Whether he can turn pro now: old enough, enough amateur fights, not pro already and not booked.
 static func can_turn_pro(c: Career) -> bool:
 	return not c.pro and c.booked.is_empty() and c.age() >= PRO_AGE and amateur_fights(c) >= PRO_AFTER_FIGHTS
+
+
+## The weeks from his last fight to his next offers, [least, most] (D545): a teenage amateur waits longest.
+static func gap_after(c: Career) -> Array[int]:
+	if c.pro or c.age() >= PRO_AGE:
+		return [GAP_MIN, GAP_MAX]
+	return LESSON_GAP if c.fights.size() < Tutorial.LESSON_FIGHTS else TEEN_GAP
 
 
 ## The hub's word on turning pro (docs/08 §2, D314), once he's PRO_AGE and still amateur: { word (PRO_NOT_YET,

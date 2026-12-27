@@ -317,16 +317,17 @@ func stat(id: String) -> int:
 ## maths run tens of thousands of times a fight, so they read `stats` directly
 ## and work head hurt out once (is_panicking() is the same test).
 func effective_stat(id: String) -> float:
+	# Asks what's wrong with him first and whether it touches this stat second: mostly nothing is (docs/01 §2.1).
 	var value: float = int(stats.get(id, DEFAULT_STAT))
-	if not FATIGUE_EXEMPT.has(id):
-		value *= 1.0 - tired()
-	var head: float = -1.0
-	if HEAD_HURT_STATS.has(id):
-		head = hurt("head")
+	var worn: float = tired()
+	if worn > 0.0 and not FATIGUE_EXEMPT.has(id):
+		value *= 1.0 - worn
+	var head: float = hurt("head") if damage.head > 0.0 else 0.0
+	if (head > 0.0 or rocked_ticks > 0) and HEAD_HURT_STATS.has(id):
 		value *= 1.0 - MAX_HURT_PENALTY * head
 		if rocked_ticks > 0:
 			value *= 1.0 - ROCKED_PENALTY
-	if LEG_HURT_STATS.has(id):
+	if damage.legs > 0.0 and LEG_HURT_STATS.has(id):
 		value *= 1.0 - MAX_HURT_PENALTY * hurt("legs")
 	if limping >= 0 and LIMP_STATS.has(id):
 		value *= 1.0 - LIMP_PENALTY
@@ -334,12 +335,11 @@ func effective_stat(id: String) -> float:
 		value *= 1.0 - attention
 	if guard_drop > 0.0 and id == "striking_defense":
 		value *= 1.0 - guard_drop
-	var defense: bool = PANIC_DEFENSE_STATS.has(id)
-	if defense or id == "power":
-		if head < 0.0:
-			head = hurt("head")
-		if head >= PANIC_BASE + nerve + int(stats.get("composure", DEFAULT_STAT)) / 200.0:
-			value *= (1.0 - PANIC_DEFENSE_PENALTY) if defense else (1.0 + PANIC_POWER_BONUS)
+	if head >= PANIC_BASE + nerve and head >= PANIC_BASE + nerve + int(stats.get("composure", DEFAULT_STAT)) / 200.0:
+		if PANIC_DEFENSE_STATS.has(id):
+			value *= 1.0 - PANIC_DEFENSE_PENALTY
+		elif id == "power":
+			value *= 1.0 + PANIC_POWER_BONUS
 	return value
 
 
@@ -386,6 +386,8 @@ func tired() -> float:
 
 ## 0 (fresh) to 1 (fully hurt) for "head", "body" or "legs".
 func hurt(area: String) -> float:
+	if damage[area] <= 0.0:
+		return 0.0  # Nothing there: skip the maths.
 	var toughness: float = int(stats.get("chin" if area == "head" else "durability", DEFAULT_STAT))
 	return clampf(damage[area] / (HURT_SCALE * (toughness + 50.0)), 0.0, 1.0)
 
@@ -445,7 +447,9 @@ func spend_stamina(amount: float) -> void:
 func regen_tick() -> void:
 	var cardio: int = int(stats.get("cardio", DEFAULT_STAT))
 	var per_second: float = REGEN_BASE + REGEN_PER_CARDIO * cardio / 100.0
-	var tank: float = (TANK_BASE + TANK_PER_CARDIO * cardio) * tank_share * (1.0 - MAX_BODY_DRAIN * hurt("body"))
+	var tank: float = (TANK_BASE + TANK_PER_CARDIO * cardio) * tank_share
+	if damage.body > 0.0:
+		tank *= 1.0 - MAX_BODY_DRAIN * hurt("body")
 	stamina = minf(stamina + per_second / FightClock.TICKS_PER_SECOND, tank)
 
 

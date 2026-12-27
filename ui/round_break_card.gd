@@ -2,7 +2,7 @@ class_name RoundBreakCard
 extends VBoxContainer
 ## The round break's card (docs/06 §6.17, D465, Kyle's pick): the judges' cards for the round as chips in the colour
 ## of the man each gave it to, the totals so far, and the two men side by side as mirrored bars: strikes landed,
-## stamina, and the damage taken to the head, body and legs. It sits at the top of the break's side panel, over the
+## stamina, and what's left of the head, body and legs, in the result screen's numbers (D543). It sits at the top of the break's side panel, over the
 ## rule and gameplan pickers. Presentation only.
 
 ## A bar's longest, at 1080p.
@@ -22,9 +22,9 @@ static func rows(sim: FightSim) -> Array:
 		["STAMINA", "%d" % roundi(a.stamina), "%d" % roundi(b.stamina), a.stamina, b.stamina],
 	]
 	for area: String in ["head", "body", "legs"]:
-		var hurt_a: int = int(a.damage[area])
-		var hurt_b: int = int(b.damage[area])
-		out.append(["%s HURT" % area.to_upper(), "%d" % hurt_a, "%d" % hurt_b, float(hurt_a), float(hurt_b)])
+		var left_a: float = 1.0 - a.hurt(area)
+		var left_b: float = 1.0 - b.hurt(area)
+		out.append([area.to_upper(), "%d%%" % roundi(left_a * 100.0), "%d%%" % roundi(left_b * 100.0), left_a, left_b])
 	return out
 
 

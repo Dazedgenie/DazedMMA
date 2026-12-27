@@ -366,6 +366,11 @@ func lose_chin(points: float) -> void:
 		chin_max = maxf(0.0, chin_max - points)
 
 
+## The profile he trains from, itself and not a copy: what training doesn't change (his personality) can be changed here.
+func base_profile() -> Dictionary:
+	return _profile
+
+
 ## The letter grade for a stat value (docs/11 §2.4).
 static func grade(value: float) -> String:
 	for entry: Array in GRADES:

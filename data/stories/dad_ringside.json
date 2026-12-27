@@ -1,0 +1,56 @@
+{
+	"schema": "story@1",
+	"id": "dad_ringside",
+	"title": "A word from home",
+	"text": "{person} is at every session now, arms folded, and has started shouting instructions. They aren't your instructions. {name} keeps looking from one of you to the other.",
+	"when": {
+		"person": [
+			"Dad",
+			"Grandad",
+			"Uncle",
+			"Grandfather"
+		]
+	},
+	"choices": [
+		{
+			"id": "corner",
+			"text": "Give {role} a job: he holds the bucket on fight night.",
+			"outcome": "He's proud as anything, and he only shouts what you've told him to.",
+			"told": "You gave {role} the bucket on fight night.",
+			"stats": {
+				"heart": 2,
+				"fight_iq": -1
+			},
+			"personality": {
+				"loyal": 5
+			}
+		},
+		{
+			"id": "outside",
+			"text": "Ask him to wait outside.",
+			"outcome": "{name} hears one voice now, and learns faster. The drive home is colder.",
+			"told": "You asked {role} to wait outside.",
+			"stats": {
+				"fight_iq": 2,
+				"heart": -1
+			},
+			"personality": {
+				"coachable": 5
+			}
+		},
+		{
+			"id": "teach",
+			"text": "Ask him to show the class what he knows.",
+			"outcome": "It's old-fashioned and it works. {name} rolls his eyes, then drills it until the lights go off.",
+			"told": "You had {role} teach a class.",
+			"stats": {
+				"strength": 1,
+				"clinch_control": 1
+			},
+			"personality": {
+				"ego": 5
+			},
+			"fatigue": 10
+		}
+	]
+}

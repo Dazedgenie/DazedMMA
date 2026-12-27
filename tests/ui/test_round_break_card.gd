@@ -12,10 +12,11 @@ func test_the_rows_put_the_two_men_side_by_side() -> void:
 	sim.fighters[0].strikes_thrown = 30
 	sim.fighters[1].damage.legs = 40
 	var rows: Array = RoundBreakCard.rows(sim)
-	assert_eq(rows.map(func(r: Array) -> String: return String(r[0])), ["LANDED", "STAMINA", "HEAD HURT", "BODY HURT", "LEGS HURT"])
+	assert_eq(rows.map(func(r: Array) -> String: return String(r[0])), ["LANDED", "STAMINA", "HEAD", "BODY", "LEGS"])
 	assert_eq(rows[0][1], "12 of 30")
-	assert_eq(rows[4][2], "40")
-	assert_eq(float(rows[4][4]), 40.0)
+	assert_eq(rows[4][1], "100%", "untouched")
+	assert_eq(rows[4][2], "%d%%" % roundi((1.0 - sim.fighters[1].hurt("legs")) * 100.0), "what's left, as the result screen says it (D543)")
+	assert_lt(float(rows[4][4]), 1.0)
 
 
 func test_each_card_goes_to_a_man_and_the_most_cards_win_the_round() -> void:

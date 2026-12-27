@@ -85,6 +85,8 @@ const GYM_NAME := GymRepute.MOVED
 const SCHOOL_OUT := "school_out"
 const BACK_TO_SCHOOL := "back_to_school"
 const LEFT_SCHOOL := "left_school"
+## Something came up in his life or at the gym (Story, D546): { kind, scene }. It waits in `story` until you answer it.
+const STORY := "story"
 ## Days from fight night (Saturday) to the Monday after it.
 const FIGHT_TO_MONDAY: int = 2
 ## How many weeks a year has for a birthday: TrainingCamp ages him 1/52 of a year a week (docs/02 §3.8).
@@ -141,6 +143,9 @@ var start_week: int = 0
 var worn_last_week: bool = false
 ## Days until a medical suspension lets him fight again (0 = none).
 var suspended_days: int = 0
+## What happened to him and the gym in the camp just run, fight week included (D541): events as run_week() reports them,
+## for the hub when he's back on it. Cleared by the next week run between fights.
+var camp_news: Array = []
 var money: int = 0
 ## Turned pro: his fights count on the pro record from then on.
 var pro: bool = false
@@ -165,6 +170,8 @@ var tutorial: bool = false
 var tips_seen: Array[String] = []
 ## His tournament medals, oldest first: { medal (Tournament.GOLD, SILVER or BRONZE), name, week, size }.
 var medals: Array = []
+## The story scenes of his amateur years (Story, D546): { next, pending, told }.
+var story: Dictionary = {}
 ## His division once he's turned pro (Weight, D351): picked at the debut from his natural one or one either side, and
 ## kept. "" before: an amateur fights at whatever his weight that year makes (division_now()).
 var division: String = ""
@@ -310,8 +317,9 @@ func run_week(plan: Variant = null, played: Dictionary = {}) -> Dictionary:
 		plan_data = plan
 	else:
 		plan_data = _library.plan(week_plan if plan == null else String(plan))
-	var before := { "injured_days": trainee.injured_days, "suspended_days": suspended_days, "age": age(),
+	var before := { "injured_days": trainee.injured_days, "suspended": suspended(), "age": age(),
 		"at_school": School.at_school(self), "holiday": School.on_holiday(self) }
+	camp_news = []
 	_first_lads()
 	var report: Dictionary = trainee.run_plan(plan_data, played)
 	drill_week(report)
@@ -319,14 +327,7 @@ func run_week(plan: Variant = null, played: Dictionary = {}) -> Dictionary:
 	report.gym_month = end_week()
 	report.week = week - 1
 	report.events = _events_since(before)
-	if money_before >= 0 and gym_money < 0:
-		report.events.append({ "kind": GYM_BEHIND, "money": gym_money })
-	if not room_done.is_empty():
-		report.events.append({ "kind": ROOM_DONE, "room": String(room_done.room), "level": int(room_done.level) })
-	for coach: Dictionary in coach_week.get("unpaid", []):
-		report.events.append({ "kind": COACH_UNPAID, "name": String(coach.name), "role": String(coach.role), "weeks": int(coach.unpaid) })
-	for coach: Dictionary in coach_week.get("left", []):
-		report.events.append({ "kind": COACH_LEFT, "name": String(coach.name), "role": String(coach.role), "weeks": int(coach.unpaid) })
+	report.events.append_array(_gym_events(money_before))
 	report.events.append_array(lad_news)
 	report.events.append_array(stable_news)
 	stable_news = []
@@ -337,7 +338,40 @@ func run_week(plan: Variant = null, played: Dictionary = {}) -> Dictionary:
 		report.events.append({ "kind": WORN_DOWN })
 	worn_last_week = worn
 	_check_offers(report.events)
+	var scene: String = Story.shared().come_up(self)  # Something comes up between his amateur fights (D546).
+	if scene != "":
+		report.events.append({ "kind": STORY, "scene": scene })
 	return report
+
+
+## What the week that just ended did to the gym: behind on the rent, a room finished, coaches unpaid or gone.
+func _gym_events(money_before: int) -> Array:
+	var out: Array = []
+	if money_before >= 0 and gym_money < 0:
+		out.append({ "kind": GYM_BEHIND, "money": gym_money })
+	if not room_done.is_empty():
+		out.append({ "kind": ROOM_DONE, "room": String(room_done.room), "level": int(room_done.level) })
+	for coach: Dictionary in coach_week.get("unpaid", []):
+		out.append({ "kind": COACH_UNPAID, "name": String(coach.name), "role": String(coach.role), "weeks": int(coach.unpaid) })
+	for coach: Dictionary in coach_week.get("left", []):
+		out.append({ "kind": COACH_LEFT, "name": String(coach.name), "role": String(coach.role), "weeks": int(coach.unpaid) })
+	return out
+
+
+## A camp week's end (D541): end_week(), with what it brought (a birthday, school, the gym) kept in `camp_news`. The
+## planner has already run the week on `trainee`, so how old he was before it is a week less than he is now.
+func end_camp_week() -> void:
+	var age_before: int = int(trainee.age_years - 1.0 / Ageing.WEEKS_PER_YEAR + 0.0001)
+	var before := { "age": age_before, "at_school": age_before < School.LEAVES_AT, "holiday": School.on_holiday(self) }
+	var money_before: int = gym_money
+	end_week()
+	for e: Dictionary in _growing_up(before) + _gym_events(money_before):
+		camp_news.append(e.merged({ "week": week - 1 }))
+
+
+## Whether a doctor is keeping him out: a knockout or a hard fight. The week off after any other fight isn't one (D540).
+func suspended() -> bool:
+	return suspended_days > 0 and (fights.is_empty() or String(fights[-1].get("suspension_why", "")) != "")
 
 
 ## Weeks on the career's week plan until something happens (docs/03 §10.3, D303): he's hurt, he's healed, his
@@ -362,7 +396,7 @@ func calendar(weeks: int = CALENDAR_WEEKS) -> Array[Dictionary]:
 	var ahead: Dictionary = {}  # weeks from now → events
 	if trainee.injured_days > 0:
 		_add_ahead(ahead, ceili(trainee.injured_days / float(DAYS_PER_WEEK)) - 1, { "kind": HEALED, "area": trainee.injury_area, "injury": trainee.injury })
-	if suspended_days > 0:
+	if suspended():
 		_add_ahead(ahead, ceili(suspended_days / float(DAYS_PER_WEEK)) - 1, { "kind": CLEARED })
 	var to_birthday: int = ceili((age() + 1 - trainee.age_years) * WEEKS_PER_YEAR - 0.001) - 1
 	_add_ahead(ahead, to_birthday, { "kind": BIRTHDAY, "age": age() + 1 })
@@ -404,12 +438,19 @@ func _events_since(before: Dictionary) -> Array:
 		out.append({ "kind": HURT, "area": trainee.injury_area, "injury": trainee.injury, "days": trainee.injured_days })
 	elif int(before.injured_days) > 0 and trainee.injured_days == 0:
 		out.append({ "kind": HEALED })
-	if int(before.suspended_days) > 0 and suspended_days == 0:
+	if bool(before.suspended) and suspended_days == 0:
 		out.append({ "kind": CLEARED })
-	if age() > int(before.age):
-		out.append({ "kind": BIRTHDAY, "age": age() })
+	out.append_array(_growing_up(before))
 	if not booked.is_empty() and int(booked.get("week", -1)) == week:
 		out.append({ "kind": FIGHT_NIGHT, "opponent": String(booked.get("opponent", "")) })
+	return out
+
+
+## His birthday, and school starting, stopping or over, since `before`.
+func _growing_up(before: Dictionary) -> Array:
+	var out: Array = []
+	if age() > int(before.age):
+		out.append({ "kind": BIRTHDAY, "age": age() })
 	if bool(before.get("at_school", false)):
 		if not School.at_school(self):
 			out.append({ "kind": LEFT_SCHOOL })
@@ -460,6 +501,8 @@ static func event_text(event: Dictionary) -> String:
 			return "Back to school: weekday mornings are at school again"
 		LEFT_SCHOOL:
 			return "Done with school: every session is his now"
+		STORY:
+			return "Something came up: %s" % String(Story.shared().scene(String(event.get("scene", ""))).get("title", "")).to_lower()
 	return String(event.kind)
 
 
@@ -598,6 +641,15 @@ func ask_step_up() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("ask:%d:%d" % [career_seed, week]).hash()
 	return Climb.ask(self, rng)
+
+
+## Moves his personality on `axis` to `value` (−100 to 100), for training and fights alike (Story, D546).
+func set_personality(axis: String, value: int) -> void:
+	var now: int = clampi(value, -100, 100)
+	for who: Dictionary in [fighter, trainee.base_profile()]:
+		if not who.get("personality") is Dictionary:
+			who.personality = {}
+		who.personality[axis] = now
 
 
 ## Turns an offer down: it goes, and nothing else happens (no penalty in phase 1, D304).
@@ -916,8 +968,9 @@ func _after_booking() -> void:
 	booked = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("after:%d:%d" % [career_seed, week]).hash()
-	next_offers_week = week + 1 + rng.randi_range(Matchmaker.GAP_MIN, Matchmaker.GAP_MAX)
-	end_week()
+	var gap: Array[int] = Matchmaker.gap_after(self)
+	next_offers_week = week + 1 + rng.randi_range(gap[0], gap[1])
+	end_camp_week()
 
 
 ## Moves the calendar on to next Monday. run_week() calls it; a camp week run on `trainee` by the planner calls it too.
@@ -1399,8 +1452,8 @@ func to_dict() -> Dictionary:
 		"trainee": trainee.snapshot(),
 		"calendar": { "first_monday": first_monday, "week": week, "start_week": start_week },
 		"suspended_days": suspended_days, "money": money, "pro": pro, "week_plan": week_plan,
-		"worn_last_week": worn_last_week, "next_offers_week": next_offers_week,
-		"next_tournament_week": next_tournament_week, "medals": medals.duplicate(true), "division": division,
+		"worn_last_week": worn_last_week, "camp_news": camp_news.duplicate(true), "next_offers_week": next_offers_week,
+		"next_tournament_week": next_tournament_week, "medals": medals.duplicate(true), "story": story.duplicate(true), "division": division,
 		"tutorial": tutorial, "tips_seen": tips_seen.duplicate(), "scouting": scouting.duplicate(true),
 		"rules": { "slots": rule_slots.duplicate(), "drills": drills.duplicate(true) },
 		"fights": fights.duplicate(true), "opponents": opponents.duplicate(true),
@@ -1447,6 +1500,13 @@ static func from_dict(data: Dictionary, library: TrainingLibrary = null) -> Care
 	c.pro = bool(d.get("pro", false))
 	c.week_plan = String(d.get("week_plan", BETWEEN_PLAN))
 	c.worn_last_week = bool(d.get("worn_last_week", false))
+	for e: Variant in (d.camp_news if d.get("camp_news") is Array else []):
+		if e is Dictionary and e.has("kind"):
+			var kept: Dictionary = (e as Dictionary).duplicate()
+			for key: String in kept:
+				if kept[key] is float:
+					kept[key] = int(kept[key])  # Weeks, ages and dollars are whole.
+			c.camp_news.append(kept)
 	c.next_offers_week = int(d.get("next_offers_week", c.week + 1))
 	c.next_tournament_week = int(d.get("next_tournament_week", c.week + Tournament.FIRST_WEEK))
 	c.tutorial = bool(d.get("tutorial", false))
@@ -1455,6 +1515,12 @@ static func from_dict(data: Dictionary, library: TrainingLibrary = null) -> Care
 		c.division = c.natural_division()  # A pro saved before D351: his natural division.
 	for id: Variant in d.get("tips_seen", []):
 		c.tips_seen.append(String(id))
+	c.story = d.story.duplicate(true) if d.get("story") is Dictionary else {}
+	if c.story.has("next"):
+		c.story.next = int(c.story.next)
+	for t: Variant in c.story.get("told", []):
+		if t is Dictionary:
+			t.week = int(t.get("week", 0))
 	c.medals = d.get("medals", []).duplicate(true) if d.get("medals") is Array else []
 	for m: Variant in c.medals:
 		if m is Dictionary:

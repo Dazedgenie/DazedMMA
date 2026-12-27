@@ -47,10 +47,11 @@ func round_start_tick(n: int) -> int:
 
 ## Advances one tick. Returns true when this tick ended the current round.
 func tick() -> bool:
-	if is_fight_over():
-		return false
+	var length: int = ticks_per_round()
+	if current_round == rounds and tick_in_round >= length:
+		return false  # is_fight_over()
 	tick_in_round += 1
-	return is_round_over()
+	return tick_in_round >= length  # is_round_over()
 
 
 func is_round_over() -> bool:

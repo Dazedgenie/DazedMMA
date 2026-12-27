@@ -624,12 +624,14 @@ func tick() -> void:
 		if _fight_over:
 			now += 1
 			return
-	_check_post()
+	if _post != NO_GRIP:
+		_check_post()
 	if not situation.is_standing():
 		for k in 2:
 			_round_points[k] += _control[k]
 			_round_grappling[k] += _control[k]
-	_drive_step()
+	if not _drive.is_empty():
+		_drive_step()
 	_update_space()
 	if clock.tick():
 		_end_round()
@@ -679,13 +681,17 @@ var _pressed: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 
 
 func _count_pressing() -> void:
-	var second: int = (now / FightClock.TICKS_PER_SECOND) % PRESS_SECONDS
+	var fresh: bool = now % FightClock.TICKS_PER_SECOND == 0
 	for i in 2:
+		var calls: LiveCalls = decisions[i].calls
+		if not fresh and calls.focuses.is_empty():
+			continue  # Nothing called and no second to start: most ticks.
 		if _pressed[i].is_empty():
 			_pressed[i].resize(PRESS_SECONDS)
-		if now % FightClock.TICKS_PER_SECOND == 0:
+		var second: int = (now / FightClock.TICKS_PER_SECOND) % PRESS_SECONDS
+		if fresh:
 			_pressed[i][second] = 0
-		if decisions[i].calls.pressing():
+		if calls.pressing():
 			_pressed[i][second] += 1
 
 
@@ -913,7 +919,7 @@ func _advance_fighter(i: int) -> void:
 	f.regen_tick()
 	f.spend_stamina(_drain[i])
 	_strides[i] = Vector2.ZERO
-	if f.is_down():
+	if f.down_ticks > 0:
 		f.down_ticks -= 1
 		if f.down_ticks == 0:
 			_emit(FightEvent.GOT_UP, i, { "left_down": true } if f.left_down else {})
@@ -928,7 +934,7 @@ func _advance_fighter(i: int) -> void:
 		f.winded_ticks -= 1
 	if f.backed_off_ticks > 0:
 		f.backed_off_ticks -= 1
-	if f.is_rocked():
+	if f.rocked_ticks > 0:
 		f.rocked_ticks -= 1
 		if f.rocked_ticks == 0:
 			f.unanswered = 0
@@ -944,15 +950,16 @@ func _advance_fighter(i: int) -> void:
 		decisions[i].update_calls(views[i])
 		f.attention = calls_here.attention
 		f.guard_drop = calls_here.guard_drop
-	if not f.is_free():
+	if f.action_id != "":
 		f.phase_ticks_left -= 1
 		if f.phase_ticks_left <= 0:
 			_next_phase(i)
-	if f.is_free() and _hold.is_empty():
+	if f.action_id == "" and _hold.is_empty():
 		var seen: FightView = views[i]
 		if situation.is_standing():
 			var feet: FeetPlan = decisions[i].plan_feet(seen)
-			_count_reset(i, feet)
+			if feet.resetting or _resetting[i] or feet.reset_ended != "":
+				_count_reset(i, feet)
 			if f.stagger_ticks <= 0:
 				_move(i, feet.want, feet.circle, feet.cut, feet.way, feet.anywhere, feet.burst, feet.home)
 		var decision: Decision = decisions[i].decide(seen)
@@ -2921,6 +2928,11 @@ func _finish(winner: int, result: String, stopped_by: String = "", why: String =
 ## judges add them up before their own noise (Judging): for the HUD's rough estimate.
 func round_points() -> Array[float]:
 	return _round_points.duplicate()
+
+
+## The same for one fighter, without the copy.
+func round_points_of(i: int) -> float:
+	return _round_points[i]
 
 
 ## Each fighter's rocks and knockdowns scored this round (a 10-8 for out-landing needs one, D120).

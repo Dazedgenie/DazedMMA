@@ -1,0 +1,50 @@
+{
+	"schema": "story@1",
+	"id": "big_win",
+	"title": "Everyone's heard",
+	"text": "Somebody filmed his last win and half of {town} has seen it. {name} walked in tonight with new sunglasses on. Indoors.",
+	"when": {
+		"last": "win",
+		"fights": [
+			2,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "glasses",
+			"text": "Put him in with the best man in the room.",
+			"outcome": "He lasts the round. The sunglasses stay in his bag after that.",
+			"told": "You put him in with the best man in the room when he got big-headed.",
+			"stats": {
+				"striking_defense": 2
+			},
+			"personality": {
+				"ego": -10
+			},
+			"fatigue": 12
+		},
+		{
+			"id": "enjoy",
+			"text": "Let him enjoy it. He earned it.",
+			"outcome": "He's unbearable for a week, and he's never moved so freely.",
+			"told": "You let him enjoy a big win.",
+			"stats": {
+				"composure": 2
+			},
+			"personality": {
+				"ego": 10
+			}
+		},
+		{
+			"id": "poster",
+			"text": "Print the picture and put it in the window.",
+			"outcome": "Three people sign up asking for \"the lad in the window\". He stops to look at it every single day.",
+			"told": "You put his picture in the gym window.",
+			"personality": {
+				"ego": 10
+			},
+			"members": 3
+		}
+	]
+}

@@ -1,0 +1,53 @@
+{
+	"schema": "story@1",
+	"id": "cousin_rival",
+	"title": "Family pride",
+	"text": "{person} has turned up to train, two years older and still talking about every tap he ever got off {name}. {name} wants to go live with him. Right now.",
+	"when": {
+		"person": [
+			"Cousin"
+		]
+	},
+	"choices": [
+		{
+			"id": "go",
+			"text": "Let them go.",
+			"outcome": "It's five minutes of pure spite. {name} gets the tap in the last ten seconds and can't lift his arms the next day.",
+			"told": "You let him settle it with his cousin.",
+			"stats": {
+				"submissions": 2
+			},
+			"personality": {
+				"ego": 5
+			},
+			"fatigue": 15
+		},
+		{
+			"id": "drill",
+			"text": "Make them drill together all month instead.",
+			"outcome": "They bicker the whole time and both get better.",
+			"told": "You made him drill with his cousin.",
+			"stats": {
+				"guard": 1,
+				"submission_defense": 1
+			},
+			"personality": {
+				"coachable": 5
+			},
+			"fatigue": 10
+		},
+		{
+			"id": "send",
+			"text": "Tell the cousin it's not that kind of gym.",
+			"outcome": "A quieter month. {name} spends it on his striking and wonders if he'd have won.",
+			"told": "You sent his cousin home.",
+			"stats": {
+				"kicking": 1,
+				"submissions": -1
+			},
+			"personality": {
+				"discipline": 5
+			}
+		}
+	]
+}

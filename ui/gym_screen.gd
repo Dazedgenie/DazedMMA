@@ -28,6 +28,9 @@ const DOORWAY := Vector2(340.0, 600.0)
 ## An owner's frame (he's drawn from his name's country, D364).
 const OWNER_FRAME := { "height_cm": 178, "reach_cm": 180, "build": "stocky" }
 
+## Countries (data/names ids) where nobody walks in out of the cold in January.
+const WARM_JANUARY: Array[String] = ["australia", "brazil", "mexico", "nigeria", "thailand"]
+
 ## The gyms on offer (Gym.offers) and the one picked (-1 = none yet).
 var gyms: Array = []
 var picked: int = -1
@@ -197,7 +200,8 @@ static func money_text(gym: Dictionary) -> String:
 static func walk_in_text(gym: Dictionary, choices: Dictionary, coach: String) -> String:
 	var his_name: String = String(choices.get("name", ""))
 	var lines: Array[String] = []
-	lines.append("Monday 4 January %d. It's still dark when the door of %s bangs open and a kid walks in out of the cold, sixteen and trying to look older." % [Career.START_DATE[0], String(gym.get("name", "the gym"))])
+	lines.append("Monday 4 January %d. It's still dark when the door of %s bangs open and a kid walks in %s, sixteen and trying to look older." % [Career.START_DATE[0],
+		String(gym.get("name", "the gym")), "off the street" if String(choices.get("country_id", "")) in WARM_JANUARY else "out of the cold"])
 	var hook: String = String(BackgroundLibrary.shared().get_background(String(choices.get("background", ""))).get("hook", ""))
 	if hook != "":
 		lines.append(hook)

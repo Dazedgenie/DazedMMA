@@ -1,0 +1,54 @@
+{
+	"schema": "story@1",
+	"id": "the_shortcut",
+	"title": "Something in a bag",
+	"text": "One of the older lads has offered {name} something to help him \"recover\". It's in a sandwich bag with no label. He's brought it straight to you and put it on the desk.",
+	"when": {
+		"ages": [
+			17,
+			19
+		],
+		"fights": [
+			3,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "bin",
+			"text": "Bin it, and thank him for bringing it.",
+			"outcome": "He nods. He's stronger for knowing where you stand, and that's all he gets from it.",
+			"told": "You binned what an older lad gave him.",
+			"personality": {
+				"coachable": 8,
+				"ego": 5
+			}
+		},
+		{
+			"id": "lad",
+			"text": "Throw the older lad out.",
+			"outcome": "He goes, and he takes a friend with him. The room's a bit quieter and a lot cleaner.",
+			"told": "You threw out the lad who offered him a shortcut.",
+			"stats": {
+				"heart": 1
+			},
+			"personality": {
+				"discipline": 8
+			},
+			"members": -2
+		},
+		{
+			"id": "talk",
+			"text": "Sit the whole gym down and talk about it.",
+			"outcome": "It's an awkward hour and a lost session. Three people come to see you quietly afterwards.",
+			"told": "You talked to the whole gym about shortcuts.",
+			"stats": {
+				"recovery": 1,
+				"cardio": -1
+			},
+			"personality": {
+				"discipline": 5
+			}
+		}
+	]
+}

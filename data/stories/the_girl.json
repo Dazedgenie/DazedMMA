@@ -1,0 +1,54 @@
+{
+	"schema": "story@1",
+	"id": "the_girl",
+	"title": "She doesn't like it",
+	"text": "He's been seeing a girl from the year above. She came to his last fight and watched most of it through her fingers. Now he's asking you, very casually, whether he really needs to train on Fridays.",
+	"when": {
+		"ages": [
+			16,
+			18
+		],
+		"fights": [
+			2,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "fridays",
+			"text": "Give him his Fridays.",
+			"outcome": "He's happier than you've ever seen him. The Friday wrestling class goes on without him.",
+			"told": "You gave him his Fridays off for a girl.",
+			"stats": {
+				"composure": 2,
+				"takedowns": -1
+			},
+			"personality": {
+				"loyal": 5
+			}
+		},
+		{
+			"id": "bring",
+			"text": "Tell him to bring her along.",
+			"outcome": "She holds pads for him once and turns out to hit harder than half the class. Two of her friends join.",
+			"told": "You told him to bring his girlfriend to the gym.",
+			"personality": {
+				"discipline": -5
+			},
+			"members": 2
+		},
+		{
+			"id": "choose",
+			"text": "Tell him champions don't have Fridays.",
+			"outcome": "He's there every Friday, and he trains like he's angry at someone. It might be you.",
+			"told": "You told him champions don't have Fridays.",
+			"stats": {
+				"power": 1,
+				"cardio": 1
+			},
+			"personality": {
+				"loyal": -8
+			}
+		}
+	]
+}

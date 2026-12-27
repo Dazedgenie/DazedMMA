@@ -276,5 +276,20 @@ func test_at_18_the_hub_says_whether_turning_pro_looks_wise() -> void:
 	for i in 3:
 		c.add_fight({ "result": "loss", "opponent": "opp_1" })
 	assert_eq(String(Matchmaker.pro_advice(c).word), Matchmaker.PRO_RISKY, "3-4: a few more wins first")
+	c.add_fight({ "result": "win", "opponent": "opp_1" })
+	assert_eq(String(Matchmaker.pro_advice(c).word), Matchmaker.PRO_LATE, "4-4: half is enough (D547)")
 	assert_true(c.turn_pro(), "advice only: the choice is yours")
 	assert_true(Matchmaker.pro_advice(c).is_empty())
+
+
+func test_nobody_he_is_offered_shares_his_surname() -> void:
+	assert_eq(Matchmaker.surname("Danny van Hill"), "Hill")
+	var c: Career = _career()  # D539: Ogunleye against Ogunleye.
+	var mine: Array = []
+	for m: Dictionary in c.world().men.values():
+		m.name = String(m.name).get_slice(" ", 0) + " Hill"  # Everyone's a Hill, so only a newcomer will do.
+	c.run_week("time_off")
+	for o: Dictionary in c.offers:
+		mine.append(Matchmaker.surname(String(o.profile.name)))
+	assert_false(mine.is_empty())
+	assert_false("Hill" in mine, str(mine))

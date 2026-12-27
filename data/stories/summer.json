@@ -1,0 +1,46 @@
+{
+	"schema": "story@1",
+	"id": "summer",
+	"title": "The long weeks",
+	"text": "School's out. {name} has six weeks, no money and nowhere to be. He's already asked twice what the plan is.",
+	"when": {
+		"summer": true
+	},
+	"choices": [
+		{
+			"id": "camp",
+			"text": "Two sessions a day, every day.",
+			"outcome": "By August he can go all night. He's also asleep on the mats by four most afternoons.",
+			"told": "You trained him twice a day all summer.",
+			"stats": {
+				"cardio": 2
+			},
+			"fatigue": 22
+		},
+		{
+			"id": "roadtrip",
+			"text": "Take him round other gyms in the van.",
+			"outcome": "Seven gyms, four towns, one breakdown. He's been hit by all sorts of people and learned something from each one.",
+			"told": "You took him round other gyms in the van.",
+			"stats": {
+				"striking_defense": 1,
+				"submission_defense": 1
+			},
+			"personality": {
+				"loyal": 5
+			},
+			"gym_money": -180
+		},
+		{
+			"id": "off",
+			"text": "Tell him to go and be a kid for a bit.",
+			"outcome": "He comes back brown and grinning and a little slower. He's stopped looking tired.",
+			"told": "You told him to have a summer off.",
+			"stats": {
+				"composure": 2,
+				"cardio": -1
+			},
+			"fatigue": -25
+		}
+	]
+}

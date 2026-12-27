@@ -1,0 +1,55 @@
+{
+	"schema": "story@1",
+	"id": "exam_year",
+	"title": "The letter from school",
+	"text": "A letter comes to {gym}. {name} has put you down as someone the school can talk to. His exams start in six weeks, his grades have dropped, and his head of year wants to know how many nights a week he's at your gym.",
+	"when": {
+		"ages": [
+			16,
+			17
+		],
+		"school": true,
+		"summer": false
+	},
+	"choices": [
+		{
+			"id": "study",
+			"text": "Send him home early to study until they're over.",
+			"outcome": "He sulks for a week. Then he brings his marks in to show you, folded very small in his glove.",
+			"told": "You sent him home to study for his exams.",
+			"stats": {
+				"fight_iq": 2,
+				"cardio": -1
+			},
+			"personality": {
+				"discipline": 5
+			}
+		},
+		{
+			"id": "deal",
+			"text": "A deal: homework at the front desk, then he trains.",
+			"outcome": "Every night he's at the desk with a textbook and wet hair. He passes, just, and he hasn't had an evening off in weeks.",
+			"told": "You had him do his homework at the front desk.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"loyal": 5
+			},
+			"fatigue": 12
+		},
+		{
+			"id": "fighter",
+			"text": "Tell the school he's going to be a fighter.",
+			"outcome": "He's never trained harder. His mother hasn't said hello to you since.",
+			"told": "You told his school he was going to be a fighter.",
+			"stats": {
+				"boxing": 1,
+				"cardio": 1
+			},
+			"personality": {
+				"discipline": -8
+			}
+		}
+	]
+}

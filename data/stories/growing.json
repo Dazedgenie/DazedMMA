@@ -1,0 +1,48 @@
+{
+	"schema": "story@1",
+	"id": "growing",
+	"title": "Nothing fits",
+	"text": "{name} has grown out of his shorts again. He's all elbows, his timing has gone, and yesterday he tripped over the rope he's been skipping with since January.",
+	"when": {
+		"ages": [
+			16,
+			17
+		],
+		"fights": [
+			1,
+			6
+		]
+	},
+	"choices": [
+		{
+			"id": "lift",
+			"text": "Put him on the weights to fill out.",
+			"outcome": "He eats like a horse and starts to look like a man. The timing takes longer.",
+			"told": "You put him on the weights when he grew.",
+			"stats": {
+				"strength": 2,
+				"speed": -1
+			}
+		},
+		{
+			"id": "feet",
+			"text": "Back to basics: the rope and the line on the floor.",
+			"outcome": "It's dull, and he tells you so daily. His feet come back better than before.",
+			"told": "You took him back to basics when he grew.",
+			"stats": {
+				"footwork": 2,
+				"power": -1
+			}
+		},
+		{
+			"id": "reach",
+			"text": "Teach him to use the new reach.",
+			"outcome": "He learns to keep people on the end of it, and forgets for a while what to do when they get inside.",
+			"told": "You taught him to use his new reach.",
+			"stats": {
+				"boxing": 2,
+				"clinch_striking": -1
+			}
+		}
+	]
+}

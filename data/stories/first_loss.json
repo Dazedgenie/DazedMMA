@@ -1,0 +1,50 @@
+{
+	"schema": "story@1",
+	"id": "first_loss",
+	"title": "The quiet after",
+	"text": "{name} hasn't said a word about losing to {rival}. He's in every night, hitting the bag in the corner on his own, and he leaves without looking at anybody.",
+	"when": {
+		"last": "loss"
+	},
+	"choices": [
+		{
+			"id": "tape",
+			"text": "Sit him down and watch the fight back together.",
+			"outcome": "It's the longest fifteen minutes of his life. By the end he's the one pointing at the screen.",
+			"told": "You watched the loss back with him.",
+			"stats": {
+				"fight_iq": 2,
+				"heart": -1
+			},
+			"personality": {
+				"coachable": 5
+			}
+		},
+		{
+			"id": "leave",
+			"text": "Leave him alone with the bag.",
+			"outcome": "It takes three weeks and one split bag. Then he asks who's next.",
+			"told": "You left him to work the loss out on the bag.",
+			"stats": {
+				"power": 1,
+				"heart": 1
+			},
+			"personality": {
+				"coachable": -5
+			}
+		},
+		{
+			"id": "chips",
+			"text": "Take him for chips and talk about anything else.",
+			"outcome": "He laughs for the first time since. Nobody mentions {rival}, and nobody fixes what went wrong either.",
+			"told": "You took him for chips after the loss.",
+			"stats": {
+				"composure": 2,
+				"fight_iq": -1
+			},
+			"personality": {
+				"loyal": 5
+			}
+		}
+	]
+}

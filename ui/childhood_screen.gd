@@ -41,6 +41,7 @@ var _body: Label
 var _buttons: VBoxContainer
 var _outcome: Label
 var _next: Button
+var _back: Button
 var _start: Button
 ## Him at the age of the scene showing (D434).
 var portrait: FighterPortrait
@@ -94,11 +95,11 @@ func _init(p_childhood: Childhood = null, p_backgrounds: BackgroundLibrary = nul
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	var back: Button = CampPlanner._button(row, "Back", func() -> void: back_pressed.emit())
-	back.custom_minimum_size.x = 180.0
+	_back = CampPlanner._button(row, "Back", func() -> void: back_pressed.emit())
+	_back.custom_minimum_size.x = 180.0
 	_next = CampPlanner._button(row, "Next", press_next)
 	_next.custom_minimum_size.x = 260.0
-	_start = CampPlanner._button(row, "Start career", press_start)
+	_start = CampPlanner._button(row, "Pick your gym", press_start)
 	_start.custom_minimum_size = Vector2(280.0, 60.0)
 	CampPlanner.style_fight_button(_start, 32)
 
@@ -170,18 +171,22 @@ func _show_scene() -> void:
 	_age.text = "AGE %d · %d OF %d" % [int(sc.age), _index + 1, _scenes.size()]
 	_title.text = String(sc.title)
 	_body.text = String(sc.text)
-	for b: Button in _choice_buttons():
-		_buttons.remove_child(b)
-		b.queue_free()
-	var choices: Array = sc.choices
-	for n in choices.size():
-		var b: Button = CampPlanner._button(_buttons, String(choices[n].text), press_choice.bind(n))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 52.0
+	_set_choices((sc.choices as Array).map(func(ch: Dictionary) -> String: return String(ch.text)))
 	_outcome.visible = false
 	_next.visible = false
 	_start.visible = false
 	portrait.show_fighter(at_age(int(sc.age)))
+
+
+## The scene's choices as buttons, the first with the focus.
+func _set_choices(words: Array) -> void:
+	for b: Button in _choice_buttons():
+		_buttons.remove_child(b)
+		b.queue_free()
+	for n in words.size():
+		var b: Button = CampPlanner._button(_buttons, String(words[n]), press_choice.bind(n))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 52.0
 	if not _choice_buttons().is_empty():
 		FightHud.focus_later(_choice_buttons()[0])
 
