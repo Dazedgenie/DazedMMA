@@ -42,6 +42,7 @@ Rules:
 | `data/gyms/` | `gym@1` | The five kinds of gym you can open: what each trains better and worse, what a member pays, names and the men you take one over from (D313, D441, `docs/03` §11.3, §14.1) |
 | `data/cards/` | `cards@1` | Fight cards' names and venues: `local`, the amateur shows his offers are on (D314, `docs/03` §11.4); `open` and `championship`, the one-day tournaments (D315, §11.5) |
 | `data/vignettes/` | `vignette@1` | His childhood scenes: one scene at age 8, 12 or 15, with three choices that make him who he is at 16 (D312, `docs/03` §11.2) |
+| `data/stories/` | `story@1` | The story scenes between his amateur fights: what comes up, when it can, and three things you could do about it as his coach (D546, `docs/03` §11.8) |
 | `data/injuries/` | `injury@1` | Named injuries: where each is, how long it heals, what it cuts until it has, the sessions and fights that cause it and its rare lasting dent (D406, `docs/03` §13.10) |
 | `data/combos/` | `combo@1` | Combinations: a named run of strikes a fighter has drilled, the 1-2, a jab into a low kick (D133, `docs/01` §31) |
 
@@ -235,6 +236,21 @@ the most weight over his three choices is his background. `stats` nudges stats (
 family?, named?}`: someone who goes on his card; `family` gives them his surname, `named: false` leaves them called by the role
 alone. Every background must be reachable from every age's scenes (the validator checks).
 
+### story@1 (examples: `the_girl.json`, `dad_ringside.json`)
+One story scene of his amateur years (D546, `docs/03` §11.8). Loaded by `Story` (`sim/world/story.gd`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `title`, `text` | strings | The scene's name and what's come up, as the card shows them |
+| `when` | object | What must be true for it to come (all of it; `{}` for any time): `ages` `[from, to]`, `fights` `[least, most]`, `school` and `summer` true or false, `person` (roles from his childhood, one of which he has), `last` (`win`, `loss` or `stopped`, a KO or TKO loss), `chose` (`["scene/choice"]`, picked earlier), `discipline_below`, `ego_above` |
+| `must` (optional) | bool | `true`: it comes before any other as soon as it fits |
+| `choices` | 3 objects | What you can do: each `{id, text, outcome, told, stats?, personality?, money?, gym_money?, members?, fatigue?}` |
+
+A choice: `text` is the button, `outcome` what came of it, `told` the line on his card ("You sent him home to study for his
+exams."). `stats` nudges stats (−3 to 3), `personality` axes (−15 to 15), `money` is his, `gym_money` the gym's, `members` the
+gym's members and `fatigue` how tired he is. Each needs something good and something bad. Any of the words can hold `{name}`,
+`{coach}`, `{gym}`, `{town}`, `{person}` ("his dad, Gary,"), `{role}` ("his dad") and `{rival}` (the last man he fought).
+
 ### cards@1 (example: `local.json`)
 Fight cards (D314, `docs/03` §11.4). `local` names the amateur shows his offers are on; `Matchmaker.local_card` reads it.
 `open` and `championship` name the one-day tournaments (D315, §11.5; `Tournament.cards`), named by year instead of numbered.
@@ -410,6 +426,7 @@ each with a `.backup.json` of the save before it). Written by `CareerSaves` (`ga
 | `camp_news` | What the last camp's weeks brought, for the hub: events (`kind`, `week` and each kind's own fields) as a week's report has them (D541; optional, none when missing) |
 | `next_offers_week` | The first week the next set of fight offers can come in (D304; optional, next week when missing) |
 | `next_tournament_week` | The first week a one-day tournament can be one of his offers (D315; optional, 12 weeks on when missing) |
+| `story` | The story scenes of his amateur years: `{next (the first week another can come), pending (a scene waiting for your answer, or ""), told: [{scene, choice, week}]}` (D546; optional, none when missing) |
 | `medals` | His tournament medals, oldest first: `{medal (gold, silver, bronze), name, week, size}` (D315; optional, none when missing) |
 | `division` | The division he turned pro in (a data/divisions id, D351): `""` for an amateur, who fights at what his weight makes. Optional: a pro saved before D351 gets his natural division |
 | `tutorial`, `tips_seen` | Whether the story teaches the game (D316: false after *I know the game*, and when missing: a career saved before it), and the tips he's seen, in order (tip ids) |

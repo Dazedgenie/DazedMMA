@@ -1,0 +1,50 @@
+{
+	"schema": "story@1",
+	"id": "rival_gym",
+	"title": "A visitor",
+	"text": "A coach from a bigger gym across {town} is waiting by {name}'s bag when he comes out of the changing room. New mats, a proper cage, no fees. He says it loud enough for you to hear.",
+	"when": {
+		"fights": [
+			2,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "free",
+			"text": "Let him go and have a look.",
+			"outcome": "He's gone for two nights. On the third he's back, taping his own hands in his usual spot. \"Their showers are nice,\" he says.",
+			"told": "You let him look round a bigger gym.",
+			"stats": {
+				"scrambles": 1,
+				"fight_iq": -1
+			},
+			"personality": {
+				"loyal": 10
+			}
+		},
+		{
+			"id": "kit",
+			"text": "Spend some gym money on him first.",
+			"outcome": "New gloves, new pads, a proper mouthguard. He knows what you did, and the rent's a bit tighter this month.",
+			"told": "You bought him new kit when a bigger gym came for him.",
+			"stats": {
+				"boxing": 1
+			},
+			"personality": {
+				"loyal": 5
+			},
+			"gym_money": -150
+		},
+		{
+			"id": "out",
+			"text": "Show the man the door.",
+			"outcome": "It gets around that you did it, and people round here like it. {name} wonders for a while what he might have missed.",
+			"told": "You threw a rival coach out of your gym.",
+			"personality": {
+				"loyal": -5
+			},
+			"members": 2
+		}
+	]
+}

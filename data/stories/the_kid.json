@@ -1,0 +1,53 @@
+{
+	"schema": "story@1",
+	"id": "the_kid",
+	"title": "The kid in the corner",
+	"text": "A boy of about eight has been coming in to watch {name} train. He's copied his haircut. Today he asks, very seriously, whether {name} will teach him to punch.",
+	"when": {
+		"fights": [
+			2,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "teach",
+			"text": "Give {name} the kids' class for a month.",
+			"outcome": "He's terrible at it, then he isn't. You can't teach a jab without fixing your own.",
+			"told": "You gave him the kids' class.",
+			"stats": {
+				"boxing": 1,
+				"cardio": -1
+			},
+			"personality": {
+				"coachable": 5
+			},
+			"members": 2
+		},
+		{
+			"id": "five",
+			"text": "Five minutes after training, no more.",
+			"outcome": "The kid goes home shadowboxing. {name} stands a bit straighter.",
+			"told": "You let him teach a kid for five minutes a night.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"ego": 5
+			}
+		},
+		{
+			"id": "camp",
+			"text": "Not now. He's got his own work to do.",
+			"outcome": "The kid still comes and watches. {name} pretends not to notice, and trains like someone's watching.",
+			"told": "You kept him on his own work when a kid asked for help.",
+			"stats": {
+				"power": 1,
+				"speed": 1
+			},
+			"personality": {
+				"loyal": -5
+			}
+		}
+	]
+}

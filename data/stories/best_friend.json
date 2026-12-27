@@ -1,0 +1,50 @@
+{
+	"schema": "story@1",
+	"id": "best_friend",
+	"title": "His best friend",
+	"text": "{person} has asked to join the gym. He's no fighter. He's here because {name} is, and he can't pay.",
+	"when": {
+		"person": [
+			"Best friend"
+		]
+	},
+	"choices": [
+		{
+			"id": "in",
+			"text": "Let him in for nothing.",
+			"outcome": "He's hopeless and he's there every night. {name} works harder with someone to show off to.",
+			"told": "You let his best friend train for nothing.",
+			"stats": {
+				"heart": 1,
+				"cardio": 1
+			},
+			"personality": {
+				"loyal": 5
+			},
+			"gym_money": -100
+		},
+		{
+			"id": "pads",
+			"text": "Teach him to hold pads.",
+			"outcome": "Two months on he's the best pad man you've got. {name} has never had so many rounds, or been so tired.",
+			"told": "You taught his best friend to hold pads.",
+			"stats": {
+				"boxing": 2
+			},
+			"fatigue": 14
+		},
+		{
+			"id": "no",
+			"text": "It's a fight gym. Say no.",
+			"outcome": "{name} doesn't argue. He just doesn't stay behind to talk any more.",
+			"told": "You turned his best friend away.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"loyal": -8,
+				"discipline": 5
+			}
+		}
+	]
+}

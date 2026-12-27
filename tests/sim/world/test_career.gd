@@ -284,6 +284,7 @@ func test_what_happens_during_a_camp_is_kept_for_the_hub() -> void:
 func test_the_week_off_after_an_ordinary_fight_is_not_a_suspension() -> void:
 	var c: Career = _career()  # D540: Advance stopped after every fight only to say he was cleared.
 	c.next_offers_week = 1000
+	c.story = { "next": 1000 }  # Nor a story scene (D546).
 	c.add_fight({ "result": "win", "method": "Unanimous decision", "round": 3, "opponent": "x", "suspension_days": 7, "suspension_why": "" })
 	c.suspended_days = 5
 	assert_false(c.suspended())

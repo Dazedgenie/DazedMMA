@@ -18,6 +18,10 @@ const TITLE_EVEN: float = 3.0
 ## Weeks after a set of offers closes (or after a fight) before the next set comes.
 const GAP_MIN: int = 1
 const GAP_MAX: int = 3
+## The same after an amateur's fight until he's PRO_AGE (D545; Kyle, 2026-12-27: "About 8" fights before he can turn pro):
+## a little longer through his lesson fights, then months, with story scenes between (Story).
+const LESSON_GAP: Array[int] = [3, 5]
+const TEEN_GAP: Array[int] = [10, 13]
 ## The camp an offer leaves him, if he takes it the week it comes in: the fight is on that many weeks' last Saturday.
 ## Taken in its last open week, the camp is a week shorter, so never less than CAMP_WEEKS_MIN.
 const CAMP_WEEKS_MIN: int = 4
@@ -534,6 +538,13 @@ static func purse_for(c: Career, promotion: Dictionary = {}) -> Dictionary:
 ## Whether he can turn pro now: old enough, enough amateur fights, not pro already and not booked.
 static func can_turn_pro(c: Career) -> bool:
 	return not c.pro and c.booked.is_empty() and c.age() >= PRO_AGE and amateur_fights(c) >= PRO_AFTER_FIGHTS
+
+
+## The weeks from his last fight to his next offers, [least, most] (D545): a teenage amateur waits longest.
+static func gap_after(c: Career) -> Array[int]:
+	if c.pro or c.age() >= PRO_AGE:
+		return [GAP_MIN, GAP_MAX]
+	return LESSON_GAP if c.fights.size() < Tutorial.LESSON_FIGHTS else TEEN_GAP
 
 
 ## The hub's word on turning pro (docs/08 §2, D314), once he's PRO_AGE and still amateur: { word (PRO_NOT_YET,

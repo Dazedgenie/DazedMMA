@@ -1,0 +1,58 @@
+{
+	"schema": "story@1",
+	"id": "job_again",
+	"title": "The garage calls",
+	"text": "The garage wants {name} full time when he leaves school. It's a trade, with real money. The owner says he's the best lad he's had in years.",
+	"when": {
+		"chose": [
+			"saturday_job/take"
+		],
+		"ages": [
+			17,
+			19
+		]
+	},
+	"choices": [
+		{
+			"id": "half",
+			"text": "Mornings there, evenings with you.",
+			"outcome": "He's earning, and he's worn out. But he walks into the gym like a man who can look after himself.",
+			"told": "You split him between the garage and the gym.",
+			"stats": {
+				"strength": 1
+			},
+			"personality": {
+				"discipline": 5
+			},
+			"money": 600,
+			"fatigue": 15
+		},
+		{
+			"id": "all_in",
+			"text": "Tell him he's too good to be half a fighter.",
+			"outcome": "He hands in his overalls. There's no money coming in, and he's in the gym before you are.",
+			"told": "You told him to give up the garage and fight.",
+			"stats": {
+				"boxing": 1,
+				"takedown_defense": 1
+			},
+			"personality": {
+				"ego": 5
+			},
+			"money": -150
+		},
+		{
+			"id": "choose",
+			"text": "It's his decision. Tell him so.",
+			"outcome": "He takes a week over it, and turns the job down on his own. He's older after that week.",
+			"told": "You let him decide about the garage himself.",
+			"stats": {
+				"composure": 1
+			},
+			"personality": {
+				"loyal": 5,
+				"coachable": -5
+			}
+		}
+	]
+}

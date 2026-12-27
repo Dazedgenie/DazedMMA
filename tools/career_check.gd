@@ -119,6 +119,7 @@ func _year(c: Career) -> void:
 
 ## Between fights: the gym's money spent, pro when he can, the even offer (or the title shot) taken, else time passes.
 func _between(c: Career) -> void:
+	Story.shared().answer(c, c.week % 3)  # A story scene waiting (D546): any answer will do.
 	if c.gym_money > 1200:
 		for room: String in Gym.rooms():
 			if c.build_room(room) == "":

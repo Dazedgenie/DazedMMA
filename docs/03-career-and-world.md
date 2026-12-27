@@ -798,12 +798,45 @@ title to the first result, and three more (simmed) to their fifth pro fight, wri
   "off the street" in warm countries (`GymScreen.WARM_JANUARY`), and the first camp's second tip about every session with a
   Play box.
 
-**What the playthroughs also found, not changed yet:** 13 to 22 amateur fights before turning pro, with nearly every one before 18 going to the
-judges; the same few beats every time (offers, camp, fight); the boy at 8 drawn as a grown fighter in gloves; the range words
+**What the playthroughs also found:** 13 to 22 amateur fights before turning pro and the same few beats every time (offers,
+camp, fight), changed in §11.8. Not changed yet: nearly every fight before 18 going to the judges; the boy at 8 drawn as a grown fighter in gloves; the range words
 ("Mid range") on the canvas.
 
 **What to change:** the places named above. Tests: `test_career.gd`, `test_promotions.gd`, `test_matchmaker.gd` in
 `tests/sim/world/`, `tests/ui/test_camp_planner.gd`, `tests/ui/test_round_break_card.gd`, `tests/game/test_main_scene.gd`.
+
+### 11.8 His amateur years: fewer fights, with story between (D545, D546)
+
+Kyle (2026-12-27) picked "Fewer fights, with story between" for the years before he turns pro, then "About 8" fights before
+18, "Yours, as his coach" for whose choices they are, and "Small, with a trade-off" for how much they change him.
+
+**Fewer fights** (D545). After a fight the next offers take 3 to 5 weeks while he's on his three lesson fights
+(`Matchmaker.LESSON_GAP`), then 10 to 13 weeks (`TEEN_GAP`) until he's 18, when it's back to 1 to 3. Over 40 careers taking
+two tournaments he'd had 7 to 11 fights by 18, 8 on average. Turning an offer down doesn't lengthen the wait. The hub says
+when the next show is a way off.
+
+**Story scenes** (D546, `sim/world/story.gd`, `data/stories/`, `docs/09` story@1). From his first fight until he turns pro,
+with nothing booked or on offer, something comes up 6 to 9 weeks after the last one (`GAP_MIN`, `GAP_MAX`). *Advance* stops,
+and the scene comes before the hub on the childhood's card, him beside it as he is now (`ui/story_screen.gd`). You pick
+what you do about it; the card says what came of it and shows what changed as green and red tags. Nothing is shown before
+you pick. Each scene plays once a career, and a closed game brings back a scene you hadn't answered.
+
+- **What comes up** goes by what's happened to him: a loss, a stoppage, a win, school, the summer, a low discipline or a big
+  ego, and the people from his childhood (his dad shouting instructions, his grandma and her medals, his cousin, his best
+  friend, the coach he had before you). Those are 4 times as likely as the general ones (`SPECIFIC_WEIGHT`).
+- **Some follow from what you chose**: tell him champions don't have Fridays, or to take the Saturday job, and it comes back.
+- **On his 18th birthday** he always asks you if he's going to be any good (`must`).
+- **What a choice does:** up to 3 points of a stat, up to 15 of a personality axis, his money, the gym's money, members, or
+  how tired he is. Every choice has something good and something bad (a test checks). Personality now changes in a career,
+  and training reads it: discipline for skipped sessions, coachable for how fast he learns.
+- **His story so far** on his card lists each one.
+
+**Not yet:** scenes once he's a pro or for your stable's men, a picture for each scene, and people leaving for good.
+
+**What to change:** the scenes, when they come and what each choice does in `data/stories/`; the gaps and odds at the top of
+`sim/world/story.gd`; the fight gaps in `sim/world/matchmaker.gd`; the card in `ui/story_screen.gd`; when it shows in
+`game/main.gd` (`show_hub`). Tests: `tests/sim/world/test_story.gd`, `tests/game/test_main_scene.gd`,
+`tests/data/test_data_files.gd`. Fights don't change (no golden re-pin).
 
 ## 12. A world to climb (D350–D359)
 

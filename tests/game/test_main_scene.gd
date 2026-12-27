@@ -991,3 +991,29 @@ func test_a_stable_mans_fight_is_simmed_from_the_hub_onto_the_world() -> void:
 	assert_eq(c.fights.size(), 0, "not his own record")
 	_main._career_after_fight()
 	assert_false(_main.hub.stable_box.fight_buttons.has(id), "done for this week")
+
+
+func test_a_story_scene_comes_before_the_hub_and_its_choice_is_kept() -> void:
+	_main.open_new_career()  # D546.
+	_main.new_career.set_play_childhood(false)
+	_main.new_career.set_know_the_game(true)
+	_main.new_career.press_start()
+	_main.gym_screen.pick(0)
+	_main.gym_screen.press_start()
+	var c: Career = _main.career
+	c.add_fight({ "opponent": "someone", "result": "win", "method": "Decision", "round": 3 })
+	c.story = { "pending": "the_kid" }
+	_main.show_hub()
+	assert_true(_main.story.visible, "the scene first")
+	assert_false(_main.hub.visible)
+	_main.story.press_next()
+	assert_true(_main.story.visible, "it waits for an answer")
+	_main.story.press_choice(1)
+	assert_string_contains(_main.story.text(), "The kid goes home shadowboxing.")
+	assert_string_contains(_main.story.text(), "Composure +1")
+	_main.story.press_choice(0)
+	assert_eq(c.story.told.size(), 1, "one answer")
+	_main.story.press_next()
+	assert_true(_main.hub.visible)
+	assert_string_contains(CareerHub.fighter_card_text(c), "You let him teach a kid for five minutes a night.")
+	assert_eq(String(CareerSaves.load_slot(0, SAVE_DIR).story.told[0].scene), "the_kid", "saved")

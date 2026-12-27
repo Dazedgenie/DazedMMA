@@ -1,0 +1,53 @@
+{
+	"schema": "story@1",
+	"id": "street",
+	"title": "Knuckles",
+	"text": "{name}'s right hand is swollen, and it wasn't a bag that did it. Someone said something outside the takeaway on Saturday. The other lad is fine, more or less. People are talking about it.",
+	"when": {
+		"ego_above": 0,
+		"fights": [
+			1,
+			99
+		]
+	},
+	"choices": [
+		{
+			"id": "ban",
+			"text": "Ban him from the gym for a week.",
+			"outcome": "A week is a long time. He writes the other lad a letter, which nobody told him to do.",
+			"told": "You banned him for a week for fighting in the street.",
+			"stats": {
+				"boxing": -1,
+				"composure": 1
+			},
+			"personality": {
+				"discipline": 10
+			}
+		},
+		{
+			"id": "apologise",
+			"text": "Walk him round to the lad's house to say sorry.",
+			"outcome": "It's the worst ten minutes of his year. The lad's dad joins your gym a month later.",
+			"told": "You walked him round to say sorry for a street fight.",
+			"stats": {
+				"boxing": -1
+			},
+			"personality": {
+				"ego": -10
+			},
+			"members": 1
+		},
+		{
+			"id": "ask",
+			"text": "Ask him what he threw.",
+			"outcome": "A right hand, then a hook. Good form. He grins, and you both know you shouldn't have asked.",
+			"told": "You asked him what he threw in a street fight.",
+			"stats": {
+				"power": 2
+			},
+			"personality": {
+				"discipline": -8
+			}
+		}
+	]
+}

@@ -1,0 +1,46 @@
+{
+	"schema": "story@1",
+	"id": "stopped",
+	"title": "He says he's fine",
+	"text": "He got stopped, and the doctor's note says no contact until it clears. On Tuesday you walk in and {name} has headgear on and a sparring partner waiting. \"I'm fine,\" he says. \"Honestly.\"",
+	"when": {
+		"last": "stopped"
+	},
+	"choices": [
+		{
+			"id": "out",
+			"text": "Take the headgear off him yourself.",
+			"outcome": "He's furious. He does footwork on his own for a month, and it gets very good.",
+			"told": "You kept him out of sparring after he was stopped.",
+			"stats": {
+				"footwork": 2
+			},
+			"personality": {
+				"loyal": -5
+			}
+		},
+		{
+			"id": "cornerman",
+			"text": "Hand him a bucket. He's in your corner tonight.",
+			"outcome": "He carries water for the younger lads and sees the sport from the other side of the rope.",
+			"told": "You had him work a corner while he healed.",
+			"stats": {
+				"fight_iq": 2,
+				"cardio": -1
+			},
+			"personality": {
+				"ego": -5
+			}
+		},
+		{
+			"id": "light",
+			"text": "Two light rounds, and you're watching.",
+			"outcome": "He gets his nerve back in those two rounds. He also takes one he shouldn't have.",
+			"told": "You let him spar light before he should have.",
+			"stats": {
+				"composure": 2,
+				"chin": -1
+			}
+		}
+	]
+}

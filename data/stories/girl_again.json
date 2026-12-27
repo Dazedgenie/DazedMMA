@@ -1,0 +1,49 @@
+{
+	"schema": "story@1",
+	"id": "girl_again",
+	"title": "Fridays",
+	"text": "He still trains like he's angry on Fridays. Tonight he tells you why. She's going to university, it's a long way off, and he never had an evening to give her.",
+	"when": {
+		"chose": [
+			"the_girl/choose"
+		]
+	},
+	"choices": [
+		{
+			"id": "sorry",
+			"text": "Tell him you got that one wrong.",
+			"outcome": "He didn't expect that. He takes the train up to see her on Sunday, and he's himself again by Tuesday.",
+			"told": "You told him you'd been wrong about Fridays.",
+			"stats": {
+				"cardio": -1
+			},
+			"personality": {
+				"loyal": 12
+			}
+		},
+		{
+			"id": "bag",
+			"text": "Hold the bag for him until he's done.",
+			"outcome": "It takes eleven rounds. Neither of you says anything, and that's all right.",
+			"told": "You held the bag until he was done.",
+			"stats": {
+				"power": 1,
+				"heart": 1
+			},
+			"fatigue": 15
+		},
+		{
+			"id": "price",
+			"text": "Tell him that's what it costs.",
+			"outcome": "He nods slowly. He believes you. You're not sure you wanted him to.",
+			"told": "You told him that's what it costs.",
+			"stats": {
+				"composure": 2
+			},
+			"personality": {
+				"loyal": -5,
+				"discipline": 5
+			}
+		}
+	]
+}

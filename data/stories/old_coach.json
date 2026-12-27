@@ -1,0 +1,52 @@
+{
+	"schema": "story@1",
+	"id": "old_coach",
+	"title": "Someone from before",
+	"text": "{person} is on the phone. He's been following {name}'s results and thinks you've got him standing all wrong. He'd be glad to have him on Sundays.",
+	"when": {
+		"person": [
+			"Old trainer",
+			"Sensei",
+			"Thai trainer",
+			"Football coach",
+			"Track coach"
+		]
+	},
+	"choices": [
+		{
+			"id": "sundays",
+			"text": "Send him on Sundays.",
+			"outcome": "He comes back on Mondays with something old made new, and no rest day.",
+			"told": "You sent him back to {role} on Sundays.",
+			"stats": {
+				"kicking": 1,
+				"footwork": 1
+			},
+			"fatigue": 14
+		},
+		{
+			"id": "visit",
+			"text": "Ask him to come and see for himself.",
+			"outcome": "He watches a session, nods twice, and says you're doing all right. He sends you a lad of his own.",
+			"told": "You asked {role} to come and watch.",
+			"personality": {
+				"loyal": 5,
+				"ego": 5
+			},
+			"members": 1
+		},
+		{
+			"id": "mine",
+			"text": "Tell him {name} has a coach.",
+			"outcome": "{name} hears about it. He's yours now, for better or worse.",
+			"told": "You told {role} he already had a coach.",
+			"stats": {
+				"fight_iq": 1,
+				"heart": -1
+			},
+			"personality": {
+				"coachable": 8
+			}
+		}
+	]
+}

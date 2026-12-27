@@ -373,6 +373,8 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D542 | Your corner's card waits for its lesson | **The plan and drilled rules card is hidden in his first two career fights** | It said "Own game, empty, empty" before either was open. `03` §11.7 |
 | D543 | One way to say how hurt he is | **The round break shows what's left of the head, body and legs in %, as the result screen does** | The break said "head hurt 71" and the result "head 88%" for about the same damage. `03` §11.7 |
 | D544 | Small first-hour fixes | **"Pick your gym" after his childhood, long names shrink to fit, no cold January in warm countries, the Play tip covers every minigame, "early build" on the title** | Each read wrong in the playthrough. `03` §11.7 |
+| D545 | How many amateur fights before he can turn pro (Kyle, 2026-12-27, picked "Fewer fights, with story between", then "About 8") | **About 8 by 18: 3 to 5 weeks to the next offers through his lesson fights, then 10 to 13 weeks until he's 18** | He had 13 to 22, the same camp and fight over and over. `03` §11.8 |
+| D546 | Story between his amateur fights (Kyle, 2026-12-27, picked "Yours, as his coach" and "Small, with a trade-off") | **23 scenes in `data/stories/`, about a dozen a career: something comes up in his life or at the gym, you pick one of three, and each gives something and costs something** | Nothing happened between fights, and the people from his childhood never came back. `03` §11.8 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

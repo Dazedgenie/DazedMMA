@@ -25,6 +25,7 @@ const HISTORY_SLICE: int = 13
 const TITLE := "title"
 const NEW_CAREER := "new_career"
 const CHILDHOOD := "childhood"
+const STORY := "story"
 const GYM := "gym"
 const LOAD := "load"
 const CAREER := "career"
@@ -53,6 +54,9 @@ var title: TitleScreen
 var new_career: NewCareerScreen
 ## His childhood scenes (D312), between the new-career screen and the hub.
 var childhood: ChildhoodScreen
+## A story scene between his amateur fights (D546), and the weeks' reports the hub shows after it.
+var story: StoryScreen
+var _story_reports: Array = []
 ## Your gym and the walk-in (D313), the last step before the hub.
 var gym_screen: GymScreen
 var load_screen: LoadScreen
@@ -160,6 +164,10 @@ func _ready() -> void:
 	childhood.finished.connect(_childhood_done)
 	childhood.back_pressed.connect(open_new_career.bind(false))
 	ui.add_child(childhood)
+	story = StoryScreen.new()
+	story.visible = false
+	story.carried_on.connect(_story_done)
+	ui.add_child(story)
 	gym_screen = GymScreen.new()
 	gym_screen.visible = false
 	gym_screen.finished.connect(_gym_done)
@@ -219,7 +227,7 @@ func _ready() -> void:
 	ui.add_child(_snap)  # The old screen as it last looked, fading out over the veil.
 	tips = TipCard.new()
 	ui.add_child(tips)
-	for screen: Control in [setup, title, new_career, childhood, gym_screen, load_screen, hub, result, world_page, gym_page, tips]:
+	for screen: Control in [setup, title, new_career, childhood, story, gym_screen, load_screen, hub, result, world_page, gym_page, tips]:
 		screen.theme = OffCage.theme()  # One look off the fight (D435): the buttons no screen styled itself.
 	ui.move_child($UI/Version, -1)  # Over the full-screen setup.
 	_console = $UI/DebugConsole
@@ -378,9 +386,15 @@ func load_career(slot: int) -> void:
 	show_hub()
 
 
-## The career hub (D303). `reports`: what the last Run this week or Advance did.
+## The career hub (D303). `reports`: what the last Run this week or Advance did. A story scene waiting for an answer
+## (D546) comes first, and the hub after it.
 func show_hub(reports: Array = []) -> void:
 	_hide_screens()
+	if story.show_story(career):
+		_story_reports = reports
+		story.visible = true
+		state = STORY
+		return
 	hub.show_career(career, reports)
 	hub.visible = true
 	state = CAREER
@@ -395,6 +409,11 @@ func show_hub(reports: Array = []) -> void:
 	if career.gym_money < 0:
 		places.append("gym_behind")
 	show_career_tips(places)
+
+
+func _story_done() -> void:
+	save_career()
+	show_hub(_story_reports)
 
 
 ## The tips due at these places (Tutorial.due, D316) on a card each, waiting for Got it; marked seen and saved.
@@ -914,7 +933,7 @@ func _hub_to_title() -> void:
 
 func _hide_screens() -> void:
 	_close_camp()
-	for screen: Control in [title, new_career, childhood, gym_screen, load_screen, hub, world_page, gym_page, setup, result, hud]:
+	for screen: Control in [title, new_career, childhood, story, gym_screen, load_screen, hub, world_page, gym_page, setup, result, hud]:
 		screen.visible = false
 	if hud.dialog_open():
 		hud.hide_dialog()

@@ -1,0 +1,46 @@
+{
+	"schema": "story@1",
+	"id": "grandma_medals",
+	"title": "The biscuit tin",
+	"text": "{role} comes to watch training with a biscuit tin on her knee. It's full of medals. Afterwards she tells you, quite politely, that his grips are a disgrace.",
+	"when": {
+		"person": [
+			"Grandma"
+		]
+	},
+	"choices": [
+		{
+			"id": "mat",
+			"text": "Invite her onto the mat.",
+			"outcome": "She's seventy-one. She foot-sweeps him twice. The class applauds and he's red to the ears.",
+			"told": "You let his grandma onto the mat.",
+			"stats": {
+				"clinch_control": 2
+			},
+			"personality": {
+				"ego": -5
+			},
+			"fatigue": 8
+		},
+		{
+			"id": "tea",
+			"text": "Make her tea and take notes.",
+			"outcome": "You fill two pages. It takes him all month to unlearn what you'd taught him.",
+			"told": "You took notes from his grandma.",
+			"stats": {
+				"takedowns": 2,
+				"boxing": -1
+			}
+		},
+		{
+			"id": "thanks",
+			"text": "Thank her, and carry on as you were.",
+			"outcome": "She closes the tin. He works on his hands that month, and she doesn't come back until fight night.",
+			"told": "You carried on when his grandma corrected his grips.",
+			"stats": {
+				"boxing": 1,
+				"heart": -1
+			}
+		}
+	]
+}

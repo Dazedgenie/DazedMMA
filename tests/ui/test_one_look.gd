@@ -66,7 +66,7 @@ func test_every_screen_off_the_fight_sits_over_the_empty_hall_and_fades_up() -> 
 	var main: Node = load("res://game/main.tscn").instantiate()
 	add_child_autofree(main)
 	main.save_dir = SAVE_DIR
-	for screen: Control in [main.setup, main.title, main.new_career, main.childhood, main.gym_screen, main.load_screen,
+	for screen: Control in [main.setup, main.title, main.new_career, main.childhood, main.story, main.gym_screen, main.load_screen,
 			main.hub, main.result, main.world_page]:
 		assert_eq(screen.theme, OffCage.theme(), "%s has the look" % screen.name)
 	main.open_new_career()

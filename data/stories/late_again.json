@@ -1,0 +1,44 @@
+{
+	"schema": "story@1",
+	"id": "late_again",
+	"title": "Late again",
+	"text": "Six o'clock, and no {name}. He turns up at twenty to seven with his bag half open and no excuse ready. The whole class is watching to see what you do.",
+	"when": {
+		"discipline_below": 5
+	},
+	"choices": [
+		{
+			"id": "burpees",
+			"text": "Burpees until six forty's worth is paid back.",
+			"outcome": "He pays back every minute. The next night he's on the step before you've found your keys.",
+			"told": "You made him pay back every late minute.",
+			"personality": {
+				"discipline": 10
+			},
+			"fatigue": 15
+		},
+		{
+			"id": "talk",
+			"text": "Say nothing now. Ask him about it afterwards.",
+			"outcome": "It's his shifts, he says, he's been covering for a mate. He's on time after that, mostly.",
+			"told": "You asked him why he was late.",
+			"personality": {
+				"coachable": 8,
+				"discipline": -3
+			}
+		},
+		{
+			"id": "lock",
+			"text": "Lock the door. Late is late.",
+			"outcome": "He stands outside in the rain for the whole session, watching through the glass. Two of the class think you went too far, and stop coming.",
+			"told": "You locked him out for being late.",
+			"stats": {
+				"heart": 1
+			},
+			"personality": {
+				"discipline": 12
+			},
+			"members": -2
+		}
+	]
+}

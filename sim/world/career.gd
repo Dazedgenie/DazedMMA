@@ -85,6 +85,8 @@ const GYM_NAME := GymRepute.MOVED
 const SCHOOL_OUT := "school_out"
 const BACK_TO_SCHOOL := "back_to_school"
 const LEFT_SCHOOL := "left_school"
+## Something came up in his life or at the gym (Story, D546): { kind, scene }. It waits in `story` until you answer it.
+const STORY := "story"
 ## Days from fight night (Saturday) to the Monday after it.
 const FIGHT_TO_MONDAY: int = 2
 ## How many weeks a year has for a birthday: TrainingCamp ages him 1/52 of a year a week (docs/02 §3.8).
@@ -168,6 +170,8 @@ var tutorial: bool = false
 var tips_seen: Array[String] = []
 ## His tournament medals, oldest first: { medal (Tournament.GOLD, SILVER or BRONZE), name, week, size }.
 var medals: Array = []
+## The story scenes of his amateur years (Story, D546): { next, pending, told }.
+var story: Dictionary = {}
 ## His division once he's turned pro (Weight, D351): picked at the debut from his natural one or one either side, and
 ## kept. "" before: an amateur fights at whatever his weight that year makes (division_now()).
 var division: String = ""
@@ -334,6 +338,9 @@ func run_week(plan: Variant = null, played: Dictionary = {}) -> Dictionary:
 		report.events.append({ "kind": WORN_DOWN })
 	worn_last_week = worn
 	_check_offers(report.events)
+	var scene: String = Story.shared().come_up(self)  # Something comes up between his amateur fights (D546).
+	if scene != "":
+		report.events.append({ "kind": STORY, "scene": scene })
 	return report
 
 
@@ -494,6 +501,8 @@ static func event_text(event: Dictionary) -> String:
 			return "Back to school: weekday mornings are at school again"
 		LEFT_SCHOOL:
 			return "Done with school: every session is his now"
+		STORY:
+			return "Something came up: %s" % String(Story.shared().scene(String(event.get("scene", ""))).get("title", "")).to_lower()
 	return String(event.kind)
 
 
@@ -632,6 +641,15 @@ func ask_step_up() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("ask:%d:%d" % [career_seed, week]).hash()
 	return Climb.ask(self, rng)
+
+
+## Moves his personality on `axis` to `value` (−100 to 100), for training and fights alike (Story, D546).
+func set_personality(axis: String, value: int) -> void:
+	var now: int = clampi(value, -100, 100)
+	for who: Dictionary in [fighter, trainee.base_profile()]:
+		if not who.get("personality") is Dictionary:
+			who.personality = {}
+		who.personality[axis] = now
 
 
 ## Turns an offer down: it goes, and nothing else happens (no penalty in phase 1, D304).
@@ -950,7 +968,8 @@ func _after_booking() -> void:
 	booked = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("after:%d:%d" % [career_seed, week]).hash()
-	next_offers_week = week + 1 + rng.randi_range(Matchmaker.GAP_MIN, Matchmaker.GAP_MAX)
+	var gap: Array[int] = Matchmaker.gap_after(self)
+	next_offers_week = week + 1 + rng.randi_range(gap[0], gap[1])
 	end_camp_week()
 
 
@@ -1434,7 +1453,7 @@ func to_dict() -> Dictionary:
 		"calendar": { "first_monday": first_monday, "week": week, "start_week": start_week },
 		"suspended_days": suspended_days, "money": money, "pro": pro, "week_plan": week_plan,
 		"worn_last_week": worn_last_week, "camp_news": camp_news.duplicate(true), "next_offers_week": next_offers_week,
-		"next_tournament_week": next_tournament_week, "medals": medals.duplicate(true), "division": division,
+		"next_tournament_week": next_tournament_week, "medals": medals.duplicate(true), "story": story.duplicate(true), "division": division,
 		"tutorial": tutorial, "tips_seen": tips_seen.duplicate(), "scouting": scouting.duplicate(true),
 		"rules": { "slots": rule_slots.duplicate(), "drills": drills.duplicate(true) },
 		"fights": fights.duplicate(true), "opponents": opponents.duplicate(true),
@@ -1496,6 +1515,12 @@ static func from_dict(data: Dictionary, library: TrainingLibrary = null) -> Care
 		c.division = c.natural_division()  # A pro saved before D351: his natural division.
 	for id: Variant in d.get("tips_seen", []):
 		c.tips_seen.append(String(id))
+	c.story = d.story.duplicate(true) if d.get("story") is Dictionary else {}
+	if c.story.has("next"):
+		c.story.next = int(c.story.next)
+	for t: Variant in c.story.get("told", []):
+		if t is Dictionary:
+			t.week = int(t.get("week", 0))
 	c.medals = d.get("medals", []).duplicate(true) if d.get("medals") is Array else []
 	for m: Variant in c.medals:
 		if m is Dictionary:
