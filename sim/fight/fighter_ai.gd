@@ -642,15 +642,16 @@ func _init(p_triggers: TriggerLibrary = null) -> void:
 ## A fighter with no moves or a work rate of 0 never starts anything (a statue for tests).
 func choose(view: FightView, layer: DecisionLayer) -> Decision:
 	var f: FighterState = view.me
-	_prepare(f)
+	if _ready_for != f:
+		_prepare(f)
 	if f.repertoire.is_empty() or f.work_rate <= 0.0:
 		return DecisionLayer.IDLE
-	if view.opponent.is_down():
+	if view.opponent.down_ticks > 0:
 		return _part(_downed(view, layer), PART_DOWNED)
 	_choice_ready = false
 	if not view.is_standing():
 		return _part(_tied(view, layer), PART_TIED)
-	if f.is_rocked():
+	if f.rocked_ticks > 0:
 		var cover: Decision = _cover(view, layer)
 		if cover != null:
 			return _part(cover, PART_DEFENCE)
@@ -663,25 +664,30 @@ func choose(view: FightView, layer: DecisionLayer) -> Decision:
 		d = _part(_defend(view, layer), PART_DEFENCE)
 	elif registered and _opp.category == STRIKE:
 		d = _part(_guard(view, layer), PART_DEFENCE)
+	# Most ticks none of these has anything to say, so each cheap test comes before the call (docs/01 §2.1).
+	var o: FighterState = view.opponent
 	if d == null:
-		d = _part(_guillotine(view, layer), PART_COUNTER)
+		if o.sprawled:
+			d = _part(_guillotine(view, layer), PART_COUNTER)
+		else:
+			_guillotine_looked = false
 	if d == null and not _follow.is_empty():
 		var kind: String = _follow.kind
 		d = _part(_follow_up(view, layer), PART_SET_UP if kind == TELL else PART_COMBINATION)
 	if d == null and registered and not _opp.decided:
 		d = _part(_opening(view, layer), PART_COUNTER)
 	if d == null:
-		if _closing < INTERCEPT_CLOSING or not view.opponent.is_free():
+		if _closing < INTERCEPT_CLOSING or o.action_id != "":
 			_met_advance = false
 		elif not _met_advance:
 			d = _part(_meet_advance(view, layer), PART_COUNTER)
-	if d == null:
+	if d == null and view.shut_in():
 		d = _part(_shut_in_tie_up(view, layer), PART_CAGE)
 	if d == null:
 		d = _part(_catch_burst(view, layer), PART_COUNTER)
-	if d == null:
+	if d == null and o.pos.length_squared() >= CLEAR_OF_HERD * CLEAR_OF_HERD:
 		d = _part(_herd(view), PART_CAGE)
-	if d == null:
+	if d == null and _lean(view, layer, StyleLeanings.RANGE) < 0.0:
 		d = _part(_bait(view, layer), PART_SET_UP)
 	if d != null:
 		return d
@@ -1158,9 +1164,12 @@ static func strike_setup_chance(f: FighterState) -> float:
 ## Baiting the counter (D236): an outside fighter in range of a free opponent feints to draw him
 ## (BAIT_RATE × Fight IQ / 100 a free tick); a bite opens a counter (FightEvent.FEINTED below).
 func _bait(view: FightView, layer: DecisionLayer) -> Decision:
-	if _lean(view, layer, StyleLeanings.RANGE) >= 0.0 or not view.opponent.is_free() or view.opponent.is_rocked() or view.me.is_rocked():
+	if _lean(view, layer, StyleLeanings.RANGE) >= 0.0 or view.opponent.action_id != "" or view.opponent.rocked_ticks > 0 or view.me.rocked_ticks > 0:
 		return null
-	if view.roll() >= BAIT_RATE * view.me.effective_stat("fight_iq") / 100.0:
+	var r: float = view.roll()
+	if r >= BAIT_RATE * view.me.stat("fight_iq") / 100.0:
+		return null  # Tired or hurt only takes away from his Fight IQ, so this settles most ticks cheaply.
+	if r >= BAIT_RATE * view.me.effective_stat("fight_iq") / 100.0:
 		return null
 	if not view.actions.has(FightSim.FEINT) or not _usable(view, view.actions.get_action(FightSim.FEINT)):
 		return null
@@ -1931,13 +1940,14 @@ func rethink() -> void:
 ## each tick: the feet stalk instead of charging.
 func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 	var f: FighterState = view.me
-	_prepare(f)
+	if _ready_for != f:
+		_prepare(f)
 	_track(view)
-	if f.is_rocked():
+	if f.rocked_ticks > 0:
 		_last_want = Octagon.LONG_WITHIN + 1.0
 		return _last_want
 	var o: FighterState = view.opponent
-	if o.is_rocked() or o.is_down():
+	if o.rocked_ticks > 0 or o.down_ticks > 0:
 		_last_want = Octagon.BAND_CENTRES[_swarm_band(view)]
 		return _last_want
 	var band: String = plan(view, layer)
@@ -1965,7 +1975,7 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 		_giving_ground = false
 		_last_want = clampf(lerpf(maxf(gap, Octagon.BAND_CENTRES[Octagon.BAND_LONG]), gap, _fence_behind(view)), Octagon.MIN_GAP, Octagon.LONG_WITHIN + 1.0)
 		return _last_want
-	if want < gap and o.is_free() and _danger.get(here, 0.0) > 0.0:
+	if want < gap and o.action_id == "" and _danger.get(here, 0.0) > 0.0:
 		# Walking into their weapons: stalk, the more carefully the more they out-gun me
 		# here, and close fast when they commit.
 		var stalk: float = STALK_BASE + STALK_PER_PACE * pace / 100.0
@@ -1986,7 +1996,7 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 	if want > gap:
 		_off_fence = _fence_behind(view)
 		if _off_fence > 0.0 and _feet_outside > 0.0 and view.now >= _escape_until \
-				and (not o.is_free() or view.roll() < ESCAPE_RATE * _feet_outside):
+				and (o.action_id != "" or view.roll() < ESCAPE_RATE * _feet_outside):
 			_escape_until = view.now + ESCAPE_TICKS
 			_escape_way = _way_out(view)
 		var back: float = _off_fence
@@ -2060,10 +2070,10 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 	out.resetting = false
 	out.reset_why = ""
 	out.reset_ended = _home_ended if _home_ended_at == view.now else ""
-	if me.is_rocked():
+	if me.rocked_ticks > 0:
 		out.circle = 1.0
 		return
-	if o.is_rocked() or o.is_down():
+	if o.rocked_ticks > 0 or o.down_ticks > 0:
 		out.circle = 0.0
 		return
 	if _feet_at != view.now:  # preferred_distance didn't get as far this tick.
@@ -2079,7 +2089,7 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 		out.burst = true
 		return
 	var planted: bool = false
-	if o.is_free() and view.shut_in():
+	if o.action_id == "" and view.shut_in():
 		var answer: String = shut_in_answer(view, layer)
 		if answer == ANSWER_BURST and view.now >= _burst_until + BURST_EVERY \
 				and view.roll() < BURST_RATE * me.effective_stat("fight_iq") / 100.0:
@@ -2112,7 +2122,7 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 			out.circle = 0.0
 			out.home = true
 		return
-	if _feet_outside > 0.0 and view.opponent_cutting() and o.is_free() \
+	if _feet_outside > 0.0 and view.opponent_cutting() and o.action_id == "" \
 			and me.pos.length_squared() >= CLEAR_OF_SWITCH * CLEAR_OF_SWITCH \
 			and o.pos.length_squared() < me.pos.length_squared() \
 			and view.way_out() == -view.circle_way() \
@@ -2128,7 +2138,7 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 	out.circle = _feet_outside * (CIRCLE_PRESSED if free_to_move else CIRCLE_FREE)
 	if out.circle > 0.0:
 		var further_out: float = me.pos.length() - o.pos.length()
-		if further_out > 0.0 and (free_to_move or not o.is_free()):
+		if further_out > 0.0 and (free_to_move or o.action_id != ""):
 			out.circle = maxf(out.circle, _feet_outside * CENTRE_PULL * minf(further_out / CENTRE_PULL_OVER, 1.0))
 		if view.now >= _way_at + SWITCH_EVERY or view.now < _way_at:
 			_way_at = view.now

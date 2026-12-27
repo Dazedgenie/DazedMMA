@@ -281,11 +281,11 @@ func round_margin() -> float:
 
 
 func my_round_points() -> float:
-	return _sim().round_points()[index]
+	return _sim().round_points_of(index)
 
 
 func his_round_points() -> float:
-	return _sim().round_points()[1 - index]
+	return _sim().round_points_of(1 - index)
 
 
 func rounds() -> int:

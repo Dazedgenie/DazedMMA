@@ -376,6 +376,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D545 | How many amateur fights before he can turn pro (Kyle, 2026-12-27, picked "Fewer fights, with story between", then "About 8") | **About 8 by 18: 3 to 5 weeks to the next offers through his lesson fights, then 10 to 13 weeks until he's 18** | He had 13 to 22, the same camp and fight over and over. `03` §11.8 |
 | D546 | Story between his amateur fights (Kyle, 2026-12-27, picked "Yours, as his coach" and "Small, with a trade-off") | **23 scenes in `data/stories/`, about a dozen a career: something comes up in his life or at the gym, you pick one of three, and each gives something and costs something** | Nothing happened between fights, and the people from his childhood never came back. `03` §11.8 |
 | D547 | When the hub says he's ready to turn pro (Kyle, 2026-12-27, picked "Once he wins half his fights") | **Half his decided amateur fights won, and the skills (was 60%)** | With about 8 fights, one bad night decided it. `03` §11.8 |
+| D548 | Fights running about 30% slower since the fighting AI work (D510–D519), missing the speed check on GitHub's slowest machines | **Speed the fight engine up without changing a fight; the budget and the CI margin stay as they are** | About 9% back. The limit is there to catch exactly this. `01` §2.1 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
