@@ -4750,3 +4750,35 @@ What was tried first: reading twice as sharply with no value of its own (55 to 4
 but grapplers paid for every repeated shot), and 20 points with the average man's timing counted (70 to 30, too much).
 
 Tests: `tests/sim/fight/test_seen_coming.gd`.
+
+## 50. Styles that fight like themselves (D570–D579)
+
+Kyle asked for research on each MMA discipline to make the fight AI better (2026-12-28; report:
+https://claude.ai/artifact/EqayG9mTGEg7Sbt2SwBHz9), then picked **styles that fight like themselves** as what it should
+improve most, the three changes *set-ups, habits, weapons* to build first (one pull request each), and reach and height
+counting after them. An audit of the 16 styles before any change (3,600 fights) found that grapplers shot with nothing
+setting it up in most attempts (Wrestler 83%, Judoka 98%, BJJ 99%), a jiu-jitsu man almost never reached a kicker, and
+styles that should differ picked nearly the same moves.
+
+### 50.1 Real fights beside the harness's (D572)
+
+The balance report has a block **Against real fights**, averaged over the uncoached pro-rules fights in the run:
+
+| Line | What the game counts | Real (UFC, mostly 2016–2026) |
+|---|---|---|
+| Strikes landed a fighter a minute | Clean strikes to head, body or legs (blocked ones don't count), per fighter per minute of fight time | 3.5–4.1 |
+| Strikes thrown that land | Those over strikes thrown | about 46% |
+| Head / body / legs landed | Where the clean ones went | about 63 / 21 / 16 |
+| Takedowns tried a fighter per 15 minutes | Shots and throws, not clinch tie-ups or guard pulls | about 3–4 |
+| Takedowns that work | Landed over tried | about 36–40% |
+| Fights finished before the judges | KO, TKO and submission | about 50% |
+| Finished in round 1 | | about 25% |
+| Ended by submission | | about 18% |
+| Knockdowns a fighter per 15 minutes | | about 0.3–0.4 |
+
+Every line is for reading only, with no pass mark. Real "significant strikes" don't count the same way the game's strikes
+do, so treat the striking lines as a rough yardstick.
+
+**To change it.** The lines and their real figures are `REAL_FIGHTS` in `sim/balance/balance_report.gd`, the maths
+`real_figures()`, and the clean-strike columns `head_landed_*`, `body_landed_*`, `legs_landed_*` in
+`sim/balance/fight_summary.gd`.

@@ -452,10 +452,93 @@ func summary(names: Dictionary = {}, run: Dictionary = {}) -> String:
 	for pair in pairs():
 		out.append_array(_pair_lines(rows_for(pair), names))
 		out.append("")
+	out.append_array(real_fight_lines())
 	out.append("Targets (all %d fights; the engine's own on the %d without calls or rules)" % [rows.size(), uncoached().size()])
 	for c in checks():
 		out.append("  %-7s %s: %s  [%s]" % [c.status, c.name, c.value, c.source])
 	return "\n".join(out) + "\n"
+
+
+# --- Against real fights (D572) -----------------------------------------------
+
+## What the sport's own numbers say, read beside the harness's (docs/01 §50.1). UFC fights, mostly
+## 2016–2026: [key in real_figures, what it is, the real figure as text].
+const REAL_FIGHTS: Array = [
+	["landed_per_minute", "Strikes landed a fighter a minute", "3.5–4.1"],
+	["accuracy", "Strikes thrown that land", "about 46%"],
+	["where", "Head / body / legs landed", "about 63 / 21 / 16"],
+	["takedowns_per_15", "Takedowns tried a fighter per 15 minutes", "about 3–4"],
+	["takedown_success", "Takedowns that work", "about 36–40%"],
+	["finished", "Fights finished before the judges", "about 50%"],
+	["finished_round_one", "Fights finished in round 1", "about 25%"],
+	["submissions", "Fights ended by submission", "about 18%"],
+	["knockdowns_per_15", "Knockdowns a fighter per 15 minutes", "about 0.3–0.4"],
+]
+
+
+## The harness's figures for the same things, over uncoached pro-rules fights ({} with none).
+## Blocked strikes don't count as landed, as in real fight statistics.
+func real_figures() -> Dictionary:
+	var of_rows: Array[Dictionary] = uncoached().filter(func(row: Dictionary) -> bool: return row.ruleset == Ruleset.DEFAULT_ID)
+	if of_rows.is_empty():
+		return {}
+	var total := func(key: String) -> float:
+		var sum: float = 0.0
+		for row: Dictionary in of_rows:
+			sum += float(row[key + "_red"]) + float(row[key + "_blue"])
+		return sum
+	var seconds: float = 0.0
+	var finished: int = 0
+	var round_one: int = 0
+	var subbed: int = 0
+	for row: Dictionary in of_rows:
+		seconds += float(row.fight_seconds)
+		if row.method != FightSummary.METHOD_DECISION and row.method != FightSummary.METHOD_DRAW:
+			finished += 1
+			if int(row.end_round) == 1:
+				round_one += 1
+		if row.method == FightSummary.METHOD_SUB:
+			subbed += 1
+	var fighter_minutes: float = maxf(1.0, seconds) / 60.0 * 2.0
+	var head: float = total.call("head_landed")
+	var body: float = total.call("body_landed")
+	var legs: float = total.call("legs_landed")
+	var landed: float = head + body + legs
+	var shots: float = total.call("shots")
+	var thrown: float = total.call("thrown")
+	var one: float = maxf(1.0, landed)
+	return {
+		"fights": of_rows.size(),
+		"landed_per_minute": landed / fighter_minutes,
+		"accuracy": landed / maxf(1.0, thrown),
+		"where": [head / one, body / one, legs / one],
+		"takedowns_per_15": shots / fighter_minutes * 15.0,
+		"takedown_success": total.call("takedowns") / maxf(1.0, shots),
+		"finished": float(finished) / of_rows.size(),
+		"finished_round_one": float(round_one) / of_rows.size(),
+		"submissions": float(subbed) / of_rows.size(),
+		"knockdowns_per_15": total.call("knockdowns") / fighter_minutes * 15.0,
+	}
+
+
+func real_fight_lines() -> PackedStringArray:
+	var ours: Dictionary = real_figures()
+	if ours.is_empty():
+		return PackedStringArray()
+	var out: PackedStringArray = ["Against real fights (%d uncoached pro-rules fights; real figures from UFC fights 2016–2026, D572)" % ours.fights]
+	for figure: Array in REAL_FIGHTS:
+		var value: Variant = ours[figure[0]]
+		var text: String
+		match figure[0]:
+			"where":
+				text = "%.0f / %.0f / %.0f" % [value[0] * 100.0, value[1] * 100.0, value[2] * 100.0]
+			"landed_per_minute", "takedowns_per_15", "knockdowns_per_15":
+				text = "%.1f" % value
+			_:
+				text = _pct(value)
+		out.append("  %-42s %-14s real %s" % [figure[1], text, figure[2]])
+	out.append("")
+	return out
 
 
 func _pair_lines(of_rows: Array[Dictionary], names: Dictionary) -> PackedStringArray:

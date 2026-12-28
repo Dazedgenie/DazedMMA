@@ -371,3 +371,19 @@ func test_a_fighters_drilled_rules_are_reported_against_the_same_fights_without_
 	assert_eq(report.uncoached().size(), 20, "rules fights are kept out of the engine's own targets")
 	assert_eq(report.pairs(), ["kicker:boxer", "kicker:boxer red rules catch_kick_and_shoot@80"] as Array[String])
 	assert_string_contains(report.summary(), "Rules      kicker (red) drilled catch_kick_and_shoot@80, fired 4.0 times a fight")
+
+
+func test_the_summary_reads_the_fights_beside_real_ones() -> void:
+	var report := _report([_row({ "fight_seconds": 900, "head_landed_red": 30, "body_landed_red": 10, "legs_landed_red": 10,
+		"head_landed_blue": 30, "body_landed_blue": 10, "legs_landed_blue": 10, "thrown_red": 100, "thrown_blue": 100,
+		"shots_red": 6, "takedowns_red": 3, "knockdowns_blue": 1 }),
+		_row({ "ruleset": "pride", "fight_seconds": 900, "shots_red": 100 })])
+	var ours: Dictionary = report.real_figures()
+	assert_eq(ours.fights, 1, "pro rules only")
+	assert_almost_eq(float(ours.landed_per_minute), 100.0 / 30.0, 0.001, "100 clean strikes over 2 fighters x 15 minutes")
+	assert_almost_eq(float(ours.accuracy), 0.5, 0.001)
+	assert_almost_eq(float(ours.where[0]), 0.6, 0.001)
+	assert_almost_eq(float(ours.takedowns_per_15), 3.0, 0.001)
+	assert_almost_eq(float(ours.takedown_success), 0.5, 0.001)
+	assert_almost_eq(float(ours.knockdowns_per_15), 0.5, 0.001)
+	assert_string_contains(report.summary(), "Against real fights (1 uncoached pro-rules fights")
