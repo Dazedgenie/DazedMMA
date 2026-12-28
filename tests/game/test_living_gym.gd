@@ -23,6 +23,17 @@ func test_every_room_at_every_level_can_be_drawn_and_has_somewhere_to_train() ->
 			assert_gt((view.stations.get(id, []) as Array).size(), 0, "%s level %d has a place for a man" % [id, level])
 
 
+func test_the_places_worked_out_ahead_are_the_ones_the_gym_has() -> void:
+	for place: String in Gym.places():
+		for level in range(1, Gym.ROOM_LEVELS + 1):
+			var g: Dictionary = _gym(place, { "bags": level, "mats": level }, "video")
+			var view: LivingGym = _view(g)
+			var places: Dictionary = LivingGym.places(g)
+			for id: String in ["", "bags", "mats"]:
+				assert_eq(int(places[id]), (view.stations[id] as Array).size(), "%s %s level %d" % [place, id, level])
+			assert_false(places.has("video"), "nobody trains in a room that's being built")
+
+
 func test_men_train_inside_their_own_room() -> void:
 	var view: LivingGym = _view(_gym("hall", { "ring": 2, "cage": 1, "mats": 3, "bags": 3, "weights": 2, "video": 1 }))
 	var squares: Dictionary = Gym.spots(view.gym)
@@ -44,7 +55,7 @@ func test_a_room_only_takes_as_many_men_as_it_has_places_for() -> void:
 	var p: Dictionary = FighterLibrary.load_dir().profile("boxer")
 	var people: Array = []
 	for i in 3:
-		people.append({ "id": "m%d" % i, "profile": p, "room": "ring" })
+		people.append({ "id": "m%d" % i, "profile": p, "room": "ring", "role": "fighter" })
 	assert_eq(view.show_people(people), ["m0", "m1"] as Array[String])
 	assert_true(view.spots.has("m0"))
 	view.step(0.1)

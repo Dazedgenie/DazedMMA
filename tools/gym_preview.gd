@@ -12,7 +12,7 @@ const SHOTS: Array = [
 	["hall-3", "hall", { "ring": 3, "cage": 3, "bags": 3, "mats": 3, "weights": 3, "recovery": 3 }, ""],
 ]
 
-const SHORTS: Array[Color] = [Color("#b8332c"), Color("#26282d"), Color("#2f6fc4"), Color("#c9962f"), Color("#3f7d5a")]
+const COLOURS: Array[Color] = [Color("#b8332c"), Color("#26282d"), Color("#2f6fc4"), Color("#c9962f"), Color("#3f7d5a")]
 
 var _out := "res://build/gym"
 var _only: PackedStringArray = []
@@ -46,20 +46,22 @@ func _shoot_all() -> void:
 		var view := LivingGym.new()
 		root.add_child(view)
 		view.camera.current = true
-		view.show_gym(gym)
+		view.show_gym(gym, 3)
 		var people: Array = []
 		for room: String in view.stations:
 			for s: Dictionary in view.stations[room]:
-				if people.size() < 14 and room != "":
+				if people.size() < 14 and room != "" and room in shot[2]:
 					people.append({ "id": str(people.size()), "profile": roster.profile(ids[people.size() % ids.size()]), "room": room,
-						"shorts": SHORTS[people.size() % SHORTS.size()] })
+						"colour": COLOURS[people.size() % COLOURS.size()] })
+		people.append({ "id": "coach", "profile": roster.profile(ids[0]), "room": people[0].room, "role": "coach", "colour": Color("#274c77") })
+		people.append({ "id": "you", "profile": roster.profile(ids[1]), "role": "you", "colour": Color("#22252b") })
 		view.show_people(people)
 		for i in 12:
 			view.step(0.06)
 		await _save(shot[0])
 		if _close:
 			for room: String in shot[2]:
-				view.look_at_spot(room)
+				view.camera.transform = view.close_view(room)
 				await _save("%s-%s" % [shot[0], room])
 		view.queue_free()
 		await process_frame

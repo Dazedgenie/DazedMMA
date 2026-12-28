@@ -3,7 +3,7 @@ extends Node3D
 ## Your gym in 3D (docs/03 §14.9, D561; Kyle's pick from the five D560 looks): the place you opened (a garage, a unit
 ## or an old hall), cut open toward the camera, with every room you've built standing on its own floor squares (the
 ## same ones as the floor plan, Gym.spots) and looking better at each level, a room being worked on taped off, and the
-## front of the gym along the near side with your desk, the noticeboard and the door.
+## front of the gym along the near side with your desk, the noticeboard, the trophy shelf, the TV and the door.
 ##
 ## show_gym(gym) builds it, show_people(...) puts men in it, step(delta) moves them. `spots` has a point over each
 ## thing for a tag. Drawn in code; presentation only.
@@ -29,6 +29,8 @@ const PLACES := {
 	"hall": { "floor": "#7a5b40", "lines": "#684c34", "wall": "#a39680", "side": "#8e826f", "band": "#1d4f52",
 		"trim": "#e8d7b5", "ambient": "#b9b0c4", "energy": 0.4, "sun": 0.42, "sky": "#1d1512" },
 }
+## Places to train in each room (the bags have one a bag, up to 3).
+const ROOM_PLACES := { "mats": 4, "ring": 2, "cage": 2 }
 const RED := "#b8332c"
 const BLUE := "#2f6fc4"
 const CREAM := "#ded8ca"
@@ -38,11 +40,14 @@ const WOOD := "#7a4a2a"
 
 var gym: Dictionary = {}
 var place_id: String = "unit"
-## Over each thing, for its tag: a room's id, "desk", "board", "door" and each man's id → Vector3.
+## Over each thing, for its tag: a room's id, "desk", "board", "tv", "trophies", "door" and each man's id → Vector3.
 var spots: Dictionary = {}
 ## Where men can train, by room: id → Array of { at, toward (Vector2), height, drill }.
 var stations: Dictionary = {}
+## Everyone in the gym: id → GymMan.
 var men: Dictionary = {}
+## The trophies on the shelf (his medals and belts).
+var trophies: int = 0
 var camera: Camera3D
 ## The whole gym's size on the floor (m): x across, y deep (the front of the gym in it).
 var floor_size := Vector2.ZERO
@@ -51,6 +56,10 @@ var _materials: Dictionary = {}
 var _batches: Dictionary = {}
 var _cube := BoxMesh.new()
 var _round := CylinderMesh.new()
+var _sun: DirectionalLight3D
+var _sky: Environment
+var _lamps: Array = []
+var _areas: Dictionary = {}
 ## The bags, swinging: [pivot, how far, how fast].
 var _bags: Array = []
 var _time: float = 0.0
@@ -67,9 +76,10 @@ func _init() -> void:
 	add_child(camera)
 
 
-## Builds the gym (Career.gym). Everyone in it leaves: show_people puts them back.
-func show_gym(p_gym: Dictionary) -> void:
+## Builds the gym (Career.gym), with this many cups on the shelf. Everyone in it leaves: show_people puts them back.
+func show_gym(p_gym: Dictionary, p_trophies: int = 0) -> void:
 	gym = p_gym
+	trophies = p_trophies
 	place_id = String(gym.get("place", "unit"))
 	if not PLACES.has(place_id):
 		place_id = "unit"
@@ -82,20 +92,25 @@ func show_gym(p_gym: Dictionary) -> void:
 	stations.clear()
 	men.clear()
 	_bags.clear()
-	var grid: Vector2i = Gym.grid_of(Gym.floor_size(gym))
+	_lamps.clear()
+	_areas.clear()
+	_materials.clear()
+	var grid: Vector2i = Gym.grid_of(maxi(4, Gym.floor_size(gym)))
 	floor_size = Vector2(grid.x * CELL, grid.y * CELL + FRONT)
 	_shell()
 	_front()
 	var squares: Dictionary = Gym.spots(gym)
 	for id: String in squares:
 		var area: Rect2 = room_area(squares[id])
+		_areas[id] = area
 		if Gym.working_level(gym, id) > 0:
 			_room(id, Gym.level(gym, id), area)
 		else:
 			_works(area)
 		spots[id] = Vector3(area.get_center().x, 2.3, area.get_center().y)
+		stations["coach:" + id] = _coach_spots(id, area)
 	_flush()
-	look_at_all()
+	camera.transform = wide_view()
 
 
 ## The floor (x, z) a room's squares cover, a little in from their edges.
@@ -107,30 +122,99 @@ func room_area(squares: Array) -> Rect2:
 	return out.grow(-0.2)
 
 
-## Puts men in the gym: each { id, profile, room ("" to stand at the front), shorts (Color, may be left out) }, in the
-## room's stations while it has any free. Returns the ids that found a place.
+## Puts people in the gym: each { id, profile, room ("" for the open floor at the front), role ("fighter", "coach", or
+## "you" at your desk), colour (his shorts or his shirt, may be left out) }. A fighter takes the next free place to train
+## in his room; one with nobody to pair with shadow boxes. Returns the ids that found a place.
 func show_people(people: Array) -> Array[String]:
 	for id: String in men:
 		(men[id] as Node3D).queue_free()
 		spots.erase(id)
 	men.clear()
-	var used: Dictionary = {}
-	var out: Array[String] = []
+	var taken: Dictionary = {}
+	var places: Array = []
 	for p: Dictionary in people:
-		var room: String = String(p.get("room", ""))
-		var n: int = int(used.get(room, 0))
-		var free: Array = stations.get(room, [])
-		if n >= free.size():
+		var where: String = String(p.get("room", ""))
+		var list: Array = stations.get(where, [])
+		if String(p.get("role", "fighter")) != "fighter":
+			where = "desk" if p.role == "you" else "coach:" + where
+			list = stations.get(where, stations.get("desk", []))
+		var n: int = int(taken.get(where, 0))
+		if n >= list.size():
 			continue
-		used[room] = n + 1
-		var s: Dictionary = free[n]
+		taken[where] = n + 1
+		places.append([p, list[n], where, n])
+	var out: Array[String] = []
+	for place: Array in places:
+		var p: Dictionary = place[0]
+		var s: Dictionary = place[1]
+		var n: int = place[3]
+		var drill: String = s.drill
+		if s.has("pair") and (n ^ 1) >= int(taken[place[2]]):
+			drill = "shadow"
 		var man := GymMan.new()
 		_set.add_child(man)
-		man.set_up(p.profile, s.drill, s.at, s.toward, s.height, p.get("shorts", Color(DARK)), n * 5.0 + men.size() * 11.0 if not s.has("pair") else 0.0)
+		var start: float = 0.0 if s.has("pair") else n * 17.0 + men.size() * 11.0
+		man.set_up(p.profile, drill, s.at, s.toward, s.height, p.get("colour", Color(DARK)), start, String(p.get("role", "fighter")) != "fighter")
 		men[String(p.id)] = man
 		spots[String(p.id)] = Vector3(s.at.x, s.height + 2.1, s.at.y)
 		out.append(String(p.id))
 	return out
+
+
+## How many fighters each room of a gym has places for, and "" the open floor at the front, without building it (the
+## same as its `stations`).
+static func places(g: Dictionary) -> Dictionary:
+	var out: Dictionary = { "": open_places(Gym.grid_of(maxi(4, Gym.floor_size(g))).x * CELL) }
+	for id: String in Gym.spots(g):
+		if Gym.working_level(g, id) > 0:
+			out[id] = mini(Gym.level(g, id) + 1, 3) if id == "bags" else int(ROOM_PLACES.get(id, 1))
+	return out
+
+
+## Places on the open floor of a gym `wide` metres across.
+static func open_places(wide: float) -> int:
+	return maxi(1, int((wide - 5.6) / 1.8))
+
+
+## The light at `share` of the way through a day and night (0 and 1 the usual light, night in the middle), for a week
+## going by.
+func set_day(share: float) -> void:
+	if _sun == null:
+		return
+	var look: Dictionary = PLACES[place_id]
+	var night: float = 0.5 - 0.5 * cos(TAU * share)
+	_sun.light_energy = float(look.sun) * (1.0 - 0.95 * night)
+	_sun.light_color = Color("#ffe0be").lerp(Color("#ff9a5a"), clampf(night * 2.0, 0.0, 1.0))
+	_sun.rotation_degrees.y = 58.0 + 70.0 * sin(TAU * share)
+	_sky.ambient_light_energy = float(look.energy) * (1.0 - 0.6 * night)
+	_sky.ambient_light_color = Color(look.ambient).lerp(Color("#6f80b0"), night)
+	for l: Array in _lamps:
+		(l[0] as OmniLight3D).light_energy = float(l[1]) * (1.0 + 0.8 * night)
+	if _materials.has("day"):
+		(_materials["day"] as StandardMaterial3D).albedo_color = Color(_materials["day"].get_meta("day")).lerp(Color("#101a33"), night)
+
+
+## What's under a point of the picture (`share`: 0 to 1 across and down): the nearest man, thing or room, "" for none.
+func thing_at(share: Vector2, aspect: float) -> String:
+	var up: float = tan(deg_to_rad(VIEW_FOV) * 0.5)
+	var ray: Vector3 = camera.transform.basis * Vector3((share.x * 2.0 - 1.0) * up * aspect, (1.0 - share.y * 2.0) * up, -1.0).normalized()
+	var best: String = ""
+	var nearest: float = 0.75
+	for id: String in spots:
+		if _areas.has(id):
+			continue
+		var at: Vector3 = spots[id] - Vector3(0.0, 1.05, 0.0)
+		var off: float = (at - camera.position).cross(ray).length()
+		if off < nearest:
+			nearest = off
+			best = id
+	if best != "" or ray.y >= 0.0:
+		return best
+	var hit: Vector3 = camera.position - ray * (camera.position.y / ray.y)
+	for id: String in _areas:
+		if (_areas[id] as Rect2).has_point(Vector2(hit.x, hit.z)):
+			return id
+	return ""
 
 
 ## Moves the men and the bags on by `delta` seconds.
@@ -142,18 +226,20 @@ func step(delta: float) -> void:
 		(b[0] as Node3D).rotation.x = float(b[1]) * sin(_time * float(b[2]))
 
 
-## The camera back to the whole gym, its corners just inside the picture (`aspect`: the picture's width by its height).
-func look_at_all(aspect: float = 16.0 / 9.0) -> void:
-	var from: Vector3 = VIEW_FROM.normalized()
+## Where the camera stands to see the whole gym inside `window` (the part of the picture, 0 to 1, that nothing covers),
+## for a picture `aspect` as wide as it's high.
+func wide_view(aspect: float = 16.0 / 9.0, window: Rect2 = Rect2(0, 0, 1, 1)) -> Transform3D:
 	var tall: float = float(WALL_HEIGHT[place_id])
-	var at := Vector3(0.0, tall * 0.25, 0.0)
-	var turn := Basis.looking_at(-from)
-	var up: float = tan(deg_to_rad(VIEW_FOV) * 0.5)
 	var corners: Array[Vector3] = []
 	for x: float in [-0.5, 0.5]:
 		for z: float in [-0.5, 0.5]:
 			for y: float in [-0.3, tall if x < 0.0 or z < 0.0 else 0.0]:
 				corners.append(Vector3(x * floor_size.x, y, z * floor_size.y))
+	var from: Vector3 = VIEW_FROM.normalized()
+	var turn := Basis.looking_at(-from)
+	var up: float = tan(deg_to_rad(VIEW_FOV) * 0.5)
+	var middle: Vector2 = _middle_of(window, aspect)
+	var at := Vector3(0.0, tall * 0.25, 0.0)
 	var back: float = 40.0
 	for i in 8:  # Slide it to the middle of what it sees and step back until that fits.
 		var low := Vector2(INF, INF)
@@ -163,18 +249,27 @@ func look_at_all(aspect: float = 16.0 / 9.0) -> void:
 			var seen := Vector2(p.x, p.y) / -p.z / up
 			low = low.min(seen)
 			high = high.max(seen)
-		var mid: Vector2 = (low + high) * 0.5 * up * back
-		at += turn * Vector3(mid.x, mid.y, 0.0)
-		back *= maxf((high.x - low.x) * 0.5 / aspect, (high.y - low.y) * 0.5) * VIEW_ROOM
-	camera.look_at_from_position(at + from * back, at)
+		var off: Vector2 = ((low + high) * 0.5 - middle) * up * back
+		at += turn * Vector3(off.x, off.y, 0.0)
+		back *= maxf((high.x - low.x) * 0.5 / (aspect * window.size.x), (high.y - low.y) * 0.5 / window.size.y) * VIEW_ROOM
+	return Transform3D(turn, at + from * back)
 
 
-## The camera in on one thing (`spots`' names).
-func look_at_spot(id: String) -> void:
+## Where the camera stands when it moves in on one thing (`spots`' names), in the middle of `window`.
+func close_view(id: String, aspect: float = 16.0 / 9.0, window: Rect2 = Rect2(0, 0, 1, 1)) -> Transform3D:
 	if not spots.has(id):
-		return
-	var at: Vector3 = spots[id] - Vector3(0.0, 1.1, 0.0)
-	camera.look_at_from_position(at + VIEW_FROM.normalized() * CLOSE, at)
+		return wide_view(aspect, window)
+	var from: Vector3 = VIEW_FROM.normalized()
+	var turn := Basis.looking_at(-from)
+	var back: float = CLOSE / minf(1.0, window.size.x * 1.35) * (1.25 if _areas.has(id) and (_areas[id] as Rect2).size.length() > 7.0 else 1.0)
+	var off: Vector2 = _middle_of(window, aspect) * tan(deg_to_rad(VIEW_FOV) * 0.5) * back
+	return Transform3D(turn, spots[id] - Vector3(0.0, 1.1, 0.0) + from * back - turn * Vector3(off.x, off.y, 0.0))
+
+
+## A window's middle in the camera's units: up 1 at the top of the picture, across `aspect` at its right edge.
+static func _middle_of(window: Rect2, aspect: float) -> Vector2:
+	var c: Vector2 = window.get_center()
+	return Vector2((c.x * 2.0 - 1.0) * aspect, 1.0 - c.y * 2.0)
 
 
 # --- The place ---------------------------------------------------------------------------------------------------
@@ -209,6 +304,7 @@ func _shell() -> void:
 	world.environment.ambient_light_energy = look.energy
 	world.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_set.add_child(world)
+	_sky = world.environment
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 58, 0)
 	sun.light_color = Color("#ffe0be")
@@ -217,6 +313,7 @@ func _shell() -> void:
 	sun.shadow_blur = 1.6
 	sun.directional_shadow_max_distance = 60.0
 	_set.add_child(sun)
+	_sun = sun
 	match place_id:
 		"garage":
 			_garage(w, d, h)
@@ -255,17 +352,19 @@ func _hall(w: float, d: float, h: float) -> void:
 	for i in 4:
 		_window(-d * 0.5 + (d - FRONT) * (i + 0.5) / 4.0, 1.5, 2.55, 1.9, "#ffc57d")
 	for x: float in [-0.25, 0.25]:
-		for z: float in [-0.4]:
-			var at := Vector3(w * x, h - 0.5, d * z)
-			_round_at(at + Vector3(0, 0.3, 0), 0.012, 0.5, DARK)
-			_round_at(at, 0.3, 0.16, "#1d1a19")
-			_glow(at - Vector3(0, 0.1, 0), Vector3(0.4, 0.03, 0.4), "#ffe3b0")
-			_lamp(at - Vector3(0, 0.3, 0), "#ffe2bd", 0.3, 7.0)
+		var at := Vector3(w * x, h - 0.5, d * -0.22)  # Clear of the TV from where the camera stands.
+		_round_at(at + Vector3(0, 0.3, 0), 0.012, 0.5, DARK)
+		_round_at(at, 0.3, 0.16, "#1d1a19")
+		_glow(at - Vector3(0, 0.1, 0), Vector3(0.4, 0.03, 0.4), "#ffe3b0")
+		_lamp(at - Vector3(0, 0.3, 0), "#ffe2bd", 0.3, 7.0)
 
 
 func _window(z: float, wide: float, up: float, tall: float, day: String) -> void:
 	var x: float = -floor_size.x * 0.5 + 0.02
-	_glow(Vector3(x, up, z), Vector3(0.03, tall, wide), day)
+	if not _materials.has("day"):
+		_materials["day"] = _mat(day, false).duplicate()
+		_materials["day"].set_meta("day", day)
+	_add(_cube, _materials["day"], Vector3(x, up, z), Basis.IDENTITY, Vector3(0.03, tall, wide))
 	for k: float in [-0.5, 0.0, 0.5]:
 		_box(Vector3(x + 0.03, up, z + k * wide), Vector3(0.06, tall + 0.06, 0.06), "#3a2f28")
 	for k: float in [-0.5, 0.0, 0.5]:
@@ -312,13 +411,28 @@ func _front() -> void:
 		_box(Vector3(wall + 0.055, p[1], board + p[0]), Vector3(0.015, p[3], p[2]), p[4])
 	spots["board"] = Vector3(wall + 0.3, 2.75, board)
 
-	stations["front"] = [
-		{ "at": Vector2(desk.x - 2.0, z + 0.3), "toward": Vector2(desk.x - 3.0, z - 4.0), "height": 0.0, "drill": "" },
-		{ "at": Vector2(wall + 1.1, d * 0.5 - 0.8), "toward": Vector2(wall + 4.0, d * 0.5 - 1.6), "height": 0.0, "drill": "" },
-	]
+	var shelf: float = d * 0.5 - 4.35  # The trophy shelf: a cup for each medal and belt, up to six.
+	_box(Vector3(wall + 0.12, 1.42, shelf), Vector3(0.26, 0.05, 1.5), WOOD)
+	for k: float in [-0.6, 0.6]:
+		_box(Vector3(wall + 0.08, 1.33, shelf + k), Vector3(0.16, 0.14, 0.04), DARK)
+	for i in mini(trophies, 6):
+		var cup := Vector3(wall + 0.13, 1.445, shelf - 0.6 + i * 0.24)
+		_round_at(cup + Vector3(0, 0.03, 0), 0.055, 0.06, DARK)
+		_round_at(cup + Vector3(0, 0.1, 0), 0.018, 0.1, "#e0a92e")
+		_round_at(cup + Vector3(0, 0.2, 0), 0.06, 0.14, "#e0a92e")
+	spots["trophies"] = Vector3(wall + 0.3, 2.35, shelf)
+	var telly := Vector3(-w * 0.5 + CELL * 0.5, float(WALL_HEIGHT[place_id]) - 0.95, -d * 0.5 + 0.12)  # The TV, up on the back wall.
+	_box(telly, Vector3(1.7, 0.98, 0.1), DARK)
+	_glow(telly + Vector3(0, 0, 0.055), Vector3(1.58, 0.86, 0.01), "#22405e")
+	for i in 4:
+		_glow(telly + Vector3(-0.12, 0.27 - i * 0.18, 0.065), Vector3(1.1, 0.09, 0.01), "#ffd43b" if i == 0 else "#a9bccd")
+		_glow(telly + Vector3(0.6, 0.27 - i * 0.18, 0.065), Vector3(0.18, 0.09, 0.01), "#69db7c" if i % 2 == 0 else "#ff8787")
+	spots["tv"] = telly + Vector3(0, 0.75, 0.2)
+
+	stations["desk"] = [{ "at": Vector2(desk.x - 1.5, z + 0.35), "toward": Vector2(desk.x - 3.4, z - 4.0), "height": 0.0, "drill": "" }]
 	# Out on the open floor at the front when there's no better place for him.
 	stations[""] = []
-	for i in maxi(1, int((w - 5.6) / 1.8)):
+	for i in open_places(w):
 		stations[""].append({ "at": Vector2(-w * 0.5 + 2.9 + i * 1.8, z - 0.5), "toward": Vector2(-w * 0.5 + 3.5 + i * 1.8, z + 4.0), "height": 0.0, "drill": "shadow" })
 
 
@@ -538,7 +652,7 @@ func _weights(level: int, area: Rect2) -> void:
 		_box(Vector3(c.x + 0.35, 0.045, c.y + 0.6), Vector3(1.0, 0.02, 2.6), "#3c7a45")
 		_box(Vector3(c.x + 0.35, 0.14, c.y + 0.3), Vector3(0.6, 0.12, 0.8), RED)
 		_round_at(Vector3(c.x + 0.35, 0.35, c.y + 0.3), 0.2, 0.26, DARK)
-	stations["weights"] = [{ "at": Vector2(c.x + 0.45, c.y - 0.1), "toward": Vector2(c.x + 1.2, c.y + 3.0), "height": 0.04, "drill": "shadow" }]
+	stations["weights"] = [{ "at": Vector2(c.x + 0.45, c.y - 0.1), "toward": Vector2(c.x + 1.2, c.y + 3.0), "height": 0.04, "drill": "curl" }]
 
 
 func _barbell(at: Vector3, level: int) -> void:
@@ -634,6 +748,20 @@ func _changing(level: int, area: Rect2) -> void:
 	stations["changing"] = [{ "at": Vector2(c.x + 0.6, c.y + 1.2), "toward": Vector2(c.x - 2.0, c.y + 4.0), "height": 0.02, "drill": "" }]
 
 
+## Where a coach stands to watch a room: beside a ring or cage, at the near corners of anything else.
+func _coach_spots(id: String, area: Rect2) -> Array:
+	var c: Vector2 = area.get_center()
+	var at: Array[Vector2] = [Vector2(area.end.x - 0.45, area.end.y - 0.3), Vector2(area.position.x + 0.45, area.end.y - 0.3)]
+	if id in ["ring", "cage"]:
+		var out: float = minf(area.size.x, area.size.y) * 0.5 + 0.42
+		var along: Vector2 = Vector2(out, 0.0) if area.size.x > area.size.y else Vector2(0.0, out)
+		at = [c + along, c - along]
+	var spots_here: Array = []
+	for p: Vector2 in at:
+		spots_here.append({ "at": p, "toward": c, "height": 0.04, "drill": "" })
+	return spots_here
+
+
 ## Low walls round the back and left of a room that would be shut off.
 func _half_walls(area: Rect2, hex: String) -> void:
 	_box(Vector3(area.get_center().x, 0.6, area.position.y - 0.02), Vector3(area.size.x + 0.1, 1.2, 0.1), hex)
@@ -706,6 +834,7 @@ func _lamp(at: Vector3, hex: String, energy: float, reach: float) -> void:
 	l.light_color = Color(hex)
 	l.light_energy = energy
 	l.omni_range = reach
+	_lamps.append([l, energy])
 	_set.add_child(l)
 
 

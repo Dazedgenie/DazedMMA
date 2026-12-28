@@ -345,7 +345,8 @@ this week or Advance).
 
 *Its look was rebuilt round the next fight in D433 (`06` §6.13): the same parts, laid out with his card on the left (About
 and Stats on tabs), the offers as posters or the booked fight counting down in the middle, the news and his fights on
-the right, a tab bar along the top and icons on the calendar. The list below is what's on it; §6.13 is where.*
+the right, a tab bar along the top and icons on the calendar. Since D562 it's your gym in 3D (§14.9): the same parts again,
+each opened from a thing in the room, and Advance reads "Skip ahead". The list below is what's on it.*
 
 - **Top bar:** his name and nickname, age, amateur record (and pro once he's turned pro), his coach, the date and the week.
 - **The fighter:** the body figure showing any injury (as fight night would see it), how he feels (fresh, a little tired,
@@ -2306,12 +2307,12 @@ where it's worked out in `sim/world/career.gd` (`refresh_repute`, `_his_repute`,
 coaches' button in `ui/coaches_view.gd`, the hub's line in `ui/career_hub.gd` (`gym_text`). Tests:
 `tests/sim/world/test_gym_repute.gd`, `tests/ui/test_gym_page.gd`. Then update this section and D446.
 
-### 14.9 The living gym (D561)
+### 14.9 The living gym (D561, D562)
 
 Kyle picked the *Living gym* career from the five D560 looks (2026-12-28: "And then I kind of like the living gym
 career"): the career's screen is your gym in 3D with your men training in it, and things in the room to click.
 
-**The gym in 3D** (`game/living_gym.gd`, D561, the first piece; no screen uses it yet). It's built from the gym's own
+**The gym in 3D** (`game/living_gym.gd`, D561, the first piece). It's built from the gym's own
 state, so what you've paid for is what you see:
 
 - **The place.** The garage is brick with a roll-up door and one bare bulb, the unit white block with strip lights and a
@@ -2331,3 +2332,39 @@ Presentation only: fights and careers are unchanged (no golden re-pin).
 `VIEW_FROM`, `VIEW_FOV`, `CLOSE`), each place's colours and light (`PLACES`) and each room's drawing (`_ring`, `_bag_area`
 and so on, by level) in `game/living_gym.gd`; the drills and their pace (`DRILLS`, `TICKS_A_SECOND`) in `game/gym_man.gd`.
 **Tests:** `tests/game/test_living_gym.gd`. **Pictures:** `tools/gym_preview.gd` (the three places, `--close` for each room).
+
+**The main career screen** (D562, `ui/career_hub.gd` on `ui/gym_view.gd`; Kyle's five picks, 2026-12-28: "It becomes the
+main career screen", "Every room, every level, every place", "One wide view, moves in when you click", "A few seconds of
+the week, skippable", "Things in the gym, plus a small menu"). It takes the place of the hub of §10.3 and `06` §6.13;
+everything that was on the hub is still here, opened from a thing in the room:
+
+| Click | You get |
+|---|---|
+| The noticeboard (its tag counts what's waiting) | The offers as posters, or the booked fight counting down, and your stable's fights |
+| Your lad | His card, with About and Stats |
+| The TV | The news from his division, and the ways to Rankings, His division and Promotions |
+| The trophy shelf (a cup for each medal, one for a belt) | His fights, and Champions and legends |
+| Your desk, or yourself | The gym's money, name, coaches and stable, his savings, and the ways into the gym's page |
+| A room | What it does now and at the next level, and the way to build on it |
+| Another fighter or a coach | Who he is, with his face |
+| The door | The coaches looking for work |
+
+- **Always up:** his name, record and the date along the top with a thin menu (Floor plan, His division, Rankings,
+  Promotions, History, Coach's Notebook, Save and quit); *This week* down the left with his plan, *Run this week*, *Skip
+  ahead* (the old Advance) or *Go to camp*; the coming weeks along the bottom. A click on the floor, Close or Esc goes back
+  out to the whole gym.
+- **Who's in the gym** (`game/gym_cast.gd`): your lad where his week plan trains most (the recovery room while he's hurt),
+  your stable and the gym's lads where their styles train, somebody beside him to spar with first, each coach by his room
+  and you by your desk. At most 9 fighters are drawn (`MOST`), so the browser keeps up.
+- **Running a week** plays a few seconds of it: day turns to night and back while they train faster, then what happened
+  comes up where it happened (what he learned over him, the rent at the desk, offers at the board, a new room over
+  itself). A click or any key skips it. *Skip ahead* plays the weeks it ran as one, a little longer. Tips wait until it's
+  gone by, and there's no fade between weeks: you never leave the gym.
+- **Tags:** with more than 12 up, the other men's and the coaches' names only show under the mouse.
+
+**To change it:** what each tag says (`gym_tags`), what comes up after a week (`week_notes`, `NOTES_MOST`) and the cards'
+widths (`WEEK_WIDTH`, `PANEL_WIDTH`, `BOARD_WIDTH`) in `ui/career_hub.gd`; how long a week plays, how fast the camera moves
+and when names hide (`PASS_SECONDS`, `PASS_EACH_MORE`, `PASS_MOST`, `PASS_SPEED`, `MOVE_SECONDS`, `NOTE_SECONDS`,
+`MOST_TAGS`) in `ui/gym_view.gd`; who trains where (`KIND_ROOMS`, `STYLE_ROOMS`, `COACH_ROOMS`) in `game/gym_cast.gd`.
+**Tests:** `tests/ui/test_living_gym_screen.gd`, with the hub's own in `tests/ui/test_career_screens.gd` and
+`tests/ui/test_hub_rebuild.gd`. **Pictures:** `tools/hub_shots.gd`.
