@@ -200,7 +200,7 @@ func test_the_damage_numbers_are_always_up_beside_the_figure_and_tab_gives_the_w
 	assert_true(hud.feed.details, "the whole feed with its odds")
 
 
-func test_the_win_chance_bar_starts_even_and_the_momentum_card_says_who_has_it() -> void:
+func test_the_win_chance_bar_starts_even_and_the_activity_card_goes_down_with_a_dialog() -> void:
 	var sim: FightSim = _sim()
 	var hud := FightHud.new()
 	add_child_autofree(hud)
@@ -208,12 +208,11 @@ func test_the_win_chance_bar_starts_even_and_the_momentum_card_says_who_has_it()
 	hud._process(0.1)
 	assert_almost_eq(hud._win.red, 0.5, 0.0001, "nothing in it at the first bell (D551)")
 	assert_eq(hud._win.labels(), ["50%", "50%"])
-	assert_eq(hud._momentum_leader.text, "EVEN")
-	assert_eq(FightHud.momentum_words(sim, 0, 0), "↑ WRESTLER", "up while your man has it (D552)")
-	assert_eq(FightHud.momentum_words(sim, 1, 0), "↓ KICKER")
-	assert_true(hud._momentum_panel.visible)
+	assert_eq(hud._activity_round.text, "ROUND 1 · LANDED")
+	assert_eq([hud._landed[0].text, hud._landed[1].text], ["0", "0"], "nothing landed yet (D560)")
+	assert_true(hud._activity_panel.visible)
 	hud.show_dialog("End of round 1", "", [["Start round 2", func() -> void: pass]], null, true)
-	assert_false(hud._momentum_panel.visible, "down with the other pieces while a dialog is up")
+	assert_false(hud._activity_panel.visible, "down with the other pieces while a dialog is up")
 
 
 func test_each_call_shows_how_often_it_has_worked_this_fight() -> void:

@@ -9,7 +9,7 @@ const PATH := "res://ui/fonts/SairaSemiCondensed-Bold.ttf"
 const GLASS := Color(0.047, 0.086, 0.149, 0.88)
 const LINE := Color(0.47, 0.7, 1.0, 0.18)
 const TILE := Color(1.0, 1.0, 1.0, 0.05)
-## The accent: your gas, a call being acted on, a call that's working, the momentum line.
+## The accent: your gas, a call being acted on, a call that's working.
 const TEAL := Color("#2dd4bf")
 const TEAL_TEXT := Color("#7ae8d6")
 const TEXT := Color("#e8eef6")
