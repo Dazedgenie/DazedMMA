@@ -1559,7 +1559,8 @@ func _start_combo(i: int, id: String, decision: Decision) -> void:
 	f.combo_runs = decision.combo_runs
 	if f.combo_step == 0:
 		return
-	f.combo_strikes += 1
+	if actions.get_action(id).category == "strike":
+		f.combo_strikes += 1  # A combination can end in a shot or a tie-up (D573), which isn't a follow-up strike.
 	if f.combo_step == 1:
 		f.combos_thrown += 1
 		_combos_seen[1 - i][f.combo_id] = int(_combos_seen[1 - i].get(f.combo_id, 0)) + 1
@@ -1995,6 +1996,15 @@ func meets_shot(i: int, action: Dictionary) -> bool:
 	return shot.category == "takedown" and not ActionLibrary.is_throw(shot)
 
 
+## A tie-up that steps into a strike (D574, `clinch.into_strikes`: the clinch entry) reaches from mid
+## range while the other man is throwing one: he brings himself in with it.
+func steps_into_strike(i: int, action: Dictionary) -> bool:
+	if not action.get("clinch", {}).get("into_strikes", false) or band() != Octagon.BAND_MID:
+		return false
+	var o: FighterState = fighters[1 - i]
+	return not o.is_free() and o.phase != "telegraph" and actions.get_action(o.action_id).category == "strike"
+
+
 func _land_strike(i: int, action: Dictionary) -> void:
 	var attacker: FighterState = fighters[i]
 	var defender: FighterState = fighters[1 - i]
@@ -2141,7 +2151,7 @@ func _make_contact(i: int, action: Dictionary) -> void:
 	var stopped := { "action_id": action.id }
 	if fighters[1 - i].is_down() and not action[action.category].get("downed", false):
 		stopped.reason = "opponent down"
-	elif not action.ranges.has(band()):
+	elif not action.ranges.has(band()) and not steps_into_strike(i, action):
 		stopped.reason = "out of range"
 	else:
 		var b: OddsBreakdown = _seen_coming(i, odds_breakdown(i, action.id))

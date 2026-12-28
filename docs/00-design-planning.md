@@ -385,6 +385,9 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D570 | What the discipline research should improve most in the fight AI, and what to build first (Kyle, 2026-12-28, picked "Styles that fight like themselves", then "Set-ups, habits, weapons" and "Yes, make reach count") | **Set-ups, then habits, then weapons, each its own pull request, then reach and height** | Styles that should fight differently picked nearly the same moves. `01` §50 |
 | D571 | *Finish him!* and *Cut the cage!* didn't cut off a rocked man | **A call that cuts off the cage does it on a rocked man still on his feet** | The footwork plan returned before reading the call. `01` §20.2 |
 | D572 | How the game's numbers compare with real fights | **An Against real fights block in the balance report, read only** | So style work can be checked against the sport's own figures. `01` §50.1 |
+| D573 | How often a grappler should still shoot with nothing setting it up (Kyle, 2026-12-28, picked "Rarely, about 1 in 4") | **A feint or a punch in front of most shots, with drilled entries into the shot and the tie-up** | Two out of three shots or more had nothing in front of them. `01` §50.2 |
+| D574 | Should grapplers catch a striker mid-strike (Kyle, 2026-12-28, picked "Yes, tie him up as a counter") | **Judo, jiu-jitsu and clinch fighters tie him up off his strikes, stepping in from mid range; catch-kick stays coach only** | A jiu-jitsu man almost never reached a kicker. `01` §50.3 |
+| D575 | A punch on the way out of the clinch | **The man who breaks or spins off throws one now and then** | Real fighters strike on the break. `01` §50.4 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

@@ -212,6 +212,11 @@ func odds(action_id: String) -> OddsBreakdown:
 	return _sim().odds_breakdown(index, action_id)
 
 
+## Whether this tie-up would reach from here because the other man is throwing (D574, FightSim.steps_into_strike).
+func steps_into_strike(action: Dictionary) -> bool:
+	return _sim_ref.get_ref().steps_into_strike(index, action)
+
+
 ## My odds for this action if it lands `ahead` ticks from now, with the opponent
 ## carrying on with what they're committed to (a counter into their recovery).
 func odds_ahead(action_id: String, ahead: int) -> OddsBreakdown:
