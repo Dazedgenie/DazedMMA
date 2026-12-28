@@ -11,7 +11,7 @@
 	"flags_self": [
 		{ "flag": "COMING_IN", "from": "telegraph", "to": "active" }
 	],
-	"clinch": { "base_success": 0.5 },
+	"clinch": { "base_success": 0.5, "into_strikes": true },
 	"stats": { "offense": ["clinch_control", "strength"], "defense": ["clinch_control", "footwork"] },
 	"opportunities": [
 		{ "opponent_flag": "BACK_TO_CAGE", "success_bonus": 0.15 },

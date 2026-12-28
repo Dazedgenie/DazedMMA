@@ -147,3 +147,24 @@ func test_the_fight_screen_hides_it_until_he_is_hurt() -> void:
 	sim.fighters[1].rocked_ticks = 30
 	assert_eq(FightHud.call_problem(sim, 0, call), "")
 	assert_true(FightHud.call_fits(sim, 0, call))
+
+
+## A rocked man circles away along the fence; a swarm shuts his way out (D571).
+func test_on_the_call_he_cuts_the_cage_off_on_a_rocked_man() -> void:
+	var called: int = 0
+	var alone: int = 0
+	for n in SEEDS:
+		for on_call: bool in [true, false]:
+			var sim: FightSim = _boxer(SEED + n)
+			sim.fighters[0].pos = Vector2(1.6, 0.0)
+			sim.fighters[1].pos = Vector2(3.4, 0.0)
+			sim.fighters[1].rocked_ticks = 120  # Rocked the whole 6 s.
+			if on_call:
+				sim.submit(FightCommand.live_call(sim.now, 0, "finish_him"))
+			_ticks(sim, SWARM_TICKS)
+			if on_call:
+				called += sim.cutting_ticks[0]
+			else:
+				alone += sim.cutting_ticks[0]
+	assert_eq(alone, 0, "on his own he doesn't cut off a rocked man")
+	assert_gt(called, 0, "on the call he does")

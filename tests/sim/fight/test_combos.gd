@@ -205,7 +205,8 @@ func test_strikers_throw_the_combinations_in_their_profile_and_nothing_else() ->
 					if combo != "":
 						assert_has(f.combos, combo, "%s only throws his own combinations" % f.name)
 						assert_eq(e.data.action_id, sim.combos.move(combo, int(e.data.step)), "%s: the %s's move %d" % [f.name, combo, int(e.data.step)])
-						assert_eq(last, sim.combos.move(combo, int(e.data.step) - 1), "%s: straight after the move before it" % f.name)
+						if int(e.data.step) > 0:  # A punch that sets up a shot names its combination from the start (D573).
+							assert_eq(last, sim.combos.move(combo, int(e.data.step) - 1), "%s: straight after the move before it" % f.name)
 					last = e.data.action_id
 			thrown += sim.fighters[0].combos_thrown
 		assert_gt(thrown, 0, "%s throws combinations" % pair[0])
@@ -225,6 +226,8 @@ func test_the_boxer_mixes_his_combinations_up() -> void:
 func test_fighters_with_no_combinations_never_throw_one() -> void:
 	for n in 3:
 		var sim := FightSim.new(SEED + n, _roster.make_pair("wrestler", "judoka"), _actions)
+		for f in sim.fighters:
+			f.combos = []  # Their drilled entries into shots and tie-ups taken out (D573).
 		sim.run_to_end()
 		for i in 2:
 			assert_eq(sim.fighters[i].combos_thrown, 0, "%s has no combinations in his profile" % sim.fighters[i].name)
