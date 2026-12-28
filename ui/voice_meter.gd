@@ -6,9 +6,9 @@ extends Control
 
 const SHAKE_SECONDS: float = 0.45
 const SHAKE_PIXELS: float = 6.0
-const BACK := Color(1, 1, 1, 0.1)
+const BACK := DashboardLook.TRACK  # D550
 const GARBLED_ZONE := Color("#ff6b6b", 0.25)
-const FILL := Color("#e9ecef")
+const FILL := DashboardLook.TEAL  # D550
 const FILL_GARBLED := Color("#ff6b6b")
 
 var value: float = LiveCalls.VOICE_MAX:

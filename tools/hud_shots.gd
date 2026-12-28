@@ -58,6 +58,7 @@ func _take(shot: Array) -> void:
 		if sim.is_over():
 			break
 		_main.driver.step()
+		_main.hud._momentum.sample(sim)  # In play the momentum line samples every frame (D552).
 		if String(shot[4]) == "break":
 			if _main.state == _main.ROUND_BREAK:
 				found = true

@@ -183,20 +183,45 @@ func test_a_call_short_of_voice_stays_on_the_row_dimmed() -> void:
 	assert_eq(hud.call_button("takedown").tooltip_text, "not enough voice")
 
 
-func test_the_damage_numbers_show_only_with_the_details() -> void:
+func test_the_damage_numbers_are_always_up_beside_the_figure_and_tab_gives_the_whole_feed() -> void:
 	var sim: FightSim = _sim()
 	var hud := FightHud.new()
 	add_child_autofree(hud)
 	hud.watch(FightDriver.new(sim))
 	hud._process(0.1)
-	assert_false(hud._readouts[0].visible, "the figure's colours only (D463)")
-	assert_eq(hud._figures[1].tooltip_text, "HEAD 100% · BODY 100% · LEGS 100%", "hovering the figure gives them")
+	assert_true(hud._readouts[0].visible, "the dashboard shows the numbers all the time (D551; Tab only before, D463)")
+	assert_eq(hud._area_labels[1][2].text, "LEGS 100%")
+	assert_eq(hud._figures[1].tooltip_text, "HEAD 100% · BODY 100% · LEGS 100%", "hovering the figure gives them too")
+	assert_eq(hud._gas_labels[0].text, "GAS 100%")
 	assert_false(hud.feed.details)
 	hud.feed.pinned = true  # The feed's ALL · TAB button, as Tab held does.
 	hud._process(0.1)
 	assert_true(hud.details_shown())
-	assert_true(hud._readouts[0].visible)
-	assert_true(hud.feed.details, "and the whole feed with its odds")
+	assert_true(hud.feed.details, "the whole feed with its odds")
+
+
+func test_the_win_chance_bar_starts_even_and_the_momentum_card_says_who_has_it() -> void:
+	var sim: FightSim = _sim()
+	var hud := FightHud.new()
+	add_child_autofree(hud)
+	hud.watch(FightDriver.new(sim))
+	hud._process(0.1)
+	assert_almost_eq(hud._win.red, 0.5, 0.0001, "nothing in it at the first bell (D551)")
+	assert_eq(hud._win.labels(), ["50%", "50%"])
+	assert_eq(hud._momentum_leader.text, "EVEN")
+	assert_eq(FightHud.momentum_words(sim, 0, 0), "↑ WRESTLER", "up while your man has it (D552)")
+	assert_eq(FightHud.momentum_words(sim, 1, 0), "↓ KICKER")
+	assert_true(hud._momentum_panel.visible)
+	hud.show_dialog("End of round 1", "", [["Start round 2", func() -> void: pass]], null, true)
+	assert_false(hud._momentum_panel.visible, "down with the other pieces while a dialog is up")
+
+
+func test_each_call_shows_how_often_it_has_worked_this_fight() -> void:
+	assert_eq(FightHud.outcome_words([]), ["", DashboardLook.MUTED], "never called: blank (D553)")
+	assert_eq(FightHud.outcome_words([2, 1, 0, 0]), ["", DashboardLook.MUTED], "taken, but nothing came of it yet")
+	assert_eq(FightHud.outcome_words([4, 4, 4, 3]), ["3/4", DashboardLook.TEAL_TEXT], "mostly working: teal")
+	assert_eq(FightHud.outcome_words([3, 3, 3, 1]), ["1/3", DashboardLook.AMBER], "mostly not: amber")
+	assert_eq(FightHud.outcome_words([2, 2, 2, 1]), ["1/2", DashboardLook.MUTED])
 
 
 func test_the_corner_card_shows_the_plan_and_each_rule_with_how_sharp_and_whether_ready() -> void:
