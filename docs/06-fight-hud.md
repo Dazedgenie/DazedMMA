@@ -657,10 +657,10 @@ unchanged (no golden re-pin).
 
 | Piece | Now | Code |
 |---|---|---|
-| The look (D550) | Navy glass tiles with a faint blue edge, one teal accent for what's yours and what's working (your gas, the call being acted on, a call that's working, the momentum line), amber for what's going badly, the corners' red and blue for names; Saira Semi Condensed Bold for headings and numbers. The dialogs (the bell, the round break, the menu, the towel) take the font | `ui/dashboard_look.gd`, `FightTheme` |
+| The look (D550) | Navy glass tiles with a faint blue edge, one teal accent for what's yours and what's working (your gas, the call being acted on, a call that's working), amber for what's going badly, the corners' red and blue for names; Saira Semi Condensed Bold for headings and numbers. The dialogs (the bell, the round break, the menu, the towel) take the font | `ui/dashboard_look.gd`, `FightTheme` |
 | Top bar (D551) | Still one bar across the top middle: each man's small body figure (D150, kept for its hit flash and rocked pulse), his name in his corner's colour, his gas as a bar (teal for your man) with **GAS 81%** beside it, and **HEAD / BODY / LEGS %** (what's left, as the figure's readout always said, D463) as three chips under it, all the time now. In the middle the round and the clock, the judges' lean on this round ("THIS ROUND ≈ 10-9 KICKER"), and the **win chance bar**: red from the left, blue from the right, each with its % | `FightHud._bug_side`, `FightHud._centre_block`, `ui/win_chance_bar.gd` |
 | Win chance (D551) | Your assistant's rough read, not the fight's own odds: the average judge's card so far (whole rounds, and the round so far by how far it's gone; under PRIDE's whole-fight judging the lean either way), counting for more as the time runs out, plus what's gone of each man's head, body and legs, what's left of his gas, and a man rocked or down, through a logistic curve. 50% at the first bell whatever the men, so it never gives away what scouting hasn't found (D401); never under 3% or over 97% while the fight's on. Losing the first round of three on all three cards, a little more hurt, reads about 25% | `sim/fight/win_read.gd` |
-| Momentum (D552) | A small card in the top left, your corner's card under it: a line of who's been winning the exchanges over the last 90 s of fight time, up when your man is. Each point is the judges' points (Judging: what lands and hurts, rocks, knockdowns, takedowns, control) each man scored over the 20 s before it, his minus the other's, reaching the top or bottom at 30 points; the corner says "↑ KICKER", "↓ BOXER" or "EVEN" | `ui/momentum_line.gd`, `FightHud._build_momentum`, `FightHud.momentum_words` |
+| Momentum (D552), **replaced by the round's activity (D560, §6.21)** | A small card in the top left, your corner's card under it: a line of who's been winning the exchanges over the last 90 s of fight time, up when your man is. Each point is the judges' points (Judging: what lands and hurts, rocks, knockdowns, takedowns, control) each man scored over the 20 s before it, his minus the other's, reaching the top or bottom at 30 points; the corner says "↑ KICKER", "↓ BOXER" or "EVEN" | gone with D560 |
 | Calls (D553) | Along the bottom, the full width: the voice line on top, then one row of the calls that work from here (as D462), each button 146 px with its key and, **under the key, how often it's worked this fight**: "3/4" for 3 won of the 4 exchanges that came of it (CallOutcomes, D257: a move working, a spell of focus going his way), teal from 60%, amber at a third or less, blank until one has. Long names wrap onto two lines. The call being acted on fills teal. "TAB · ALL THE NUMBERS" sits at the end of the voice line | `FightHud._add_call_button`, `FightHud.outcome_words`, `FightHud._refresh_outcomes` |
 | Key moments and the shout (D554) | The key moments sit bottom left just over the calls (the latest two or so; Tab or ALL · TAB runs them up to under your corner's card with the odds, as D464). The other corner's shout sits bottom right over the calls; yours stays under your side of the bar, in teal. The ground drawing and the grips (D210, D265) sit over the key moments on the left | `FightHud._build`, `FightFeed` |
 
@@ -669,12 +669,30 @@ right, the danger meter over the calls, the round break down the right.
 
 **To change it:** the colours and the font (`GLASS`, `LINE`, `TEAL`, `AMBER`, `RED`, `BLUE` …, `PATH`) in
 `ui/dashboard_look.gd`; the win chance's weights (`SCORE_WEIGHT`, `LATE_WEIGHT`, `HEAD_WEIGHT`, `BODY_WEIGHT`,
-`LEGS_WEIGHT`, `GAS_WEIGHT`, `ROCKED_WEIGHT`, `DOWN_WEIGHT`, `FLOOR`) in `sim/fight/win_read.gd`; the momentum line's window,
-swing, scale and how even counts as even (`WINDOW_SECONDS`, `SWING_SECONDS`, `SCALE`, `EVEN_WITHIN`) in
-`ui/momentum_line.gd`; the sizes (`BUG_HEIGHT`, `CENTRE_WIDTH`, `MOMENTUM_WIDTH`, `MOMENTUM_HEIGHT`, `FEED_WIDTH`,
+`LEGS_WEIGHT`, `GAS_WEIGHT`, `ROCKED_WEIGHT`, `DOWN_WEIGHT`, `FLOOR`) in `sim/fight/win_read.gd`; the sizes (`BUG_HEIGHT`, `CENTRE_WIDTH`, `FEED_WIDTH`,
 `FEED_BOTTOM`, `FEED_HEIGHT`, `CALL_HEIGHT`, `CALL_WIDTH`) and how often the calls' counts are worked out
 (`OUTCOMES_EVERY`) at the top of `ui/fight_hud.gd`.
-**Screenshots:** `tools/hud_shots.gd` as in §6.17 (it now feeds the momentum line as it plays).
+**Screenshots:** `tools/hud_shots.gd` as in §6.17.
 **Tests:** `tests/sim/fight/test_win_read.gd` (even at the first bell, the two adding up to one, a man badly hurt well
 behind, a lead on the cards counting more late, never certain), `tests/ui/test_fight_hud.gd` (the numbers always up,
-the bar even at the start, the momentum card's words and going down with a dialog, each call's count and colour).
+the bar even at the start, each call's count and colour).
+
+### 6.21 The round's activity (D560)
+Kyle, 2026-12-28, asked for five more looks (https://claude.ai/artifact/HPzGfQPte1TX1hikk4G77d: Timeline, Living gym, Hand
+of cards, Messages and Fight tape, each over a real fight). For the fight screen Kyle kept the dashboard and took one piece
+of Timeline: "lets replace the momentum in the current with top left style bar from timeline with activity but only for
+the current round". It sits where the momentum line (D552) was, over your corner's card. Presentation only: fights are
+unchanged (no golden re-pin).
+
+- **What it shows:** this round from bell to bell, left to right, the part still to come a shade darker and a white line
+  at now. Every strike that lands is a bar in the striker's colour, your man's going up from the middle and the other
+  man's going down, as tall as it hurt (full height at 14 damage). A **knockdown** runs the whole height in the colour of
+  the man who landed it. A **takedown**, or a **hold locking in**, is a hollow bar. Misses, blocks and grips aren't drawn.
+- **Over it:** "ROUND 2 · LANDED" and the strikes each man has landed this round, red then blue.
+- **A new round starts it empty.** It goes down with the other pieces while a dialog is up; the round break has its own bars.
+
+**To change it:** the bars (`FULL_DAMAGE`, `LEAST`, `BAR_WIDTH`, `KNOCKDOWN_WIDTH`, `GRAPPLE_HEIGHT`, `GRAPPLE_WIDTH`) and what
+counts (`_take`) in `ui/round_activity.gd`; the card's size (`ACTIVITY_WIDTH`, `ACTIVITY_HEIGHT`) at the top of
+`ui/fight_hud.gd` and its heading in `FightHud._build_activity`.
+**Tests:** `tests/ui/test_round_activity.gd` (where a bar goes, taller for a harder shot, whose a knockdown is, what isn't
+drawn, empty every round), `tests/ui/test_fight_hud.gd` (the card's heading and counts, going down with a dialog).
