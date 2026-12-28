@@ -399,6 +399,9 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D581 | Boxers have no way to the body from range | **A jab to the body for the boxer, volume and counter styles** | Boxers jab the body early. `01` §51.3 |
 | D582 | Who goes after a hurt leg or body (Kyle, 2026-12-28, picked "Specialists a lot, others a bit") | **`tendencies.hunts` per fighter, 1 by default; a leg hunter walks a limp down** | A limp is worth taking. `01` §51.4 |
 | D583 | Body and head kicks against a wrestler | **Thrown less the more he likes to wrestle** | A caught kick is a takedown. `01` §51.5 |
+| D584 | Reach and height did nothing in a fight (Kyle, 2026-12-28, picked "Yes, make reach count" and "A clear but modest edge"; left-handers "Later, on its own") | **On the feet, a longer man hits more often from long and mid range and a shorter one inside; 10 cm of reach wins about 56% between two equal men** | Reach is a real edge but not a decisive one. `01` §52 |
+| D585 | Height | **A taller man's head is harder to hit, and a shorter man shoots on him more easily** | A small edge each way, on top of reach. `01` §52 |
+| D586 | Should a longer man also stand further off? | **No** | Tried it: he ended up backing away all fight and lost more often than he won. `01` §52.3 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
