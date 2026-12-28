@@ -495,6 +495,19 @@ const SETUP_PER_IQ: float = 0.6
 const FEINT_FOLLOW_TICKS: int = 3
 const BLIND_READ: float = 0.3
 const BIT_READ: float = 0.5
+## Setting up a shot with a punch (D573, docs/01 §50.2). A shot that would be blind, or a tie-up with
+## no strike or feint just before it from a man who drills one (data/combos), is set up by a feint
+## (setup_chance, as before) or else by a punch (SETUP_PUNCH), so about 1 in 4 goes straight in for an
+## average man (Kyle's pick), fewer for a smart one.
+const SETUP_PUNCH: float = 0.35
+const SETUP_MAX: float = 0.95
+## The punches that come first when he drills no combination into the move.
+const SETUP_PUNCHES: Array[String] = ["jab", "cross", "overhand", "hook"]
+## The punch on the way out of the clinch (D575): after a clean break or a spin off the fence, on a
+## chance of BREAK_STRIKE_BASE + BREAK_STRIKE_PER_IQ × Fight IQ / 100, within BREAK_STRIKE_TICKS.
+const BREAK_STRIKE_BASE: float = 0.2
+const BREAK_STRIKE_PER_IQ: float = 0.4
+const BREAK_STRIKE_TICKS: int = 6
 ## Striker feints by style (D236, Kyle: "Both, by style", docs/01 §29.6). Fighters who don't
 ## lean outside (Range 0 or more) set their strikes up: about to lead with anything but a jab,
 ## they feint first on a chance of STRIKE_SETUP_BASE + STRIKE_SETUP_PER_IQ × Fight IQ / 100 and
@@ -1025,9 +1038,15 @@ func _opening(view: FightView, layer: DecisionLayer) -> Decision:
 	var options: Array[String] = []
 	var weights: Array[float] = []
 	var reasons: Array[String] = []
-	for id in view.me.repertoire:
+	var openers: Array[String] = view.me.repertoire.duplicate()
+	if not openers.has(CLINCH_ENTRY) and _all_moves(view).has(CLINCH_ENTRY):
+		openers.append(CLINCH_ENTRY)  # A grappler catches a man mid-strike with a tie-up too (D574).
+	for id in openers:
 		var action: Dictionary = view.actions.get_action(id)
-		if (action.category != STRIKE and action.category != TAKEDOWN) or not _usable(view, action):
+		if id == CLINCH_ENTRY:
+			if not (_usable(view, action) or (_band == Octagon.BAND_MID and view.steps_into_strike(action))):
+				continue
+		elif (action.category != STRIKE and action.category != TAKEDOWN) or not _usable(view, action):
 			continue
 		var b: OddsBreakdown = view.odds_ahead(id, _ticks_to_land(view, id))
 		if b.chance <= 0.0:
@@ -1067,7 +1086,9 @@ func _meet_advance(view: FightView, layer: DecisionLayer) -> Decision:
 		return null  # Still too far for anything to land.
 	var options: Array[String] = []
 	var weights: Array[float] = []
-	if not _strikes(view, layer, options, weights):
+	_strikes(view, layer, options, weights)
+	_tie_up_walking_in(view, layer, options, weights)
+	if options.is_empty():
 		return null  # Not in reach yet.
 	_met_advance = true
 	var outside: float = clampf(-_lean(view, layer, StyleLeanings.RANGE) / 100.0, 0.0, 1.0)
@@ -1080,6 +1101,18 @@ func _meet_advance(view: FightView, layer: DecisionLayer) -> Decision:
 	if view.roll() >= chance:
 		return null
 	return Decision.new(options[_pick(view, weights)], DecisionLayer.AI, "meets him coming in")
+
+
+## A man walking in can be met with a tie-up by someone who wants it on the inside (D574).
+func _tie_up_walking_in(view: FightView, layer: DecisionLayer, options: Array[String], weights: Array[float]) -> void:
+	var action: Dictionary = view.actions.get_action(CLINCH_ENTRY)
+	if not _all_moves(view).has(CLINCH_ENTRY) or not _usable(view, action):
+		return
+	var b: OddsBreakdown = _odds(view, CLINCH_ENTRY)
+	var w: float = _score(view, layer, action, _seen_chance(view, action, b), _plain_chance(b), false)
+	if w > 0.0:
+		options.append(CLINCH_ENTRY)
+		weights.append(w)
 
 
 ## The strikes that reach from here and their scores, into `options` and `weights`: false if none.
@@ -1114,9 +1147,10 @@ func _lead(view: FightView, layer: DecisionLayer) -> Decision:
 	var id: String = options[_pick(view, weights)]
 	if _waits(view, layer, id):
 		return DecisionLayer.IDLE
-	if _feints_first(view, id):
-		_follow = { "kind": TELL, "id": id, "until": view.now + _feint_ticks(view) + FEINT_FOLLOW_TICKS, "reason": "shoots off the feint" }
-		return Decision.new(FightSim.FEINT, DecisionLayer.AI, "feints to set up the %s" % String(view.actions.get_action(id).name).to_lower())
+	if _wants_set_up(view, id):
+		var first: Decision = _set_up_first(view, id)
+		if first != null:
+			return first
 	if _feints_before_strike(view, layer, id):
 		_follow = { "kind": TELL, "id": id, "until": view.now + _feint_ticks(view) + FEINT_FOLLOW_TICKS, "reason": "throws off the feint" }
 		return Decision.new(FightSim.FEINT, DecisionLayer.AI, "feints to set up the %s" % String(view.actions.get_action(id).name).to_lower())
@@ -1139,11 +1173,85 @@ func _waits(view: FightView, layer: DecisionLayer, id: String) -> bool:
 	return view.roll() >= sense.goes_for(view, action, _seen_chance(view, action, _odds(view, id)))
 
 
-## A takedown it's about to lead with would be blind (D131): does it feint first?
-func _feints_first(view: FightView, id: String) -> bool:
-	if not view.actions.has(FightSim.FEINT) or not _usable(view, view.actions.get_action(FightSim.FEINT)) or not view.would_be_blind(id):
-		return false
-	return view.roll() < setup_chance(view.me)
+## Is this lead one to set up first (D573)? A shot with nothing in front of it (a blind shot, D131),
+## or a tie-up with no strike or feint just before it from a man who drills one into it.
+func _wants_set_up(view: FightView, id: String) -> bool:
+	if view.would_be_blind(id):
+		return true
+	return id == CLINCH_ENTRY and view.me.set_up_until < view.now and _drills_into(view, id)
+
+
+## True when one of the fighter's combinations ends in this move.
+func _drills_into(view: FightView, id: String) -> bool:
+	for combo: String in view.me.combos:
+		if view.combos.has(combo) and view.combos.move(combo, view.combos.length(combo) - 1) == id:
+			return true
+	return false
+
+
+## Sets the shot or tie-up up first: a feint (setup_chance), or else a punch (SETUP_PUNCH), thrown
+## as the start of a drilled combination into it when he has one. null when he goes straight in.
+func _set_up_first(view: FightView, id: String) -> Decision:
+	var r: float = view.roll()
+	if r >= set_up_chance(view.me):
+		return null
+	var grapple: String = String(view.actions.get_action(id).name).to_lower()
+	var verb: String = "ties up" if id == CLINCH_ENTRY else "shoots"
+	var feint: bool = view.actions.has(FightSim.FEINT) and _usable(view, view.actions.get_action(FightSim.FEINT))
+	if feint and r < setup_chance(view.me):
+		return _feint_into(view, id, "%s off the feint" % verb, grapple)
+	var drilled: Decision = _drilled_entry(view, id)
+	if drilled != null:
+		drilled.reason = "sets up the %s with the %s" % [grapple, String(view.actions.get_action(drilled.action_id).name).to_lower()]
+		return drilled
+	var options: Array[String] = []
+	var weights: Array[float] = []
+	for punch in SETUP_PUNCHES:
+		if view.me.repertoire.has(punch) and _usable(view, view.actions.get_action(punch)):
+			options.append(punch)
+			weights.append(maxf(0.01, float(view.me.tendencies.get(punch, 1.0))))
+	if options.is_empty():
+		return _feint_into(view, id, "%s off the feint" % verb, grapple) if feint else null
+	var first: String = options[_pick(view, weights)]
+	var named: String = String(view.actions.get_action(first).name).to_lower()
+	_follow = { "kind": TELL, "id": id, "until": view.now + _move_ticks(view, first) + FEINT_FOLLOW_TICKS, "reason": "%s behind the %s" % [verb, named] }
+	return Decision.new(first, DecisionLayer.AI, "sets up the %s with the %s" % [grapple, named])
+
+
+func _feint_into(view: FightView, id: String, after: String, grapple: String) -> Decision:
+	_follow = { "kind": TELL, "id": id, "until": view.now + _feint_ticks(view) + FEINT_FOLLOW_TICKS, "reason": after }
+	return Decision.new(FightSim.FEINT, DecisionLayer.AI, "feints to set up the %s" % grapple)
+
+
+## The first punch of a drilled combination ending in this move, running on as a whole (D133, D573):
+## of those whose punch can be thrown from here, weighted by their moves' tendencies and how often
+## each has been thrown already. null when he drills none that starts from here.
+func _drilled_entry(view: FightView, id: String) -> Decision:
+	var f: FighterState = view.me
+	var options: Array[String] = []
+	var weights: Array[float] = []
+	for combo: String in f.combos:
+		if not view.combos.has(combo) or view.combos.move(combo, view.combos.length(combo) - 1) != id:
+			continue
+		var first: String = view.combos.move(combo, 0)
+		if not f.repertoire.has(first) or not _usable(view, view.actions.get_action(first)):
+			continue
+		var moves: Array = view.combos.get_combo(combo).moves
+		var w: float = 0.0
+		for move: String in moves:
+			w += float(f.tendencies.get(move, 1.0))
+		w = w / moves.size() * pow(COMBO_FRESH, int(_combos_used.get(combo, 0)))
+		if w > 0.0:
+			options.append(combo)
+			weights.append(w)
+	if options.is_empty():
+		return null
+	var combo: String = options[_pick(view, weights)]
+	_combos_used[combo] = int(_combos_used.get(combo, 0)) + 1
+	var d := Decision.new(view.combos.move(combo, 0), DecisionLayer.AI, "combination")
+	d.combo = combo
+	d.combo_runs = true
+	return d
 
 
 ## About to lead with a strike (D236): a fighter who doesn't lean outside feints first, now and
@@ -1182,11 +1290,22 @@ static func setup_chance(f: FighterState) -> float:
 	return clampf(SETUP_BASE + SETUP_PER_IQ * f.effective_stat("fight_iq") / 100.0, 0.0, 1.0)
 
 
+## Chance to set a shot or tie-up up at all, by a feint or a punch (D573): SETUP_PUNCH on top of
+## the feint's.
+static func set_up_chance(f: FighterState) -> float:
+	return clampf(SETUP_PUNCH + setup_chance(f), 0.0, SETUP_MAX)
+
+
 ## Ticks a feint takes this fighter from start to finish.
 func _feint_ticks(view: FightView) -> int:
+	return _move_ticks(view, FightSim.FEINT)
+
+
+## Ticks a move takes this fighter from start to finish.
+func _move_ticks(view: FightView, id: String) -> int:
 	var ticks: int = 0
 	for phase: String in ActionLibrary.PHASES:
-		ticks += view.phase_ticks(FightSim.FEINT, phase)
+		ticks += view.phase_ticks(id, phase)
 	return ticks
 
 
@@ -2058,7 +2177,8 @@ func cutting(view: FightView, layer: DecisionLayer) -> float:
 ##    close to the fence, the side toward the middle (0); in open space their own way,
 ##    thought again every SWITCH_EVERY ticks.
 ##  - Cutting off (0–1): pressing or holding, step sideways to stay between the opponent
-##    and the middle. Not while giving ground, rocked, or swarming a hurt opponent.
+##    and the middle. Not while giving ground, rocked, or swarming a hurt opponent, except
+##    that a call that cuts (Finish him!, Cut the cage!) cuts off a rocked man (D571).
 func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 	var me: FighterState = view.me
 	var o: FighterState = view.opponent
@@ -2075,6 +2195,11 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 		return
 	if o.rocked_ticks > 0 or o.down_ticks > 0:
 		out.circle = 0.0
+		var hunting: float = layer.calls.cut_focus() if o.down_ticks <= 0 else -1.0
+		if hunting >= 0.0:
+			# Finish him! (D482) or Cut the cage! on a rocked man: he's still on his feet and can circle away (D571).
+			out.cut = hunting
+			out.anywhere = true
 		return
 	if _feet_at != view.now:  # preferred_distance didn't get as far this tick.
 		_feet_at = view.now
@@ -2388,6 +2513,7 @@ func on_event(view: FightView, event: FightEvent, layer: DecisionLayer) -> void:
 			_new_round()
 		FightEvent.POSITION_CHANGED:
 			_moved_position()
+			_punch_on_the_break(view, event)
 			_spot_since = event.tick
 			_guard_danger = -1.0
 			if event.actor >= 0 and event.data.roles[event.actor] == PositionLibrary.TOP:
@@ -2401,6 +2527,16 @@ func on_event(view: FightView, event: FightEvent, layer: DecisionLayer) -> void:
 	for tell: Dictionary in _tells[event.type]:
 		if _triggers.matches(tell.trigger, event, me) and not view.me.is_rocked() and view.roll() < tell.chance * caught_fade(tell.action):
 			_follow = { "kind": TELL, "id": tell.action, "until": event.tick + tell.ticks, "reason": "tell: %s" % tell.name }
+
+
+## He broke the clinch or spun off the fence: now and then a punch on the way out (D575).
+func _punch_on_the_break(view: FightView, event: FightEvent) -> void:
+	if event.actor != view.index or event.data.get("failed", false) or not view.is_standing() or view.me.is_rocked():
+		return
+	if event.data.action_id != "clinch_break" and event.data.action_id != FightSim.SPIN_OFF:
+		return
+	if view.roll() < BREAK_STRIKE_BASE + BREAK_STRIKE_PER_IQ * view.me.effective_stat("fight_iq") / 100.0:
+		_follow = { "kind": COMBO, "until": event.tick + BREAK_STRIKE_TICKS, "last": "", "why": "on the break" }
 
 
 ## The opponent started a move: does this fighter read it, and when does it register?

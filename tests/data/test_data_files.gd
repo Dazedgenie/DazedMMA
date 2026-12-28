@@ -232,6 +232,8 @@ func test_values_come_from_the_allowed_lists() -> void:
 			problems.append("action '%s': strike.push_m is metres pushed back, 0 or more" % id)
 		if action.get("strike") is Dictionary and action.strike.has("into_shots") and (not action.strike.into_shots is bool or not action.ranges.has("pocket")):
 			problems.append("action '%s': strike.into_shots (true or false, D182) is for a close strike that meets a shot from mid range" % id)
+		if action.get("clinch") is Dictionary and action.clinch.has("into_strikes") and (not action.clinch.into_strikes is bool or not action.ranges.has("pocket")):
+			problems.append("action '%s': clinch.into_strikes (true or false, D574) is for a tie-up that steps into a strike from mid range" % id)
 		if action.get("strike") is Dictionary and action.strike.has("through_cover"):
 			var through: Variant = action.strike.through_cover
 			if not through is float or through <= 0.0 or through > 1.0:
@@ -649,7 +651,7 @@ func test_fighter_profiles_are_complete_and_in_range() -> void:
 	_report(problems)
 
 
-func test_combinations_are_runs_of_standing_strikes_their_fighters_know() -> void:
+func test_combinations_are_runs_of_standing_moves_their_fighters_know() -> void:
 	var problems: Array[String] = []
 	var actions: Dictionary = _items("actions")
 	for id: String in _items("combos"):
@@ -659,10 +661,15 @@ func test_combinations_are_runs_of_standing_strikes_their_fighters_know() -> voi
 		if moves.size() < 2:
 			problems.append("%s: a combination is two moves or more" % where)
 		_expect_ids(problems, where, "actions", moves)
-		for move: Variant in moves:
-			var a: Dictionary = actions.get(move, {})
-			if not a.is_empty() and (a.category != "strike" or not a.positions.has("standing")):
-				problems.append("%s: '%s' isn't a strike thrown standing" % [where, move])
+		for n in moves.size():
+			var a: Dictionary = actions.get(moves[n], {})
+			if a.is_empty():
+				continue
+			var strike: bool = a.category == "strike"
+			var needs: Array = a.get("opportunities", []).filter(func(o: Dictionary) -> bool: return o.get("required", false))
+			var ends: bool = n == moves.size() - 1 and ((a.category == "takedown" and needs.is_empty()) or moves[n] == "clinch_entry")
+			if not a.positions.has("standing") or (not strike and not ends):
+				problems.append("%s: '%s' isn't a strike thrown standing (the last move may be a shot or a tie-up)" % [where, moves[n]])
 	var basic: Array = actions.keys().filter(func(a: String) -> bool: return actions[a].get("basic", false))
 	var roster := FighterLibrary.load_dir()
 	for id: String in _items("fighters"):

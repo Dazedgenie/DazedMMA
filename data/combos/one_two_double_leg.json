@@ -1,0 +1,6 @@
+{
+	"schema": "combo@1",
+	"id": "one_two_double_leg",
+	"name": "1-2, double leg",
+	"moves": ["jab", "cross", "double_leg"]
+}

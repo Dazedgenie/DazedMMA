@@ -239,8 +239,11 @@ func test_the_wrestler_shifts_his_stance_before_he_shoots() -> void:
 				after_shift += 1
 				assert_eq(starts[n].why, "tell: stance shift")
 	assert_gt(shots, 5, "the wrestler should shoot")
-	assert_eq(after_shift, shots, "every shot he leads with comes straight after a stance shift")
-	assert_gt(shifts, shots, "now and then the shift comes with no shot (the 10%)")
+	# Most shots are set up with a punch or a feint since D573; the rest go straight in off his tell, so
+	# the shift still gives some of them away.
+	assert_gt(float(after_shift) / shots, 0.2, "a fair share of the shots he leads with still come off a stance shift")
+	assert_lt(float(after_shift) / shots, 0.75, "but no longer all of them")
+	assert_gt(shifts, after_shift, "now and then the shift comes with no shot (the 10%)")
 
 
 # --- The range plan and the feet ---------------------------------------------------

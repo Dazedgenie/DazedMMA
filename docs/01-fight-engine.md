@@ -103,8 +103,8 @@ pinned on purpose, and the PR then shows the old and new numbers side by side.
 | Fight | Covers |
 |---|---|
 | Kicker vs Boxer, no corners (seed 35005; 35003 until D235 and 35002 until D253, each time it became a decision) | The striking engine and judges on their own: a KO for the Kicker in round 1 (since D236; a KO for the Boxer in round 2 after D235) |
-| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
-| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
+| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a KO for the Kicker in round 1 since the set-ups (D573, D574); before them a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
+| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a decision for the Wrestler since the set-ups (D573, D574); before them a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
 | The check fighters, amateur adult rules (seed 35001) | A ruleset other than pro: 3 × 3:00, a split decision |
 
 **What's pinned:** each fight's winner, result, the round and second it ended, the number of events, knockdowns, strikes
@@ -763,7 +763,7 @@ to be, how much to circle and which way, and how hard to cut the cage off. `Figh
 | Back toward the centre | An outside fighter (Range below 0) who is further from the middle than the opponent circles round the opponent toward it while giving ground or while the opponent is busy throwing, and pivots instead of backing off. Both grow with how much further out they are (all of it from 1 m further out) and with how far outside they lean (all of it at Range −100) | `CENTRE_PULL` 1.0, `CENTRE_PULL_OVER` 1.0 m and `PIVOT` 1.0 in `fighter_ai.gd` |
 | Off the fence | With the fence within 1.5 m behind them, everyone backs up less (not at all at the fence), so a pressure fighter who gets backed up plants and fights. Outside fighters also circle out: all they can for 1.5 s, toward the side nearer the middle (a coin flip when neither side is clearly more open), the moment the opponent commits to a move, or else on a chance of 50% × how far outside they lean, each tick | `FENCE_SENSE` 1.5 m, `ESCAPE_TICKS` 15 and `ESCAPE_RATE` 0.5 in `fighter_ai.gd` |
 | Changing direction | In open space (the fence more than 0.8 m away), circling fighters think again every 3 s and switch direction 40% of the time, so they don't circle the same way all fight. Closer to the fence they circle toward the middle | `SWITCH_EVERY` 30 ticks, `SWITCH_CHANCE` 0.4 and `SWITCH_FENCE` 0.8 m in `fighter_ai.gd` |
-| Cutting off the cage | Pressing or holding (not while giving ground, rocked, or swarming a hurt opponent), a fighter steps sideways toward the spot between the opponent and the middle, as far from the opponent as now. How hard: 0.6 at Range 0, ±0.4 at Range ±100. It fades in as the opponent goes from 3 m to 4 m out from the middle, because it's the fence that traps: in open space there's no way out to shut. The sideways step is × the presser's Footwork contest share. **Since D230 (§20.5)** the reach depends on the Cage cutting stat, the step leads the opponent's drift, comes before closing in, and is × Cage cutting against the opponent's Footwork | `CUT_BASE` 0.6 and `CUT_PER_RANGE` 0.4 in `fighter_ai.gd`; `CUT_FROM` 3.0 m and `CUT_FULL` 4.0 m in `sim/fight/fight_sim.gd` |
+| Cutting off the cage | Pressing or holding (not while giving ground, rocked, or swarming a hurt opponent; with *Finish him!* or *Cut the cage!* on he does cut off a rocked man who's still on his feet, D571), a fighter steps sideways toward the spot between the opponent and the middle, as far from the opponent as now. How hard: 0.6 at Range 0, ±0.4 at Range ±100. It fades in as the opponent goes from 3 m to 4 m out from the middle, because it's the fence that traps: in open space there's no way out to shut. The sideways step is × the presser's Footwork contest share. **Since D230 (§20.5)** the reach depends on the Cage cutting stat, the step leads the opponent's drift, comes before closing in, and is × Cage cutting against the opponent's Footwork | `CUT_BASE` 0.6 and `CUT_PER_RANGE` 0.4 in `fighter_ai.gd`; `CUT_FROM` 3.0 m and `CUT_FULL` 4.0 m in `sim/fight/fight_sim.gd` |
 | Chasing | Walking in on someone whose last step was away, a fighter keeps up only by their footwork edge = (2 × Footwork contest share)², at most 1. Even feet get all of the chase; the Boxer's 50 against the Kicker's 70 (a 30% share) gets about a third | `FightSim.footwork_edge()` in `fight_sim.gd` |
 | The fence | The fence stops the part of a step that goes into it, and the rest slides along it. Before D107 a fighter who walked into the fence slid along it at full pace, so backing straight up turned into a sprint along the fence. Walking costs stamina for the distance actually covered | `FightSim._move()` in `fight_sim.gd` |
 
@@ -2380,7 +2380,7 @@ most of the rest are timed into the Kicker's kicks, which is a set-up.
 ### 29.3 The fighter AI
 | Where | What the fighter does | To change it |
 |---|---|---|
-| About to lead with a takedown that would be blind | Feints first on a chance of 10% + 60% × Fight IQ / 100 (40% at Fight IQ 50), then shoots off the feint as soon as it's over, if it still reaches (up to 0.3 s after). The feed reads "feints to set up the double-leg takedown", then "shoots off the feint". The rest of the time he shoots blind anyway | `FighterAI.SETUP_BASE` (0.1), `SETUP_PER_IQ` (0.6), `FEINT_FOLLOW_TICKS` (3) |
+| About to lead with a takedown that would be blind | Feints first on a chance of 10% + 60% × Fight IQ / 100 (40% at Fight IQ 50), then shoots off the feint as soon as it's over, if it still reaches (up to 0.3 s after). The feed reads "feints to set up the double-leg takedown", then "shoots off the feint". **Since D573 (§50.2)** a punch sets many of the rest up, so only about 1 in 4 goes straight in | `FighterAI.SETUP_BASE` (0.1), `SETUP_PER_IQ` (0.6), `FEINT_FOLLOW_TICKS` (3) |
 | Reading the opponent's moves | A blind shot is read +30%; while bitten on a feint, every move is read × 0.5. A feint itself isn't read: whether it bites is its own roll | `BLIND_READ` (0.3), `BIT_READ` (0.5) |
 | Strikers | Until D236 they never feinted on their own: the AI only feinted before a shot, and strikers don't shoot. **Since D236** strikers feint by style: to set up their strikes or to bait the counter (§29.7) | |
 | Habits | A tell that leads straight into a shot (the Wrestler's stance shift, then the double leg) isn't a set-up: that shot is blind | the fighter's `tells` |
@@ -2612,8 +2612,8 @@ card (no new call; **a *Fire back!* read call on E**; a *Combo!* call that throw
 first guess for the harness; each is a named constant or a data field, listed in §31.6.
 
 ### 31.1 The combinations
-Each is a file in `data/combos/` (`09` combo@1). A fighter throws the ones in their profile's `combos`; grapplers have none, so
-their strikes chain one at a time as before.
+Each is a file in `data/combos/` (`09` combo@1). A fighter throws the ones in their profile's `combos`. **Since D573 (§50.2)**
+grapplers have drilled entries that end in a shot or a tie-up; their strikes otherwise chain one at a time as before.
 
 | Fighter | Combinations (`combos` in `data/fighters/`) |
 |---|---|
@@ -4750,3 +4750,89 @@ What was tried first: reading twice as sharply with no value of its own (55 to 4
 but grapplers paid for every repeated shot), and 20 points with the average man's timing counted (70 to 30, too much).
 
 Tests: `tests/sim/fight/test_seen_coming.gd`.
+
+## 50. Styles that fight like themselves (D570–D579)
+
+Kyle asked for research on each MMA discipline to make the fight AI better (2026-12-28; report:
+https://claude.ai/artifact/EqayG9mTGEg7Sbt2SwBHz9), then picked **styles that fight like themselves** as what it should
+improve most, the three changes *set-ups, habits, weapons* to build first (one pull request each), and reach and height
+counting after them. An audit of the 16 styles before any change (3,600 fights) found that grapplers shot with nothing
+setting it up in most attempts (Wrestler 83%, Judoka 98%, BJJ 99%), a jiu-jitsu man almost never reached a kicker, and
+styles that should differ picked nearly the same moves.
+
+### 50.1 Real fights beside the harness's (D572)
+
+The balance report has a block **Against real fights**, averaged over the uncoached pro-rules fights in the run:
+
+| Line | What the game counts | Real (UFC, mostly 2016–2026) |
+|---|---|---|
+| Strikes landed a fighter a minute | Clean strikes to head, body or legs (blocked ones don't count), per fighter per minute of fight time | 3.5–4.1 |
+| Strikes thrown that land | Those over strikes thrown | about 46% |
+| Head / body / legs landed | Where the clean ones went | about 63 / 21 / 16 |
+| Takedowns tried a fighter per 15 minutes | Shots and throws, not clinch tie-ups or guard pulls | about 3–4 |
+| Takedowns that work | Landed over tried | about 36–40% |
+| Fights finished before the judges | KO, TKO and submission | about 50% |
+| Finished in round 1 | | about 25% |
+| Ended by submission | | about 18% |
+| Knockdowns a fighter per 15 minutes | | about 0.3–0.4 |
+
+Every line is for reading only, with no pass mark. Real "significant strikes" don't count the same way the game's strikes
+do, so treat the striking lines as a rough yardstick.
+
+**To change it.** The lines and their real figures are `REAL_FIGHTS` in `sim/balance/balance_report.gd`, the maths
+`real_figures()`, and the clean-strike columns `head_landed_*`, `body_landed_*`, `legs_landed_*` in
+`sim/balance/fight_summary.gd`.
+
+### 50.2 Setting shots up (D573)
+
+Kyle picked (2026-12-28) that a grappler should shoot with nothing setting it up **rarely, about 1 in 4**. Before, two
+out of three or more did: on the feet the AI only sometimes feinted first (40% of blind shots for an average man).
+
+| What | How it works | To change it |
+|---|---|---|
+| When | The AI is about to lead with a **blind shot** (§29.2), or with a tie-up with no strike or feint just before it from a man who drills one (a combination in `data/combos/` that ends in it) | `FighterAI._wants_set_up()` |
+| How often | 0.35 + 0.1 + 0.6 × Fight IQ / 100, at most 0.95: **0.75 at Fight IQ 50**, so about 1 in 4 goes straight in, fewer for a smart man, more for a dim one | `SETUP_PUNCH`, `SETUP_BASE`, `SETUP_PER_IQ`, `SETUP_MAX` in `fighter_ai.gd` |
+| With what | The feint as often as before (0.1 + 0.6 × Fight IQ / 100), otherwise a punch: the first punch of a drilled entry he can throw from here, else a jab, cross, overhand or hook (by his tendencies), with the shot queued behind it | `_set_up_first()`, `SETUP_PUNCHES` |
+| Drilled entries | New combinations that end in the shot or the tie-up: *Jab, double leg*, *1-2, double leg*, *Overhand, double leg*, *Jab, tie up*, *1-2, tie up*, *Overhand, tie up*. They run on as a whole (like a called combination, §31), so the shot flows off the punch (0.1 s shorter telegraph) and a man who has seen it reads it better. The punch landing on him first breaks it | `data/combos/`, each grappler's `combos` in `data/fighters/` |
+| Habits | A straight-in shot can still go through a tell (the Wrestle-boxer's stance shift), so his tell shows about half as often as before and is still there to catch | the fighter's `tells` |
+
+The *Takedown!* call still shoots at once, as before. Combination entries don't count in the harness's *follow-ups land*
+figure (a shot isn't a follow-up strike).
+
+### 50.3 Catching a man mid-strike with a tie-up (D574)
+
+Kyle picked (2026-12-28): judo, jiu-jitsu and clinch fighters tie a striker up when a strike leaves him open; catching
+a kick stays the coach's call (D103).
+
+| What | How it works | To change it |
+|---|---|---|
+| Counter | The clinch entry is now one of the counters a fighter can choose when he reads a strike (timed into its wind-up or recovery: the +10% counter bonus) | `FighterAI._opening()` |
+| Stepping in | While the other man is throwing a strike (past its telegraph), the clinch entry also reaches from mid range: he comes to you | `clinch.into_strikes` on `data/actions/clinch_entry.json`, `FightSim.steps_into_strike()` |
+| Walking in | A man walking in can be met with a tie-up as well as a strike, by someone who likes it inside | `_tie_up_walking_in()` |
+
+Who does it comes from the style: a tie-up is weighted by how much a fighter likes the clinch (Base and Range leanings,
+§20), and a fighter with no clinch weapons never takes it (the Boxer, D140).
+
+### 50.4 A punch on the way out of the clinch (D575)
+
+After a clean break or a spin off the fence, the man who got out throws a punch on a chance of 0.2 + 0.4 × Fight IQ / 100
+(0.4 at Fight IQ 50), if it reaches within 0.6 s. The feed says *on the break*.
+**To change it:** `BREAK_STRIKE_BASE`, `BREAK_STRIKE_PER_IQ`, `BREAK_STRIKE_TICKS` in `fighter_ai.gd`.
+
+### 50.5 What changed
+Over the 16 styles against each other, before and after §50.2–50.4 (1,800 uncoached pro fights, 15 a pairing, same seeds):
+
+| | Before | After |
+|---|---|---|
+| Standing shots thrown with nothing setting them up (Wrestle-boxer / Pressure / GnP / Sambo) | 45% / 37% / 33% / 44% | 23% / 17% / 14% / 18% |
+| Takedowns that work | 35% | 38% (real: about 36–40%) |
+| Takedowns tried a fighter per 15 minutes | 8.0 | 8.0 |
+| Fights ended by submission | 11.6% | 12.9% (real: about 18%) |
+| Judoka beats Kicker (the 15 fights) | 1 | 6 |
+| Jiu-jitsu beats Kicker (60 fights) | 0 | 11 |
+| Win rate of the weakest and strongest style | 31% and 70% | 32% and 65% |
+
+The outside strikers lost a little (Kicker 47% → 43%, Karate 70% → 65%, Muay Thai 59% → 56%) now that they can be caught,
+and the grapplers who can set shots up gained (Wrestle-boxer 45% → 51%, Sambo 57% → 64%). The striking lines of the *Against
+real fights* block didn't move; change 4 (the strikers' weapons) is for those. A field of 225 fights a style is good to about
+±6 points, so read the small moves as noise.

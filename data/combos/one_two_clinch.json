@@ -1,0 +1,6 @@
+{
+	"schema": "combo@1",
+	"id": "one_two_clinch",
+	"name": "1-2, tie up",
+	"moves": ["jab", "cross", "clinch_entry"]
+}

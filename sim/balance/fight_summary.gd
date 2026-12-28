@@ -26,6 +26,7 @@ const COLUMNS: Array[String] = [
 	"knockdowns_red", "knockdowns_blue", "rocked_red", "rocked_blue",
 	"thrown_red", "landed_red", "thrown_blue", "landed_blue",
 	"head_damage_red", "body_damage_red", "leg_damage_red", "head_damage_blue", "body_damage_blue", "leg_damage_blue",
+	"head_landed_red", "body_landed_red", "legs_landed_red", "head_landed_blue", "body_landed_blue", "legs_landed_blue",
 	"stamina_end_red", "stamina_low_red", "stamina_end_blue", "stamina_low_blue",
 	"round_cards", "even_cards", "exchanges", "clamped", "events",
 	"fence_red", "pinned_red", "centre_red", "fence_blue", "pinned_blue", "centre_blue", "chase",
@@ -246,6 +247,7 @@ static func of(sim: FightSim, lows: Array[float] = [], moves: Dictionary = {}) -
 		"corner_red": _style(sim.corners[0]), "corner_blue": _style(sim.corners[1]), "calls_red": 0, "calls_blue": 0,
 		"rules_red": "", "rules_blue": "", "fired_red": 0, "fired_blue": 0,
 		"plan_red": plan_text(sim, 0), "plan_blue": plan_text(sim, 1),
+		"head_landed_red": 0, "body_landed_red": 0, "legs_landed_red": 0, "head_landed_blue": 0, "body_landed_blue": 0, "legs_landed_blue": 0,
 		"checks_red": 0, "checked_red": 0, "slips_red": 0, "slipped_red": 0, "covered_hits_red": 0,
 		"rolls_red": 0, "rolled_red": 0, "leans_red": 0, "leaned_red": 0, "blocks_red": 0, "blocked_red": 0,
 		"checks_blue": 0, "checked_blue": 0, "slips_blue": 0, "slipped_blue": 0, "covered_hits_blue": 0,
@@ -409,6 +411,8 @@ static func of(sim: FightSim, lows: Array[float] = [], moves: Dictionary = {}) -
 				if e.data.odds.get("clamped", false):
 					row.clamped += 1
 			FightEvent.STRIKE_LANDED, FightEvent.STRIKE_MISSED:
+				if e.type == FightEvent.STRIKE_LANDED and not e.data.get("covered", false):
+					row["%s_landed_%s" % [e.data.target, SIDES[e.actor]]] += 1  # Clean, by where (D572).
 				var ground: bool = sim.actions.has(e.data.action_id) and Ruleset.is_ground_strike(sim.actions.get_action(e.data.action_id))
 				if e.type == FightEvent.STRIKE_LANDED and ground and sim.actions.get_action(e.data.action_id).roles.has(PositionLibrary.BOTTOM):
 					if e.data.action_id == FightSim.BOTTOM_ELBOW:
