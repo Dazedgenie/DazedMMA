@@ -102,9 +102,9 @@ pinned on purpose, and the PR then shows the old and new numbers side by side.
 
 | Fight | Covers |
 |---|---|
-| Kicker vs Boxer, no corners (seed 35005; 35003 until D235 and 35002 until D253, each time it became a decision) | The striking engine and judges on their own: a KO for the Kicker in round 1 (since D236; a KO for the Boxer in round 2 after D235) |
-| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a KO for the Kicker in round 1 since the set-ups (D573, D574); before them a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
-| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a decision for the Wrestler since the set-ups (D573, D574); before them a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
+| Kicker vs Boxer, no corners (seed 35022; 35005, 35003 and 35002 before it, moved each time it became a decision) | The striking engine and judges on their own: a KO for the Boxer in round 2 since the style habits (D576, D578) |
+| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a submission for the Wrestler in round 2 since the style habits (D576, D578); a KO for the Kicker in round 1 after the set-ups (D573, D574); before them a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
+| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a TKO for the Boxer in round 1 since the style habits (D576, D578), a decision for the Wrestler since the set-ups (D573, D574); before them a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
 | The check fighters, amateur adult rules (seed 35001) | A ruleset other than pro: 3 × 3:00, a split decision |
 
 **What's pinned:** each fight's winner, result, the round and second it ended, the number of events, knockdowns, strikes
@@ -4836,3 +4836,86 @@ The outside strikers lost a little (Kicker 47% → 43%, Karate 70% → 65%, Muay
 and the grapplers who can set shots up gained (Wrestle-boxer 45% → 51%, Sambo 57% → 64%). The striking lines of the *Against
 real fights* block didn't move; change 4 (the strikers' weapons) is for those. A field of 225 fights a style is good to about
 ±6 points, so read the small moves as noise.
+
+### 50.6 A habit for every style (D576)
+Change 3 of the research ("habits and instincts of their own"). Each signature fighter has one **instinct** (a `tells`
+entry with `"instinct": true`) that no other style has, on top of his other habits. Every man made from a style sheet keeps
+it (it doesn't count toward his own 1–2 habits, `03` §13.1), so film study can find it, the corner can name it and drilled
+rules can answer it like any other habit (my picks: every man of the style has it, and film study finds it; both cards open
+when this was written).
+
+| Style | When | He | Times in 10 |
+|---|---|---|---|
+| Wrestle-boxer | you load a big punch or a head kick | shoots under it | 3.5 |
+| Pressure wrestler | his shot is stuffed | shoots again | 3.5 |
+| Ground-and-pound | you try to get up or sweep | passes your guard | 2.5 |
+| Judo | you drive him to the fence | throws you (hip throw) | 6 |
+| Sambo | you stand up over him | takes your ankle | 6 |
+| Jiu-jitsu | you punch him from on top | throws up a triangle | 1 |
+| Boxer | you miss | answers with a hook | 5 |
+| Volume striker | his jab lands | follows with the right hand | 2.5 |
+| Brawler | you land on him | swings an overhand back | 2.5 |
+| Counter-striker | you load a big punch or a head kick | gets there first with the right hand | 5 |
+| Sprawl-and-brawl | your shot fails on him | hits you with an uppercut | 6 |
+| Dirty boxer | he ties you up | throws an uppercut inside | 7 |
+| Muay Thai | he gets the collar tie | knees | 7 |
+| Range kicker | his jab lands | follows with the body kick | 4 |
+| Karate | you kick at his body | answers with a straight right | 5 |
+| Leg-kick specialist | his leg kick lands | throws another | 5 |
+
+A frequent trigger gets a low chance so the habit shows without taking over. Two first tries cost their style fights and
+were swapped: the Ground-and-pound man punching as you get up let you escape (−18 points of win rate), and the Range
+kicker teeping a straight punch left him open (−7).
+
+**To change it:** each fighter's `tells` in `data/fighters/`; the trigger in `data/triggers/`; how it reads in
+`Scouting.TRIGGER_TEXT`.
+
+### 50.7 Habits while tied up or on the ground (D577)
+A habit used to be thrown only on the feet. Now one that goes off in the clinch or on the ground is thrown as soon as it can
+be from where the fighter is (`FighterAI._habit_tied`, ahead of his other ground choices), and a hold it starts counts for the
+hold's retry wait like any other. Triggers may now watch `grapple_won` and `grapple_stopped` (`09` trigger@1).
+
+### 50.8 Each style's leanings (D578)
+Move leanings moved with the habits, so styles that looked alike fight more apart:
+
+- **Wrestle-boxer:** boxes more and shoots less (double leg ×0.5, jab 1.4, overhand 1.2, rarely ties up). His Base leaning stays 70: lowering it cost him his wrestler's stance and his work on top.
+- **Pressure wrestler:** walks you to the fence (fence drive 3) and ties up less from range.
+- **Ground-and-pound:** heavier punching on top and stands up less (stand up ×0.3).
+- **Judo:** more throws and tie-ups, fewer outside (Range 50 → 70).
+- **Sambo:** more double legs and leg kicks, fewer throws.
+- **Sprawl-and-brawl:** body hooks and uppercuts, fewer jabs.
+- **Brawler:** hooks and overhands, closer in (Range 60 → 80).
+- **Karate:** head kicks and straight rights, fewer teeps and body kicks.
+
+**To change it:** `tendencies.actions` and `style` in each fighter's file in `data/fighters/`.
+
+### 50.9 What changed
+Over the 16 styles against each other, before and after §50.6–50.8 (3,840 uncoached pro fights, 16 a pairing, same seeds):
+
+| Style | Win % before | After |
+|---|---|---|
+| Ground-and-pound | 53 | 67 |
+| Judo | 53 | 60 |
+| Muay Thai | 57 | 64 |
+| Karate | 65 | 64 |
+| Sambo | 63 | 61 |
+| Jiu-jitsu | 57 | 54 |
+| Pressure wrestler | 62 | 49 |
+| Wrestle-boxer | 55 | 48 |
+| Leg-kick specialist | 50 | 47 |
+| Sprawl-and-brawl | 52 | 47 |
+| Dirty boxer | 46 | 45 |
+| Volume striker | 38 | 41 |
+| Brawler | 34 | 40 |
+| Kicker | 42 | 39 |
+| Boxer | 37 | 35 |
+| Counter-striker | 38 | 35 |
+
+The spread of the whole field is about the same (34–65% before, 35–67% after). A field of 480 fights a style is good to
+about ±4.5 points (the two wrestlers' rows were re-run after the Wrestle-boxer's Base leaning was put back). The Ground-and-pound man gains mostly from how the others now fight (with his old self against the new
+field he wins about as often).
+
+The **shared "what works" table** (§48) was checked as the research suggested: with it switched off the closest styles look
+no more different, so it is left alone. Most of what grapplers do is the same clinch and ground moves (hand fighting, getting
+up, passing), so the move mixes of the three wrestlers still overlap by 75–85%; the habits show up as moments you can
+recognise more than as a different mix.

@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "own_leg_kick_lands",
+	"name": "Leg kick lands",
+	"type": "event",
+	"event": "strike_landed",
+	"match": { "actor": "self", "action_ids": ["leg_kick", "calf_kick"] }
+}

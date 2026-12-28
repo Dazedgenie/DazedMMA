@@ -13,6 +13,8 @@
 	"flaws": [],
 	"techniques": ["jab", "cross", "leg_kick", "double_leg", "outside_trip", "hip_throw", "ankle_lock", "kneebar", "armbar", "take_back"],
 	"combos": ["jab_double_leg", "jab_clinch", "one_two_clinch"],
-	"tendencies": { "work_rate": 0.015, "actions": { "jab": 1.0, "cross": 0.8, "leg_kick": 0.6, "double_leg": 0.8, "clinch_entry": 1.5, "outside_trip": 1.0, "hip_throw": 0.8, "ankle_lock": 1.5, "kneebar": 1.5 } },
-	"tells": []
+	"tendencies": { "work_rate": 0.015, "actions": { "jab": 1.0, "cross": 0.8, "leg_kick": 2.0, "double_leg": 1.4, "clinch_entry": 1.5, "outside_trip": 0.6, "hip_throw": 0.4, "ankle_lock": 1.5, "kneebar": 1.5 } },
+	"tells": [
+		{ "trigger": "opp_stand_up_starts", "action": "ankle_lock", "chance": 0.6, "within_ms": 1500, "instinct": true }
+	]
 }

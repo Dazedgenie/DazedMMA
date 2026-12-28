@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_power_shot_starts",
+	"name": "Big shot coming",
+	"type": "event",
+	"event": "action_phase",
+	"match": { "actor": "opponent", "action_ids": ["hook", "overhand", "uppercut", "head_kick"], "phase": "telegraph" }
+}

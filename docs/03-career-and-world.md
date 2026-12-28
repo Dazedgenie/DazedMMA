@@ -1371,7 +1371,8 @@ range", "Film study sessions find them" and "Found after 3 fires" and "1 to 2 ha
   simmed fight: nobody was watching. Quick fight cues every tell, as before.
 - **His own habits.** Each style sheet now lists two or three habits (style@1 `habits`, `docs/09`): a man made from it keeps
   the signature fighter's tell (the kicker's body kick off a blocked jab) and, half the time, one more from the list; the five
-  styles whose signature fighter has none (the Boxer, BJJ, Judoka, Muay Thai, Sambo) get one or two. So two kickers can have
+  styles whose signature fighter has none (the Boxer, BJJ, Judoka, Muay Thai, Sambo) get one or two. On top of those, every
+  man of a style has its **instinct** (D576, `01` §50.6: a judo man throws a man who drives him to the fence). So two kickers can have
   different habits, and every opponent has something to find. This changes how career opponents fight a little (the AI
   follows its habits); quick fights, the harness and the golden fights use the authored fighters and don't change. On
   `tools/style_sheets.gd --fights=12` (12 men of each style against the field, 2026-11-02) every style still fights in
@@ -1509,6 +1510,9 @@ shown as film to a corner, and the other minigames (sprawl reflex built next, §
 `CampPlanner.PLAYABLE`. To see it: `godot --path . --script res://tools/film_preview.gd -- --style=kicker` (with
 `--write-movie` to save frames). Tested in `tests/sim/world/test_film_study.gd`, `tests/ui/test_camp_planner.gd` and
 `tests/game/test_main_scene.gd`.
+
+A habit that only goes off in grappling (a judo throw off a fence drive, a sambo ankle as you stand over him: D576, `01`
+§50.6) is filmed against a grappler instead of a striker (`FilmStudy.GRAPPLER_STAND_INS`), or nothing would show on tape.
 
 ### 13.5 Sprawl reflex, the minigame (D411)
 

@@ -1316,6 +1316,8 @@ func _move_ticks(view: FightView, id: String) -> int:
 func _tied(view: FightView, layer: DecisionLayer) -> Decision:
 	var f: FighterState = view.me
 	var d: Decision = _defend(view, layer)
+	if d == null and not _follow.is_empty() and _follow.kind == TELL:
+		d = _part(_habit_tied(view), PART_SET_UP)
 	if d == null:
 		d = _guillotine(view, layer)
 	if d == null and view.my_role() == PositionLibrary.BOTTOM:
@@ -1760,6 +1762,24 @@ static func _has_bonus(b: OddsBreakdown, bonus_name: String) -> bool:
 		if x.name == bonus_name:
 			return true
 	return false
+
+
+## A habit that went off in the clinch or on the ground (D576): its move as soon as it can be
+## thrown from here. A hold it starts counts like any other he's tried.
+func _habit_tied(view: FightView) -> Decision:
+	if view.now > _follow.until:
+		_follow = {}
+		return null
+	var action: Dictionary = view.actions.get_action(_follow.id)
+	if not _usable(view, action) or (action.category == SUBMISSION and view.now < _sub_at + SUB_RETRY_TICKS):
+		return null
+	if action.category == STRIKE and view.me.is_rocked():
+		return null
+	if action.category == SUBMISSION:
+		_sub_at = view.now
+	var d := Decision.new(action.id, DecisionLayer.AI, _follow.reason)
+	_follow = {}
+	return d
 
 
 ## A hold the AI goes for without waiting for an opening (`ai_without_opening`: the rear-naked

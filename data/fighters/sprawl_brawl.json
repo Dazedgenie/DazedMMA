@@ -13,8 +13,9 @@
 	"flaws": [],
 	"techniques": ["jab", "cross", "hook", "overhand", "uppercut", "body_hook", "leg_kick"],
 	"combos": ["one_two", "one_two_three", "cross_hook", "one_two_body_hook"],
-	"tendencies": { "work_rate": 0.015, "actions": { "jab": 1.0, "cross": 1.1, "hook": 1.0, "overhand": 0.6, "uppercut": 0.5, "body_hook": 0.6, "leg_kick": 0.5, "clinch_entry": 0.0 } },
+	"tendencies": { "work_rate": 0.015, "actions": { "jab": 0.7, "cross": 1.1, "hook": 1.0, "overhand": 0.6, "uppercut": 0.9, "body_hook": 1.1, "leg_kick": 0.5, "clinch_entry": 0.0 } },
 	"tells": [
-		{ "trigger": "own_jab_blocked", "action": "body_hook", "chance": 0.6, "within_ms": 1000 }
+		{ "trigger": "own_jab_blocked", "action": "body_hook", "chance": 0.6, "within_ms": 1000 },
+		{ "trigger": "opp_shot_stopped", "action": "uppercut", "chance": 0.6, "within_ms": 1500, "instinct": true }
 	]
 }

@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "own_collar_tie_lands",
+	"name": "Collar tie on",
+	"type": "event",
+	"event": "grapple_won",
+	"match": { "actor": "self", "action_ids": ["collar_tie"] }
+}

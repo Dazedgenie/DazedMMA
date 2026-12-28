@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_ground_escape_starts",
+	"name": "Escape coming",
+	"type": "event",
+	"event": "action_phase",
+	"match": { "actor": "opponent", "action_ids": ["get_up", "sweep", "bridge", "recover_guard", "escape_back", "escape_crucifix", "scramble", "turn_away"], "phase": "telegraph" }
+}

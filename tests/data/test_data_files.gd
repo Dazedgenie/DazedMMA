@@ -20,6 +20,7 @@ const TRIGGER_EVENTS: Array[String] = [
 	FightEvent.ACTION_PHASE, FightEvent.ACTION_ENDED, FightEvent.STRIKE_LANDED, FightEvent.STRIKE_MISSED,
 	FightEvent.ROCKED, FightEvent.KNOCKDOWN, FightEvent.GOT_UP, FightEvent.RECOVERED,
 	FightEvent.RANGE_CHANGED, FightEvent.CAGE_CHANGED, FightEvent.POSITION_CHANGED,
+	FightEvent.GRAPPLE_WON, FightEvent.GRAPPLE_STOPPED,
 ]
 const LEANINGS: Array[String] = ["pace", "range", "base", "risk"]
 const CATEGORIES: Array[String] = ["strike", "takedown", "defense", "movement", "clinch", "ground", "submission", "feint"]

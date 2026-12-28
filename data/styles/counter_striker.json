@@ -29,7 +29,7 @@
 			"Waits on you: if you don't lead, he barely does, and he can lose close rounds",
 			"Doesn't want to wrestle"
 		],
-		"tell": "When you miss, a counter right hand comes straight back.",
+		"tell": "When you miss, a counter right hand comes straight back. Load a big shot and his right often gets there first.",
 		"how_to_beat": "Feint to draw his counter, don't lead with wild shots, and take him down: he won't come to you."
 	}
 }
