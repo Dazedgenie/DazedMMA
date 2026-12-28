@@ -389,6 +389,9 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D573 | How often a grappler should still shoot with nothing setting it up (Kyle, 2026-12-28, picked "Rarely, about 1 in 4") | **A feint or a punch in front of most shots, with drilled entries into the shot and the tie-up** | Two out of three shots or more had nothing in front of them. `01` §50.2 |
 | D574 | Should grapplers catch a striker mid-strike (Kyle, 2026-12-28, picked "Yes, tie him up as a counter") | **Judo, jiu-jitsu and clinch fighters tie him up off his strikes, stepping in from mid range; catch-kick stays coach only** | A jiu-jitsu man almost never reached a kicker. `01` §50.3 |
 | D575 | A punch on the way out of the clinch | **The man who breaks or spins off throws one now and then** | Real fighters strike on the break. `01` §50.4 |
+| D576 | What each style should do that no other does (Kyle picked "Set-ups, habits, weapons"; then "Yes, as habits to find" for film study and "Everyone in the style") | **One habit of its own for each style, every man of the style has it, film study finds it** | The research found the strikers and the grapplers looking alike. `01` §50.6 |
+| D577 | Habits only went off on the feet | **They go off in the clinch and on the ground too** | A judo throw off a fence drive or a sambo ankle needs it. `01` §50.7 |
+| D578 | The styles' move leanings | **Moved with the habits (e.g. the Wrestle-boxer shoots less and boxes more)** | So the closest styles fight more apart. `01` §50.8 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

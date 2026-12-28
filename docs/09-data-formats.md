@@ -119,7 +119,7 @@ gameplan@1 had no `part`, `order` or `summary`; Wrestle-heavy became the *Take h
 
 ### trigger@1 (examples: `opp_kick_starts.json`, `own_jab_blocked.json`)
 `name`, `type` (`event`/`state`/`threshold`), `event` (for event triggers: a fight event type such as `action_phase`,
-`strike_landed`, `strike_missed`, `rocked`, `range_changed`), `match` (e.g. `{actor: "opponent", action_ids: ["body_kick"], phase: "telegraph"}`).
+`strike_landed`, `strike_missed`, `grapple_won`, `grapple_stopped`, `position_changed`, `rocked`, `range_changed`), `match` (e.g. `{actor: "opponent", action_ids: ["body_kick"], phase: "telegraph"}`).
 An event trigger matches one event as one fighter sees it; every `match` field is optional and all must hold:
 `actor` (`self` = the fighter whose tell, call or rule it is, `opponent` = the other one), `action_ids` (the event's action is one
 of these), `phase` (`action_phase` events), `defended` (`strike_missed` events: `true` = the opponent stopped it, a check or a slip included (D180), not "out of
@@ -164,7 +164,7 @@ generated world fighters. Loaded by `FighterLibrary` (`sim/fight/fighter_library
 | `chin_max` | 0–100 (optional) | The most a career fighter's Chin can ever be (D530, `docs/02` §3.12), rolled when the career starts. Left out, his Chin never grows |
 | `condition` (optional) | `{tank: 0–1, hurt: {head/body/legs: 0–1}, call_delay?}` | How a camp sends them in (D135, `docs/02` §3.7): the share of the gas tank they have all fight, and how hurt an area already is. `call_delay` is the share of the usual delay his corner's calls take to reach him: 0.75 with a Tactician head coach (D311), left out = 1. Written by the camp planner, never in `data/fighters/`; left out = fresh |
 | `combos` (optional) | data/combos ids | The combinations this fighter has drilled (D133, `docs/01` §31). Every move in them must be one the fighter knows. Left out = none: their strikes chain one at a time as before |
-| `tells` | `[{trigger, action, chance, within_ms}]` | Habits an opponent can scout: after `trigger`, `chance` to throw `action` within `within_ms` (`docs/01` §7, D11). The AI follows them (`docs/01` §20). A tell on the fighter's own move starting is a set-up: the Wrestler's `own_stance_shift` → `double_leg` |
+| `tells` | `[{trigger, action, chance, within_ms, instinct?}]` | Habits an opponent can scout: after `trigger`, `chance` to throw `action` within `within_ms` (`docs/01` §7, D11). The AI follows them (`docs/01` §20), in the clinch and on the ground too (D577). A tell on the fighter's own move starting is a set-up: the Wrestler's `own_stance_shift` → `double_leg`. `instinct: true` marks the style's own habit (D576, `01` §50.6): every man of the style keeps it and it doesn't count toward his own 1–2 |
 
 Without a `template`, every field above must be present. A fight is saved and replayed as seed + fighter ids + ruleset +
 command log (`FightSim.record()` / `FightSim.from_record()`).

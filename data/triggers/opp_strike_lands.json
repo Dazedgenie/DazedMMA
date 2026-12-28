@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_strike_lands",
+	"name": "Gets hit",
+	"type": "event",
+	"event": "strike_landed",
+	"match": { "actor": "opponent" }
+}

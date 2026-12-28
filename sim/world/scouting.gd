@@ -46,6 +46,19 @@ const TRIGGER_TEXT := {
 	"own_stance_shift": "when he shifts his stance",
 	"opp_kick_starts": "when you start a kick",
 	"opp_shot_starts": "when you shoot",
+	"opp_straight_starts": "when you throw a straight punch",
+	"opp_power_shot_starts": "when you load a big punch or a head kick",
+	"own_shot_stopped": "when his shot is stuffed",
+	"opp_shot_stopped": "when he stuffs your shot",
+	"opp_ground_escape_starts": "when you try to get up or sweep",
+	"opp_drive_starts": "when you drive him to the fence",
+	"opp_stand_up_starts": "when you stand up over him",
+	"opp_ground_strike_starts": "when you punch him from on top",
+	"own_clinch_lands": "when he ties you up",
+	"own_collar_tie_lands": "when he gets the collar tie",
+	"opp_strike_lands": "when you land on him",
+	"own_jab_lands": "when his jab lands",
+	"own_leg_kick_lands": "when his leg kick lands",
 }
 
 static var _actions: ActionLibrary
@@ -203,7 +216,9 @@ static func tell_text(tell: Dictionary) -> String:
 	var action: String = String(tell.get("action", ""))
 	var move: String = String(_actions.get_action(action).get("name", action)).to_lower() if _actions.has(action) else action.replace("_", " ")
 	var article: String = "an" if move.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a"
-	return "%s, he throws %s %s (%d times in 10, within %.1f s)" % [when.substr(0, 1).to_upper() + when.substr(1), article,
+	var category: String = _actions.get_action(action).category if _actions.has(action) else "strike"
+	var verb: String = "throws" if category == "strike" else ("shoots" if action == "double_leg" else "goes for")
+	return "%s, he %s %s %s (%d times in 10, within %.1f s)" % [when.substr(0, 1).to_upper() + when.substr(1), verb, article,
 		move, roundi(float(tell.get("chance", 0.0)) * 10.0), float(tell.get("within_ms", 1000)) / 1000.0]
 
 

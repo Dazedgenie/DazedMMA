@@ -29,6 +29,10 @@ const MIN_FIRES: int = 2
 const TRIES: int = 4
 ## Who he's filmed against: the stand-in that sets his habit off most is picked from these (data/fighters).
 const STAND_INS: Array[String] = ["boxer", "kicker", "counter_striker"]
+## A habit that only goes off in grappling (D576) is filmed against a grappler instead, or nothing would show.
+const GRAPPLER_STAND_INS: Array[String] = ["pressure_wrestler", "dirty_boxer", "wrestler"]
+const GRAPPLING_TRIGGERS: Array[String] = ["opp_drive_starts", "opp_stand_up_starts", "opp_ground_strike_starts",
+	"opp_ground_escape_starts", "own_shot_stopped", "opp_shot_stopped"]
 
 ## His profile (fighter@1) and the habit the clip is about (a fighter@1 tell).
 var him: Dictionary
@@ -152,8 +156,9 @@ func found_key() -> String:
 ## stand-in in turn on a new seed, and keeps the best.
 func _film(roster: FighterLibrary, actions: ActionLibrary, tape_seed: int) -> void:
 	var best: Dictionary = {}
+	var stand_ins: Array[String] = GRAPPLER_STAND_INS if GRAPPLING_TRIGGERS.has(String(habit.get("trigger", ""))) else STAND_INS
 	for n in TRIES:
-		var who: String = STAND_INS[posmod(tape_seed + n, STAND_INS.size())]
+		var who: String = stand_ins[posmod(tape_seed + n, stand_ins.size())]
 		if not roster.has(who):
 			continue
 		var s: int = hash([tape_seed, n, "film"])
@@ -163,7 +168,7 @@ func _film(roster: FighterLibrary, actions: ActionLibrary, tape_seed: int) -> vo
 		if (best.fires as Array).size() >= MIN_FIRES:
 			break
 	fight_seed = int(best.get("seed", tape_seed))
-	stand_in = String(best.get("stand_in", STAND_INS[0]))
+	stand_in = String(best.get("stand_in", stand_ins[0]))
 	start = int(best.get("start", 0))
 	end = int(best.get("end", roundi(CLIP_SECONDS * FightClock.TICKS_PER_SECOND)))
 	fires.assign(best.get("fires", []))

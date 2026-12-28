@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "own_jab_lands",
+	"name": "Jab lands",
+	"type": "event",
+	"event": "strike_landed",
+	"match": { "actor": "self", "action_ids": ["jab"] }
+}

@@ -65,8 +65,8 @@ func get_style(id: String) -> Dictionary:
 ## `level` (−MAX_LEVEL to +MAX_LEVEL) moves every stat; the seed picks the rest:
 ## each stat, style leaning and move preference a little off the signature
 ## fighter's, a personality of their own, height (reach follows), and stance.
-## Moves, combinations, gifts and flaws are the style's and stay as they are; his habits are the signature
-## fighter's tell plus one or two of the sheet's `habits` (D401).
+## Moves, combinations, gifts and flaws are the style's and stay as they are; his habits are the style's instinct
+## (D576) and one or two of his own: the signature fighter's tell and the sheet's `habits` (D401).
 ## Register the result with FighterLibrary.add() before a fight, so replays find it.
 func generate(style_id: String, fighter_seed: int, level: int, roster: FighterLibrary, fighter_id: String = "", fighter_name: String = "") -> Dictionary:
 	var style: Dictionary = get_style(style_id)
@@ -114,8 +114,8 @@ func generate(style_id: String, fighter_seed: int, level: int, roster: FighterLi
 
 
 ## His own habits (D401): one or two from the sheet's `habits` on top of the signature fighter's tell, if any (with a
-## tell, HABIT_EXTRA_CHANCE of one more; without one, 1 to HABITS_MAX). Rolled on dice of their own, so the rest of
-## him is the same as before habits came in.
+## tell, HABIT_EXTRA_CHANCE of one more; without one, 1 to HABITS_MAX). The style's instinct (`instinct`, D576) is
+## every man's and doesn't count. Rolled on dice of their own, so the rest of him is the same as before habits came in.
 static func _roll_habits(p: Dictionary, style: Dictionary, fighter_seed: int) -> void:
 	var pool: Array = (style.get("habits", []) as Array).duplicate(true) if style.get("habits") is Array else []
 	if pool.is_empty():
@@ -123,7 +123,8 @@ static func _roll_habits(p: Dictionary, style: Dictionary, fighter_seed: int) ->
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("%s:%d:habits" % [String(style.id), fighter_seed]).hash()
 	var tells: Array = p.get("tells", []) if p.get("tells") is Array else []
-	var extra: int = (1 if rng.randf() < HABIT_EXTRA_CHANCE else 0) if not tells.is_empty() else rng.randi_range(1, HABITS_MAX)
+	var own: bool = tells.any(func(t: Dictionary) -> bool: return not t.get("instinct", false))
+	var extra: int = (1 if rng.randf() < HABIT_EXTRA_CHANCE else 0) if own else rng.randi_range(1, HABITS_MAX)
 	for n in mini(extra, pool.size()):
 		tells.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	p.tells = tells

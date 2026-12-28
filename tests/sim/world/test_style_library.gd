@@ -41,7 +41,9 @@ func test_each_man_has_his_own_habits_from_his_styles_list() -> void:
 		for s in 40:
 			var p: Dictionary = _styles.generate(style_id, s, 0, _roster)
 			var tells: Array = p.tells
-			assert_between(tells.size(), 1, 2, "%s #%d has one or two habits" % [style_id, s])
+			var own: int = tells.filter(func(t: Dictionary) -> bool: return not t.get("instinct", false)).size()
+			assert_between(own, 1, 2, "%s #%d has one or two habits of his own" % [style_id, s])
+			assert_eq(tells.size() - own, 1, "%s #%d has the style's instinct (D576)" % [style_id, s])
 			for t: Dictionary in signature:
 				assert_true(tells.has(t), "%s keeps the signature fighter's tell" % style_id)
 			for t: Dictionary in tells:

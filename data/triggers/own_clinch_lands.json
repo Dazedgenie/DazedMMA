@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "own_clinch_lands",
+	"name": "Ties him up",
+	"type": "event",
+	"event": "position_changed",
+	"match": { "actor": "self", "action_ids": ["clinch_entry"] }
+}

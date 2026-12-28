@@ -15,6 +15,7 @@
 	"combos": ["one_two", "cross_hook", "uppercut_hook"],
 	"tendencies": { "work_rate": 0.007, "actions": { "jab": 1.2, "cross": 1.0, "hook": 0.8, "uppercut": 0.4, "body_hook": 0.5, "leg_kick": 0.6 } },
 	"tells": [
-		{ "trigger": "opp_strike_misses", "action": "cross", "chance": 0.5, "within_ms": 800 }
+		{ "trigger": "opp_strike_misses", "action": "cross", "chance": 0.5, "within_ms": 800 },
+		{ "trigger": "opp_power_shot_starts", "action": "cross", "chance": 0.5, "within_ms": 800, "instinct": true }
 	]
 }

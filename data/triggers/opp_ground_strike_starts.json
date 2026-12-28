@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_ground_strike_starts",
+	"name": "Punched from on top",
+	"type": "event",
+	"event": "action_phase",
+	"match": { "actor": "opponent", "action_ids": ["ground_punch", "ground_elbow", "hammerfist", "posture_bomb", "ground_body_punch"], "phase": "telegraph" }
+}

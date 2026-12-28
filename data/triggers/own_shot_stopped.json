@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "own_shot_stopped",
+	"name": "Shot stuffed",
+	"type": "event",
+	"event": "grapple_stopped",
+	"match": { "actor": "self", "action_ids": ["double_leg"] }
+}

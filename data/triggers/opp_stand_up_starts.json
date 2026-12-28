@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_stand_up_starts",
+	"name": "Stood over",
+	"type": "event",
+	"event": "action_phase",
+	"match": { "actor": "opponent", "action_ids": ["stand_up"], "phase": "telegraph" }
+}

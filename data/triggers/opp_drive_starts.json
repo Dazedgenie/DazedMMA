@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_drive_starts",
+	"name": "Driven at",
+	"type": "event",
+	"event": "action_phase",
+	"match": { "actor": "opponent", "action_ids": ["fence_drive"], "phase": "telegraph" }
+}
