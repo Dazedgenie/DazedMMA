@@ -89,6 +89,15 @@ changing a fight (event hashes checked on 224 fights, 96 of them with corners ma
 
 Compare fights **with corners** as well as without: a slip in the pressing count while doing this only showed up with calls.
 
+More with D579–D583 (PR #213). The rebuilt move table (§48) makes the two jab-only fighters in the full-fight test jab about
+40% more, so that one timed fight got about 10% slower and missed the CI budget on a slow machine (1,392 ms against 1,350 ms).
+Fights between the fighters in `data/fighters` take as long as before. Three small savings took about 2% back without
+changing a fight (event hashes checked on 96 fights, corners and PRIDE rules included):
+
+- `tired` only asks how hurt the body is when there is body damage.
+- The AI works out once per fighter whether he walks a limp down (D582), instead of every tick.
+- `FightView.steps_after_me` and `opponent_stride` read the sim reference directly.
+
 **Speed work must not change fights.** Run the same fights (same seeds and fighters) before and after, and compare a hash of
 each fight's event list (`JSON.stringify(sim.events_as_dicts()).md5_text()`). If any hash differs, the change altered
 behaviour: re-run the balance harness and treat it as a design change. The golden fights (§2.2) make the same check on every

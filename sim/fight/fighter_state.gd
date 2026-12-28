@@ -381,7 +381,8 @@ func tired() -> float:
 	var tank: float = (TANK_BASE + TANK_PER_CARDIO * int(stats.get("cardio", DEFAULT_STAT))) * tank_share
 	if stamina >= tank:
 		return 0.0  # A full fresh tank: skip the maths.
-	var f: float = clampf(stamina / (tank * (1.0 - MAX_BODY_DRAIN * hurt("body"))), 0.0, 1.0)
+	var body: float = hurt("body") if damage.body > 0.0 else 0.0
+	var f: float = clampf(stamina / (tank * (1.0 - MAX_BODY_DRAIN * body)), 0.0, 1.0)
 	if f >= TIRED_BELOW:
 		return 0.0
 	return MAX_TIRED_PENALTY * (TIRED_BELOW - f) / TIRED_BELOW

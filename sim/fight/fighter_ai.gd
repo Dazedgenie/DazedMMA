@@ -533,6 +533,8 @@ var sense := FightSense.new()
 
 var _triggers: TriggerLibrary
 var _ready_for: FighterState
+## He goes after a hurt leg hard enough to walk a limp down (D582): worked out once, as _moves is.
+var _stalks_legs: bool = false
 ## The fighter's repertoire plus the moves everyone knows (ActionLibrary.basic_ids: get up,
 ## sprawl, clinch entry and break), and whether any of them works from the clinch.
 var _moves: Array[String] = []
@@ -2118,7 +2120,7 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 	if _band_scores.is_empty():
 		_last_want = view.distance()  # Nothing reaches from anywhere: hold ground.
 		return _last_want
-	if _hunts_the_leg(view):
+	if _stalks_legs and _hunts_the_leg(view):
 		band = Octagon.BAND_MID  # He walks the limp down where the low kick lands (D582).
 	if not _follow.is_empty() and _follow.kind == TELL:
 		band = _nearest_band(view.actions.get_action(_follow.id).ranges, band)
@@ -2176,10 +2178,9 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 
 ## True for a leg hunter whose man is limping: he has a low kick and the front leg is sore (D582).
 func _hunts_the_leg(view: FightView) -> bool:
+	_prepare(view.me)
 	var o: FighterState = view.opponent
-	if float(view.me.hunts.get("legs", 1.0)) < HUNT_STALKS or o.leg_hurt(o.lead_leg()) < HUNT_SORE:
-		return false
-	return view.me.repertoire.has("leg_kick") or view.me.repertoire.has("calf_kick")
+	return _stalks_legs and o.leg_hurt(o.lead_leg()) >= HUNT_SORE
 
 
 ## How close the fence is behind this fighter as they back away: 0 in open space (or
@@ -2917,6 +2918,7 @@ func _prepare(f: FighterState) -> void:
 	if _ready_for == f:
 		return
 	_ready_for = f
+	_stalks_legs = float(f.hunts.get("legs", 1.0)) >= HUNT_STALKS and (f.repertoire.has("leg_kick") or f.repertoire.has("calf_kick"))
 	_tells = {}
 	_setups = {}
 	_plan_cache = {}
