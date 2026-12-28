@@ -4841,8 +4841,7 @@ real fights* block didn't move; change 4 (the strikers' weapons) is for those. A
 Change 3 of the research ("habits and instincts of their own"). Each signature fighter has one **instinct** (a `tells`
 entry with `"instinct": true`) that no other style has, on top of his other habits. Every man made from a style sheet keeps
 it (it doesn't count toward his own 1–2 habits, `03` §13.1), so film study can find it, the corner can name it and drilled
-rules can answer it like any other habit (my picks: every man of the style has it, and film study finds it; both cards open
-when this was written).
+rules can answer it like any other habit (Kyle's picks: every man of the style has it, and film study finds it).
 
 | Style | When | He | Times in 10 |
 |---|---|---|---|
