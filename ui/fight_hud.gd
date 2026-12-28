@@ -13,9 +13,10 @@ extends Control
 ##
 ## Since D550 (docs/06 §6.20, Kyle's pick) it wears the Manager's dashboard look (DashboardLook: navy glass, one teal
 ## accent, Saira) in layout A: the top bar shows each man's gas and what's left of his head, body and legs as numbers
-## beside his figure and a win chance bar under the clock (D551); a small momentum line sits in the top left over your
-## corner's card (D552); the calls run the full width along the bottom, each with how often it's worked this fight
-## (D553); the latest key moments sit just above them on the left and the other corner's shout on the right (D554).
+## beside his figure and a win chance bar under the clock (D551); this round's activity sits in the top left over your
+## corner's card (D560; the momentum line until then, D552); the calls run the full width along the bottom, each with
+## how often it's worked this fight (D553); the latest key moments sit just above them on the left and the other
+## corner's shout on the right (D554).
 ##
 ## Laid out for 1920×1080; the project's canvas_items stretch scales it to the window.
 
@@ -44,9 +45,9 @@ const BUG_TOP: float = 18.0
 const FIGURE_SIZE := Vector2(44.0, 80.0)
 ## The middle of the bug: the clock, the round, the judges and the win chance bar (D551).
 const CENTRE_WIDTH: float = 300.0
-## The momentum card (top left, D552): this wide, the line this tall; your corner's card sits under it.
-const MOMENTUM_WIDTH: float = 316.0
-const MOMENTUM_HEIGHT: float = 44.0
+## The round's activity card (top left, D560): this wide, the bars this tall; your corner's card sits under it.
+const ACTIVITY_WIDTH: float = 316.0
+const ACTIVITY_HEIGHT: float = 54.0
 ## Every piece stays this far in from the edges.
 const EDGE: float = 24.0
 ## The corner card's width, the position card's width and the drawing's height in it (D210).
@@ -92,9 +93,10 @@ var _speed: Label
 var _judges: Label
 var _win: WinChanceBar
 var _gas_labels: Array[Label] = []
-var _momentum_panel: PanelContainer
-var _momentum: MomentumLine
-var _momentum_leader: Label
+var _activity_panel: PanelContainer
+var _activity: RoundActivity
+var _activity_round: Label
+var _landed: Array[Label] = []  # strikes landed this round, red then blue
 var _call_counts: Dictionary = {}  # call id → Label under its key: how often it's worked (D553)
 var _outcomes_every: float = 0.0
 var _corner: PanelContainer
@@ -170,8 +172,8 @@ func watch(p_driver: FightDriver) -> void:
 		var fill: StyleBoxFlat = _stamina[i].get_theme_stylebox("fill").duplicate() as StyleBoxFlat
 		fill.bg_color = DashboardLook.TEAL if i == driver.player else Color("#8fa3bd")
 		_stamina[i].add_theme_stylebox_override("fill", fill)
-	_momentum.player = driver.player
-	_momentum.clear()
+	_activity.player = driver.player
+	_activity.clear()
 	_outcomes_every = 0.0
 	sim.event_emitted.connect(_on_event.bind(sim))
 	driver.flourish.connect(_on_flourish)
@@ -533,7 +535,7 @@ func read_call(slot: int) -> String:
 ## The pieces you play with (the calls, your corner, the feed, the chips, the position and the danger meter) are
 ## down while a dialog is up: nothing on them can be pressed then. The score bug and the speed buttons stay.
 func _show_play(on: bool) -> void:
-	for c: Control in [_strip, _corner, feed, _momentum_panel]:
+	for c: Control in [_strip, _corner, feed, _activity_panel]:
 		c.visible = on
 	_corner.visible = on and corner_open
 	if not on:
@@ -568,10 +570,10 @@ func _refresh(delta: float) -> void:
 	_speed.text = "▶ " + driver.label().get_slice(" ", 0)  # "2×", "4×", "0.5×" or "paused".
 	_judges.text = "THIS ROUND " + judges_estimate(sim).trim_prefix("Judges: ").to_upper()
 	_win.red = WinRead.chance(sim, 0)
-	_momentum.sample(sim)
-	var leader: int = _momentum.leader()
-	_momentum_leader.text = momentum_words(sim, leader, driver.player)
-	_momentum_leader.add_theme_color_override("font_color", DashboardLook.QUIET if leader < 0 else FIGHTER_COLOURS[leader])
+	_activity.update(sim)
+	_activity_round.text = "ROUND %d · LANDED" % _activity.round_number
+	for i in 2:
+		_landed[i].text = str(_activity.landed[i])
 	var calls: LiveCalls = sim.decisions[driver.player].calls
 	_voice.value = calls.voice(sim.now)
 	_voice_label.text = "%d" % roundi(_voice.value)
@@ -629,14 +631,6 @@ func _refresh(delta: float) -> void:
 	if _outcomes_every <= 0.0:
 		_outcomes_every = OUTCOMES_EVERY
 		_refresh_outcomes(sim)
-
-
-## The momentum card's corner (D552): "↑ KICKER" while your man has it (the line up), "↓ BOXER" while the other man
-## does, "EVEN" while nobody has.
-static func momentum_words(sim: FightSim, leader: int, player: int) -> String:
-	if leader < 0:
-		return "EVEN"
-	return ("↑ " if leader == player else "↓ ") + sim.fighters[leader].name.to_upper()
 
 
 ## How often each call has worked this fight (D553), under its key: won of the times an exchange came of it
@@ -841,7 +835,7 @@ static func _chip(fill: Color, edge: Color) -> PanelContainer:
 
 func _build() -> void:
 	_build_bug()
-	_build_momentum()
+	_build_activity()
 	_build_corner()
 	_build_speed()
 
@@ -1173,35 +1167,40 @@ func _centre_block() -> MarginContainer:
 	return margin
 
 
-## The momentum card (top left, D552, Kyle's ask): a small line of who's been winning the exchanges lately.
-func _build_momentum() -> void:
-	_momentum_panel = _glass(GLASS, 12)
-	_momentum_panel.offset_left = EDGE
-	_momentum_panel.offset_top = BUG_TOP
-	_momentum_panel.offset_right = EDGE + MOMENTUM_WIDTH
-	_momentum_panel.tooltip_text = "Momentum: who's been winning the exchanges over the last %d s (up = your man)" % MomentumLine.WINDOW_SECONDS
-	add_child(_momentum_panel)
+## The round's activity card (top left, D560, Kyle's ask): what's landed this round, and how many strikes each.
+func _build_activity() -> void:
+	_activity_panel = _glass(GLASS, 12)
+	_activity_panel.offset_left = EDGE
+	_activity_panel.offset_top = BUG_TOP
+	_activity_panel.offset_right = EDGE + ACTIVITY_WIDTH
+	_activity_panel.tooltip_text = "What's landed this round, as tall as it hurt: your man's up, the other man's down. Full height: a knockdown. Hollow: a takedown or a hold."
+	add_child(_activity_panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	_momentum_panel.add_child(column)
+	column.add_theme_constant_override("separation", 6)
+	_activity_panel.add_child(column)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
 	column.add_child(head)
-	var title: Label = _heading("MOMENTUM · LAST %d S" % MomentumLine.WINDOW_SECONDS, 13)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	_momentum_leader = _heading("EVEN", 13)
-	head.add_child(_momentum_leader)
-	_momentum = MomentumLine.new()
-	_momentum.custom_minimum_size = Vector2(0.0, MOMENTUM_HEIGHT)
-	_momentum.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_momentum)
+	_activity_round = _heading("ROUND 1 · LANDED", 15)
+	_activity_round.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_activity_round)
+	for i in 2:
+		var count: Label = _heading("0", 18)
+		count.add_theme_color_override("font_color", FIGHTER_COLOURS[i])
+		head.add_child(count)
+		_landed.append(count)
+	_activity = RoundActivity.new()
+	_activity.colours = FIGHTER_COLOURS
+	_activity.custom_minimum_size = Vector2(0.0, ACTIVITY_HEIGHT)
+	_activity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_activity)
 
 
 ## Your corner's card (top left, D460): the gameplan, and each drilled rule with how sharp it is and whether it's ready.
 func _build_corner() -> void:
 	_corner = _glass()
 	_corner.offset_left = EDGE
-	_corner.offset_top = BUG_TOP + MOMENTUM_HEIGHT + 56.0  # under the momentum card (D552)
+	_corner.offset_top = BUG_TOP + ACTIVITY_HEIGHT + 70.0  # under the round's activity (D560)
 	_corner.offset_right = EDGE + CORNER_WIDTH
 	add_child(_corner)
 	var column := VBoxContainer.new()
