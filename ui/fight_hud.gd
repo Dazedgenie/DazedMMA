@@ -11,6 +11,12 @@ extends Control
 ## menu and the towel question; the round break sits down the right (D465). Presentation only: buttons send signals,
 ## the fight screen acts.
 ##
+## Since D550 (docs/06 §6.20, Kyle's pick) it wears the Manager's dashboard look (DashboardLook: navy glass, one teal
+## accent, Saira) in layout A: the top bar shows each man's gas and what's left of his head, body and legs as numbers
+## beside his figure and a win chance bar under the clock (D551); a small momentum line sits in the top left over your
+## corner's card (D552); the calls run the full width along the bottom, each with how often it's worked this fight
+## (D553); the latest key moments sit just above them on the left and the other corner's shout on the right (D554).
+##
 ## Laid out for 1920×1080; the project's canvas_items stretch scales it to the window.
 
 signal call_pressed(call_id: String)
@@ -18,14 +24,14 @@ signal call_pressed(call_id: String)
 signal control_pressed(which: String)
 
 ## The see-through backing every piece sits on (the off-fight screens' HALL, a shade more solid over the cage).
-const GLASS := Color(0.055, 0.067, 0.086, 0.82)
+const GLASS := DashboardLook.GLASS
 const PANEL := GLASS
-const FIGHTER_COLOURS: Array[Color] = [Color("#ff6b6b"), Color("#5fa8ff")]
+const FIGHTER_COLOURS: Array[Color] = [DashboardLook.RED, DashboardLook.BLUE]
 const PIP_COLOURS: Array[Color] = [Color("#51cf66"), Color("#fcc419"), Color("#ff6b6b")]
 ## Small headings and quiet text.
-const MUTED := Color("#8a919c")
+const MUTED := DashboardLook.MUTED
 ## A call being acted on: its button's edge and your corner's chip.
-const LIVE := Color("#ffc94d")
+const LIVE := DashboardLook.TEAL
 ## The read calls' keys (Q, E).
 const READ_COLOUR := Color("#66d9e8")
 ## The figure's readout, top to bottom (D150): what's left of each area, 1 − hurt. Shown with the details (D463).
@@ -33,23 +39,33 @@ const READ_COLOUR := Color("#66d9e8")
 const AREAS: Array[String] = ["head", "body", "legs"]
 ## The score bug: this wide and tall at 1080p, this far down; the figure in it.
 const BUG_WIDTH: float = 1200.0
-const BUG_HEIGHT: float = 104.0
+const BUG_HEIGHT: float = 118.0
 const BUG_TOP: float = 18.0
-const FIGURE_SIZE := Vector2(44.0, 74.0)
+const FIGURE_SIZE := Vector2(44.0, 80.0)
+## The middle of the bug: the clock, the round, the judges and the win chance bar (D551).
+const CENTRE_WIDTH: float = 300.0
+## The momentum card (top left, D552): this wide, the line this tall; your corner's card sits under it.
+const MOMENTUM_WIDTH: float = 316.0
+const MOMENTUM_HEIGHT: float = 44.0
 ## Every piece stays this far in from the edges.
 const EDGE: float = 24.0
 ## The corner card's width, the position card's width and the drawing's height in it (D210).
 const CORNER_WIDTH: float = 316.0
 const POSITION_WIDTH: float = 300.0
 const DIAGRAM_HEIGHT: float = 130.0
-## The feed: its width, its bottom (clear of the calls), and its height with and without the details.
-const FEED_WIDTH: float = 400.0
-const FEED_BOTTOM: float = 150.0
-const FEED_HEIGHT: float = 270.0
+## The feed (bottom left, just over the calls, D554): its width, its bottom (clear of the calls), and its height with
+## and without the details.
+const FEED_WIDTH: float = 560.0
+const FEED_BOTTOM: float = 156.0
+const FEED_HEIGHT: float = 118.0
 const FEED_DETAILS_TOP: float = 190.0
-## The calls' row: a call button's height and the room on its left for the key.
-const CALL_HEIGHT: float = 44.0
+## The calls' row (D553): a call button's height and the room on its left for the key and how often it's worked.
+const CALL_HEIGHT: float = 54.0
+## A call button's width: twelve (the most that fit standing, D462) fill the row; fewer sit from the left.
+const CALL_WIDTH: float = 146.0
 const KEY_ROOM: int = 46
+## Real seconds between counting up how often each call has worked (CallOutcomes reads the whole fight's events).
+const OUTCOMES_EVERY: float = 0.5
 ## Real seconds the opponent corner's call stays up, a fired rule flashes, the banner shows.
 const BUBBLE_SECONDS: float = 3.0
 const FLASH_SECONDS: float = 1.2
@@ -74,6 +90,13 @@ var _round: Label
 var _clock: Label
 var _speed: Label
 var _judges: Label
+var _win: WinChanceBar
+var _gas_labels: Array[Label] = []
+var _momentum_panel: PanelContainer
+var _momentum: MomentumLine
+var _momentum_leader: Label
+var _call_counts: Dictionary = {}  # call id → Label under its key: how often it's worked (D553)
+var _outcomes_every: float = 0.0
 var _corner: PanelContainer
 ## False hides your corner's card (the plan and drilled rules): his first two career fights, before they open (D542).
 var corner_open: bool = true
@@ -144,6 +167,12 @@ func watch(p_driver: FightDriver) -> void:
 	for i in 2:
 		_names[i].text = sim.fighters[i].name
 		_tags[i].text = "YOUR CORNER" if i == driver.player else ""
+		var fill: StyleBoxFlat = _stamina[i].get_theme_stylebox("fill").duplicate() as StyleBoxFlat
+		fill.bg_color = DashboardLook.TEAL if i == driver.player else Color("#8fa3bd")
+		_stamina[i].add_theme_stylebox_override("fill", fill)
+	_momentum.player = driver.player
+	_momentum.clear()
+	_outcomes_every = 0.0
 	sim.event_emitted.connect(_on_event.bind(sim))
 	driver.flourish.connect(_on_flourish)
 	_build_calls(sim)
@@ -504,7 +533,7 @@ func read_call(slot: int) -> String:
 ## The pieces you play with (the calls, your corner, the feed, the chips, the position and the danger meter) are
 ## down while a dialog is up: nothing on them can be pressed then. The score bug and the speed buttons stay.
 func _show_play(on: bool) -> void:
-	for c: Control in [_strip, _corner, feed]:
+	for c: Control in [_strip, _corner, feed, _momentum_panel]:
 		c.visible = on
 	_corner.visible = on and corner_open
 	if not on:
@@ -531,13 +560,18 @@ func _refresh(delta: float) -> void:
 			label.add_theme_color_override("font_color", BodyDamageFigure.damage_colour(f.hurt(AREAS[a])))
 			tip.append(label.text)
 		_figures[i].tooltip_text = " · ".join(tip)
-		_readouts[i].visible = _details
+		_gas_labels[i].text = "GAS %d%%" % roundi(clampf(f.stamina_fraction(), 0.0, 1.0) * 100.0)
 		_rocked[i].visible = f.is_rocked()
 	var clock: Array[String] = clock_parts(sim.clock.display())
 	_round.text = clock[0]
 	_clock.text = clock[1]
 	_speed.text = "▶ " + driver.label().get_slice(" ", 0)  # "2×", "4×", "0.5×" or "paused".
-	_judges.text = judges_estimate(sim).trim_prefix("Judges: ")
+	_judges.text = "THIS ROUND " + judges_estimate(sim).trim_prefix("Judges: ").to_upper()
+	_win.red = WinRead.chance(sim, 0)
+	_momentum.sample(sim)
+	var leader: int = _momentum.leader()
+	_momentum_leader.text = momentum_words(sim, leader, driver.player)
+	_momentum_leader.add_theme_color_override("font_color", DashboardLook.QUIET if leader < 0 else FIGHTER_COLOURS[leader])
 	var calls: LiveCalls = sim.decisions[driver.player].calls
 	_voice.value = calls.voice(sim.now)
 	_voice_label.text = "%d" % roundi(_voice.value)
@@ -591,6 +625,44 @@ func _refresh(delta: float) -> void:
 	if _plan_every <= 0.0:
 		_plan_every = 0.1
 		_refresh_corner(sim)
+	_outcomes_every -= delta
+	if _outcomes_every <= 0.0:
+		_outcomes_every = OUTCOMES_EVERY
+		_refresh_outcomes(sim)
+
+
+## The momentum card's corner (D552): "↑ KICKER" while your man has it (the line up), "↓ BOXER" while the other man
+## does, "EVEN" while nobody has.
+static func momentum_words(sim: FightSim, leader: int, player: int) -> String:
+	if leader < 0:
+		return "EVEN"
+	return ("↑ " if leader == player else "↓ ") + sim.fighters[leader].name.to_upper()
+
+
+## How often each call has worked this fight (D553), under its key: won of the times an exchange came of it
+## (CallOutcomes, D257), teal when it's mostly working and amber when it mostly isn't; blank until one has.
+func _refresh_outcomes(sim: FightSim) -> void:
+	var outcomes: Dictionary = CallOutcomes.of(sim.events, driver.player, sim.actions, sim.calls)
+	for id: String in _call_counts:
+		var label: Label = _call_counts[id]
+		var words: Array = outcome_words(outcomes.get(id, []))
+		label.text = String(words[0])
+		label.add_theme_color_override("font_color", words[1])
+		var b: Button = _call_buttons[id]
+		if words[0] != "" and not b.disabled:
+			b.tooltip_text = "%s · worked %s this fight" % [String(sim.calls.get_call(id).name), String(words[0]).replace("/", " of ")]
+
+
+## A call's count under its key (D553) from its CallOutcomes row [heard, taken, judged, won]: ["3/4", teal] when it's
+## won 3 of the 4 exchanges that came of it, amber at a third or less, plain between; ["", …] before any has.
+static func outcome_words(row: Array) -> Array:
+	if row.size() <= CallOutcomes.WON or int(row[CallOutcomes.JUDGED]) == 0:
+		return ["", DashboardLook.MUTED]
+	var judged: int = int(row[CallOutcomes.JUDGED])
+	var won: int = int(row[CallOutcomes.WON])
+	var share: float = float(won) / judged
+	var colour: Color = DashboardLook.TEAL_TEXT if share >= 0.6 else (DashboardLook.AMBER if share <= 1.0 / 3.0 else DashboardLook.MUTED)
+	return ["%d/%d" % [won, judged], colour]
 
 
 ## The corner card and your call's chip (D460), ten times a second.
@@ -648,6 +720,7 @@ func _build_calls(sim: FightSim) -> void:
 		_call_bar.remove_child(c)
 		c.queue_free()
 	_call_buttons.clear()
+	_call_counts.clear()
 	_live.clear()
 	_read_ids.clear()
 	for id in sim.calls.ids():
@@ -668,14 +741,13 @@ func _build_calls(sim: FightSim) -> void:
 		_add_call_button(_read_ids[n], READ_KEYS[n], String(sim.calls.get_call(_read_ids[n]).name).trim_suffix("!"), true)
 
 
-## A call's box: the off-fight button (D435) with room on the left for its key, edged in amber while it's being acted on.
+## A call's box: the dashboard's button (D550) with room on the left for its key and count, filled teal while it's
+## being acted on.
 func _call_box(state: String, live: bool = false) -> StyleBoxFlat:
-	var box: StyleBoxFlat = OffCage.button_box(state)
+	var box: StyleBoxFlat = DashboardLook.button_box(state, live)
 	box.content_margin_left = KEY_ROOM
-	box.content_margin_right = 12
+	box.content_margin_right = 8
 	if live:
-		box.bg_color = Color("#33301f")
-		box.border_color = LIVE
 		box.set_border_width_all(2)
 	return box
 
@@ -684,28 +756,40 @@ func _add_call_button(id: String, key: String, label: String, read: bool = false
 	var b := Button.new()
 	b.text = label
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0.0, CALL_HEIGHT)
+	b.custom_minimum_size = Vector2(CALL_WIDTH, CALL_HEIGHT)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for state: String in OffCage.STATES:
 		b.add_theme_stylebox_override(state, _call_box(state))
-	b.add_theme_color_override("font_disabled_color", OffCage.TEXT_DISABLED)
-	DisplayFont.apply(b, 21)
+	b.add_theme_color_override("font_color", DashboardLook.TEXT)
+	b.add_theme_color_override("font_disabled_color", Color(DashboardLook.TEXT, 0.35))
+	DashboardLook.apply(b, 18)
 	b.pressed.connect(func() -> void: call_pressed.emit(id))
 	var cap := Label.new()
 	cap.text = key
-	DisplayFont.apply(cap, 19)
+	DashboardLook.apply(cap, 16)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var keycap := StyleBoxFlat.new()
-	keycap.bg_color = Color("#0f1216")
-	keycap.border_color = Color(READ_COLOUR, 0.6) if read else Color("#3a414c")
+	keycap.bg_color = DashboardLook.TRACK
+	keycap.border_color = Color(READ_COLOUR, 0.6) if read else Color(DashboardLook.LINE, 0.4)
 	keycap.set_border_width_all(1)
 	keycap.set_corner_radius_all(4)
 	cap.add_theme_stylebox_override("normal", keycap)
-	cap.add_theme_color_override("font_color", Color("#9be7f1") if read else Color("#cfd4da"))
-	cap.position = Vector2(7.0, 7.0)
-	cap.size = Vector2(30.0, 30.0)
+	cap.add_theme_color_override("font_color", Color("#9be7f1") if read else DashboardLook.TEXT)
+	cap.position = Vector2(7.0, 5.0)
+	cap.size = Vector2(30.0, 24.0)
 	b.add_child(cap)
+	# How often it's worked this fight, under the key (D553).
+	var count := Label.new()
+	DashboardLook.apply(count, 14)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.position = Vector2(2.0, 30.0)
+	count.size = Vector2(40.0, 20.0)
+	b.add_child(count)
+	_call_counts[id] = count
 	_call_bar.add_child(b)
 	_call_buttons[id] = b
 
@@ -733,7 +817,7 @@ func _bar(i: int, height: float, colour: Color, max_value: float) -> ProgressBar
 static func _heading(text: String, size: int = 16) -> Label:
 	var label := Label.new()
 	label.text = text
-	DisplayFont.apply(label, size)
+	DashboardLook.apply(label, size)
 	label.add_theme_color_override("font_color", MUTED)
 	return label
 
@@ -757,35 +841,47 @@ static func _chip(fill: Color, edge: Color) -> PanelContainer:
 
 func _build() -> void:
 	_build_bug()
+	_build_momentum()
 	_build_corner()
 	_build_speed()
 
-	# The corners' shouts, under their own side of the bug (D460): theirs in blue, yours (the call being acted on) in amber.
-	_bubble = _chip(Color(0.09, 0.17, 0.29, 0.9), Color(FIGHTER_COLOURS[1], 0.45))
-	_place_under_bug(_bubble, 1)
+	# The other corner's shout, bottom right just over the calls (D554), and yours (the call being acted on) under your
+	# side of the bug (D460).
+	_bubble = _chip(Color(0.09, 0.17, 0.29, 0.92), Color(FIGHTER_COLOURS[1], 0.45))
+	_bubble.anchor_left = 1.0
+	_bubble.anchor_right = 1.0
+	_bubble.anchor_top = 1.0
+	_bubble.anchor_bottom = 1.0
+	_bubble.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_bubble.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bubble.offset_left = -EDGE
+	_bubble.offset_right = -EDGE
+	_bubble.offset_top = -FEED_BOTTOM
+	_bubble.offset_bottom = -FEED_BOTTOM
+	add_child(_bubble)
 	_bubble_label = Label.new()
-	DisplayFont.apply(_bubble_label, 22)
+	DashboardLook.apply(_bubble_label, 22)
 	_bubble_label.add_theme_color_override("font_color", Color("#cfe3ff"))
 	_bubble.add_child(_bubble_label)
 	_bubble.visible = false
-	_our_call = _chip(Color(0.24, 0.18, 0.05, 0.9), Color(LIVE, 0.5))
+	_our_call = _chip(Color(0.04, 0.2, 0.19, 0.92), Color(LIVE, 0.55))
 	_place_under_bug(_our_call, 0)
 	_our_call_label = Label.new()
-	DisplayFont.apply(_our_call_label, 22)
-	_our_call_label.add_theme_color_override("font_color", Color("#ffe6a3"))
+	DashboardLook.apply(_our_call_label, 22)
+	_our_call_label.add_theme_color_override("font_color", DashboardLook.TEAL_TEXT)
 	_our_call.add_child(_our_call_label)
 	_our_call.visible = false
 
-	# The ground position's drawing and the grips (bottom left, D210, D265): only on the ground, or in a clinch
-	# where somebody holds something.
+	# The ground position's drawing and the grips (bottom left over the feed, D210, D265, D554): only on the ground,
+	# or in a clinch where somebody holds something.
 	_position_panel = _glass()
 	_position_panel.anchor_top = 1.0
 	_position_panel.anchor_bottom = 1.0
 	_position_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_position_panel.offset_left = EDGE
 	_position_panel.offset_right = EDGE + POSITION_WIDTH
-	_position_panel.offset_top = -EDGE
-	_position_panel.offset_bottom = -EDGE
+	_position_panel.offset_top = -FEED_BOTTOM - FEED_HEIGHT - 10.0
+	_position_panel.offset_bottom = -FEED_BOTTOM - FEED_HEIGHT - 10.0
 	_position_panel.visible = false
 	add_child(_position_panel)
 	var position_column := VBoxContainer.new()
@@ -804,49 +900,55 @@ func _build() -> void:
 	_grips_label.visible = false
 	position_column.add_child(_grips_label)
 
-	# The key moments (right, above the calls; D464). With the details up it runs up to under the speed buttons.
+	# The key moments (bottom left, just over the calls; D464, D554): the latest few. With the details up it runs up
+	# to under your corner's card.
 	feed = FightFeed.new()
-	feed.add_theme_stylebox_override("panel", _glass_style(Color(GLASS, 0.72)))
-	feed.anchor_left = 1.0
-	feed.anchor_right = 1.0
+	feed.add_theme_stylebox_override("panel", _glass_style(Color(GLASS, 0.8), 12))
 	feed.anchor_top = 1.0
 	feed.anchor_bottom = 1.0
-	feed.offset_left = -EDGE - FEED_WIDTH
-	feed.offset_right = -EDGE
+	feed.offset_left = EDGE
+	feed.offset_right = EDGE + FEED_WIDTH
 	feed.offset_top = -FEED_BOTTOM - FEED_HEIGHT
 	feed.offset_bottom = -FEED_BOTTOM
 	add_child(feed)
 
-	# The calls (bottom middle, D462): the voice line on top, then one row of the calls that work from here.
-	_strip = _glass()
-	_strip.anchor_left = 0.5
-	_strip.anchor_right = 0.5
+	# The calls (bottom, the full width, D462, D553): the voice line on top, then one row of the calls that work from
+	# here, each with how often it's worked this fight under its key.
+	_strip = _glass(GLASS, 12)
+	_strip.anchor_right = 1.0
 	_strip.anchor_top = 1.0
 	_strip.anchor_bottom = 1.0
-	_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_strip.offset_left = EDGE
+	_strip.offset_right = -EDGE
 	_strip.offset_top = -EDGE
 	_strip.offset_bottom = -EDGE
-	_strip.custom_minimum_size = Vector2(560.0, 0.0)
 	add_child(_strip)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 8)
 	_strip.add_child(column)
 	var voice_row := HBoxContainer.new()
 	voice_row.add_theme_constant_override("separation", 12)
 	column.add_child(voice_row)
-	voice_row.add_child(_heading("VOICE"))
+	voice_row.add_child(_heading("CALLS · UNDER EACH KEY, HOW OFTEN IT'S WORKED THIS FIGHT", 14))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(24.0, 0.0)
+	voice_row.add_child(gap)
+	voice_row.add_child(_heading("VOICE", 14))
 	_voice = VoiceMeter.new()
-	_voice.custom_minimum_size = Vector2(0.0, 12.0)
+	_voice.custom_minimum_size = Vector2(0.0, 14.0)
 	_voice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_voice.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_voice.tooltip_text = "Every call costs voice; under 30 your calls come out garbled"
 	voice_row.add_child(_voice)
-	_voice_label = _heading("100")
+	_voice_label = _heading("100", 14)
 	voice_row.add_child(_voice_label)
+	var tab_hint: Label = _heading("TAB · ALL THE NUMBERS", 14)
+	tab_hint.add_theme_color_override("font_color", DashboardLook.QUIET)
+	voice_row.add_child(tab_hint)
 	_call_bar = HBoxContainer.new()
 	_call_bar.add_theme_constant_override("separation", 6)
-	_call_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_call_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
 	column.add_child(_call_bar)
 
 	# The banner (middle, under the bug).
@@ -856,14 +958,14 @@ func _build() -> void:
 	_banner.offset_left = -500.0
 	_banner.offset_right = 500.0
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	DisplayFont.apply(_banner, 76)
+	DashboardLook.apply(_banner, 76)
 	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
 	_banner.add_theme_constant_override("outline_size", 12)
 	_banner.visible = false
 	add_child(_banner)
 
 	# The submission danger meter (D126), just over the calls while a hold is locked in, with the tap end marked.
-	_danger_panel = _glass(Color(0.11, 0.05, 0.06, 0.86))
+	_danger_panel = _glass(Color(0.11, 0.05, 0.06, 0.9))
 	_danger_panel.anchor_left = 0.5
 	_danger_panel.anchor_right = 0.5
 	_danger_panel.anchor_top = 1.0
@@ -879,7 +981,7 @@ func _build() -> void:
 	_danger_panel.add_child(danger_column)
 	_danger_label = Label.new()
 	_danger_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	DisplayFont.apply(_danger_label, 26)
+	DashboardLook.apply(_danger_label, 26)
 	danger_column.add_child(_danger_label)
 	_danger = _bar(0, 16.0, PIP_COLOURS[2], FightSim.SUB_TAP)
 	_danger.value = 0.0
@@ -903,7 +1005,7 @@ func _build() -> void:
 	dialog_column.add_theme_constant_override("separation", 16)
 	_dialog.add_child(dialog_column)
 	_dialog_title = Label.new()
-	DisplayFont.apply(_dialog_title, 44)
+	DashboardLook.apply(_dialog_title, 44)
 	dialog_column.add_child(_dialog_title)
 	_dialog_body = RichTextLabel.new()
 	_dialog_body.bbcode_enabled = true
@@ -948,7 +1050,7 @@ func _bug_side(i: int) -> Control:
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for edge: String in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + edge, 22)
-	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_bottom", 8)
 	side.add_child(margin)
 	var row := HBoxContainer.new()
@@ -959,31 +1061,40 @@ func _bug_side(i: int) -> Control:
 	figure.custom_minimum_size = FIGURE_SIZE
 	figure.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_figures.append(figure)
-	var readout := VBoxContainer.new()
-	readout.alignment = BoxContainer.ALIGNMENT_CENTER
-	readout.add_theme_constant_override("separation", 0)
-	readout.visible = false
+	# What's left of his head, body and legs as numbers beside the figure (D551; they were on Tab only, D463).
+	var readout := HBoxContainer.new()
+	readout.alignment = BoxContainer.ALIGNMENT_BEGIN if i == 0 else BoxContainer.ALIGNMENT_END
+	readout.add_theme_constant_override("separation", 6)
 	for area in AREAS:
 		var line := Label.new()
-		line.add_theme_font_size_override("font_size", 15)
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		DashboardLook.apply(line, 15)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var chip := StyleBoxFlat.new()
+		chip.bg_color = DashboardLook.TILE
+		chip.set_corner_radius_all(5)
+		chip.content_margin_left = 6
+		chip.content_margin_right = 6
+		chip.content_margin_top = 1
+		chip.content_margin_bottom = 1
+		line.add_theme_stylebox_override("normal", chip)
 		readout.add_child(line)
 		_area_labels[i].append(line)
 	_readouts.append(readout)
 	var who := VBoxContainer.new()
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.add_theme_constant_override("separation", 4)
+	who.add_theme_constant_override("separation", 3)
 	var tag_row := HBoxContainer.new()
 	tag_row.alignment = BoxContainer.ALIGNMENT_BEGIN if i == 0 else BoxContainer.ALIGNMENT_END
 	tag_row.add_theme_constant_override("separation", 10)
-	tag_row.custom_minimum_size = Vector2(0.0, 20.0)
-	var tag: Label = _heading("", 15)
+	tag_row.custom_minimum_size = Vector2(0.0, 18.0)
+	var tag: Label = _heading("", 13)
 	tag.add_theme_color_override("font_color", FIGHTER_COLOURS[i])
 	_tags.append(tag)
 	var rocked := Label.new()
 	rocked.text = "ROCKED"
-	DisplayFont.apply(rocked, 16)
+	DashboardLook.apply(rocked, 16)
 	rocked.add_theme_color_override("font_color", Color("#1a0606"))
 	var rocked_box := StyleBoxFlat.new()
 	rocked_box.bg_color = PIP_COLOURS[2]
@@ -997,50 +1108,100 @@ func _bug_side(i: int) -> Control:
 	tag_row.add_child(rocked if i == 0 else tag)
 	who.add_child(tag_row)
 	var name_label := Label.new()
-	DisplayFont.apply(name_label, 38)
+	DashboardLook.apply(name_label, 32)
+	name_label.add_theme_color_override("font_color", FIGHTER_COLOURS[i])
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 	name_label.clip_text = true
 	who.add_child(name_label)
 	_names.append(name_label)
-	var gas: ProgressBar = _bar(i, 9.0, Color(OffCage.TEXT, 0.85), 100.0)
+	# His gas: the bar (teal for your man) and what's left as a number (D551).
+	var gas_row := HBoxContainer.new()
+	gas_row.add_theme_constant_override("separation", 10)
+	var gas: ProgressBar = _bar(i, 9.0, DashboardLook.TEAL, 100.0)
 	gas.tooltip_text = "stamina"
-	who.add_child(gas)
+	gas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stamina.append(gas)
-	for c: Control in ([figure, readout, who] if i == 0 else [who, readout, figure]):
+	var gas_label: Label = _heading("GAS 100%", 14)
+	gas_label.custom_minimum_size = Vector2(72.0, 0.0)
+	gas_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT
+	_gas_labels.append(gas_label)
+	gas_row.add_child(gas if i == 0 else gas_label)
+	gas_row.add_child(gas_label if i == 0 else gas)
+	who.add_child(gas_row)
+	who.add_child(readout)
+	for c: Control in ([figure, who] if i == 0 else [who, figure]):
 		row.add_child(c)
 	var stripe := ColorRect.new()
 	stripe.color = FIGHTER_COLOURS[i]
-	stripe.custom_minimum_size = Vector2(0.0, 4.0)
+	stripe.custom_minimum_size = Vector2(0.0, 3.0)
 	side.add_child(stripe)
 	return side
 
 
-func _centre_block() -> VBoxContainer:
+## The middle of the bug (D460, D551): the round and the clock, the judges' lean, and the win chance bar.
+func _centre_block() -> MarginContainer:
+	var margin := MarginContainer.new()
+	margin.custom_minimum_size = Vector2(CENTRE_WIDTH, 0.0)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	var block := VBoxContainer.new()
-	block.custom_minimum_size = Vector2(200.0, 0.0)
 	block.alignment = BoxContainer.ALIGNMENT_CENTER
 	block.add_theme_constant_override("separation", 0)
-	_round = _heading("", 16)
-	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	block.add_child(_round)
+	margin.add_child(block)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 12)
+	block.add_child(top)
+	_round = _heading("", 15)
+	_round.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_round)
 	_clock = Label.new()
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	DisplayFont.apply(_clock, 48)
-	block.add_child(_clock)
-	_judges = Label.new()
+	DashboardLook.apply(_clock, 42)
+	top.add_child(_clock)
+	_judges = _heading("", 13)
 	_judges.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_judges.add_theme_font_size_override("font_size", 15)
-	_judges.add_theme_color_override("font_color", Color("#aeb4bd"))
 	_judges.tooltip_text = "the judges' rough score for the round so far"
 	block.add_child(_judges)
-	return block
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 5.0)
+	block.add_child(gap)
+	_win = WinChanceBar.new()
+	block.add_child(_win)
+	return margin
+
+
+## The momentum card (top left, D552, Kyle's ask): a small line of who's been winning the exchanges lately.
+func _build_momentum() -> void:
+	_momentum_panel = _glass(GLASS, 12)
+	_momentum_panel.offset_left = EDGE
+	_momentum_panel.offset_top = BUG_TOP
+	_momentum_panel.offset_right = EDGE + MOMENTUM_WIDTH
+	_momentum_panel.tooltip_text = "Momentum: who's been winning the exchanges over the last %d s (up = your man)" % MomentumLine.WINDOW_SECONDS
+	add_child(_momentum_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	_momentum_panel.add_child(column)
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title: Label = _heading("MOMENTUM · LAST %d S" % MomentumLine.WINDOW_SECONDS, 13)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	_momentum_leader = _heading("EVEN", 13)
+	head.add_child(_momentum_leader)
+	_momentum = MomentumLine.new()
+	_momentum.custom_minimum_size = Vector2(0.0, MOMENTUM_HEIGHT)
+	_momentum.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_momentum)
 
 
 ## Your corner's card (top left, D460): the gameplan, and each drilled rule with how sharp it is and whether it's ready.
 func _build_corner() -> void:
 	_corner = _glass()
 	_corner.offset_left = EDGE
-	_corner.offset_top = BUG_TOP
+	_corner.offset_top = BUG_TOP + MOMENTUM_HEIGHT + 56.0  # under the momentum card (D552)
 	_corner.offset_right = EDGE + CORNER_WIDTH
 	add_child(_corner)
 	var column := VBoxContainer.new()
@@ -1048,7 +1209,7 @@ func _build_corner() -> void:
 	_corner.add_child(column)
 	column.add_child(_heading("PLAN"))
 	_plan_name = Label.new()
-	DisplayFont.apply(_plan_name, 26)
+	DashboardLook.apply(_plan_name, 26)
 	column.add_child(_plan_name)
 	_plan_drift = Label.new()
 	_plan_drift.add_theme_font_size_override("font_size", 15)
@@ -1092,7 +1253,7 @@ func _build_speed() -> void:
 	row.add_theme_constant_override("separation", 6)
 	_speed_panel.add_child(row)
 	_speed = _heading("", 20)
-	_speed.add_theme_color_override("font_color", Color("#cfd4da"))
+	_speed.add_theme_color_override("font_color", DashboardLook.TEXT)
 	_speed.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_speed.custom_minimum_size = Vector2(70.0, 0.0)
 	row.add_child(_speed)
@@ -1105,11 +1266,11 @@ func _build_speed() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(50.0, 50.0)
 		for state: String in OffCage.STATES:
-			var box: StyleBoxFlat = OffCage.button_box(state, true)
+			var box: StyleBoxFlat = DashboardLook.button_box(state)
 			box.content_margin_left = 8
 			box.content_margin_right = 8
 			b.add_theme_stylebox_override(state, box)
-		DisplayFont.apply(b, 19 if entry[0] != "towel" else 16)
+		DashboardLook.apply(b, 19 if entry[0] != "towel" else 16)
 		var which: String = entry[0]
 		b.pressed.connect(func() -> void: control_pressed.emit(which))
 		row.add_child(b)
@@ -1133,15 +1294,9 @@ func _place_under_bug(chip: Control, i: int) -> void:
 	add_child(chip)
 
 
-## The see-through box every piece of the HUD sits on (D460): rounded, a faint edge, `margin` inside.
+## The see-through box every piece of the HUD sits on (D460; the dashboard's glass since D550): `margin` inside.
 static func _glass_style(colour: Color = GLASS, margin: int = 14) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = colour
-	style.set_corner_radius_all(8)
-	style.border_color = Color(1, 1, 1, 0.07)
-	style.set_border_width_all(1)
-	style.set_content_margin_all(margin)
-	return style
+	return DashboardLook.glass_style(colour, margin)  # D550
 
 
 static func _glass(colour: Color = GLASS, margin: int = 14) -> PanelContainer:

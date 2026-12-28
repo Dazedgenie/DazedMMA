@@ -50,7 +50,7 @@ static var _odds: RegEx
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(400.0, 0.0)
+	custom_minimum_size = Vector2(400.0, 0.0)  # D554: FightHud sets its width
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
@@ -58,7 +58,7 @@ func _init() -> void:
 	column.add_child(head)
 	_title = Label.new()
 	_title.text = "KEY MOMENTS"
-	DisplayFont.apply(_title, 16)
+	DashboardLook.apply(_title, 16)
 	_title.add_theme_color_override("font_color", FightHud.MUTED)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
@@ -67,8 +67,9 @@ func _init() -> void:
 	_pin.toggle_mode = true
 	_pin.focus_mode = Control.FOCUS_NONE
 	_pin.tooltip_text = "Hold Tab (or press this) for every line, the odds behind each move and the damage numbers"
-	OffCage.style_button(_pin)
-	DisplayFont.apply(_pin, 15)
+	for state: String in OffCage.STATES:
+		_pin.add_theme_stylebox_override(state, DashboardLook.button_box(state))  # D550
+	DashboardLook.apply(_pin, 15)
 	_pin.toggled.connect(func(on: bool) -> void: pinned = on)
 	head.add_child(_pin)
 	_log = RichTextLabel.new()
@@ -77,6 +78,7 @@ func _init() -> void:
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 17)
 	_log.add_theme_font_size_override("bold_font_size", 17)
+	_log.add_theme_color_override("default_color", DashboardLook.TEXT)
 	_log.focus_mode = Control.FOCUS_NONE
 	column.add_child(_log)
 
