@@ -71,6 +71,8 @@ var repertoire: Array[String]
 var work_rate: float
 ## action id → how much more (or less) this fighter likes it than usual (1.0 = normal, docs/01 §7).
 var tendencies: Dictionary = {}
+## "body" / "legs" → how much he goes after it once it's hurt (`tendencies.hunts`, 1.0 if unset, D582).
+var hunts: Dictionary = {}
 var style: StyleLeanings
 ## Habits an opponent can scout (docs/01 §7, D11): [{trigger, action, chance, within_ms}].
 ## After the trigger, `chance` to throw `action` within `within_ms`. The AI follows them (#14).
@@ -281,6 +283,7 @@ static func from_profile(p: Dictionary) -> FighterState:
 	var f := FighterState.new(p.name, whole, reps, float(tend.get("work_rate", DEFAULT_WORK_RATE)), StyleLeanings.new(p.get("style", {})))
 	f.id = p.get("id", "")
 	f.tendencies = tend.get("actions", {}).duplicate()
+	f.hunts = tend.get("hunts", {}).duplicate()
 	f.tells = p.get("tells", []).duplicate(true)
 	f.combos.assign(p.get("combos", []))
 	f.profile = p

@@ -2050,7 +2050,7 @@ func _land_strike(i: int, action: Dictionary) -> void:
 			scale *= float(opp.get("damage_multiplier", 1.0))
 			stops = stops or bool(opp.get("stops", false))
 	var into: String = defender.action_id if stops and defender.phase in STOPPABLE_PHASES else ""
-	var blocked: bool = through_guard < NOT_DEFENDED and target == "head"
+	var blocked: bool = through_guard < NOT_DEFENDED and target != "legs"  # The high guard upstairs, the elbow block to the body (D580).
 	var covered: bool = blocked or (target == "head" and active_flags(1 - i).has(COVERED))
 	if blocked:
 		scale *= maxf(through_guard, float(action.strike.get("through_cover", 0.0)))  # On the high guard (D181).

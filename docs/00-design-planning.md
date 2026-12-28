@@ -392,6 +392,11 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D576 | What each style should do that no other does (Kyle picked "Set-ups, habits, weapons"; then "Yes, as habits to find" for film study and "Everyone in the style") | **One habit of its own for each style, every man of the style has it, film study finds it** | The research found the strikers and the grapplers looking alike. `01` §50.6 |
 | D577 | Habits only went off on the feet | **They go off in the clinch and on the ground too** | A judo throw off a fence drive or a sambo ankle needs it. `01` §50.7 |
 | D578 | The styles' move leanings | **Moved with the habits (e.g. the Wrestle-boxer shoots less and boxes more)** | So the closest styles fight more apart. `01` §50.8 |
+| D579 | The strikers aim almost everything at the head | **The Thai fighter kicks low far more and clinches a bit less; counter, volume, sprawl and karate styles kick the legs more** | Real fighters land about 16% to the legs. `01` §51.1 |
+| D580 | Body kicks and teeps can't be blocked | **An elbow block every fighter has, against kicks and teeps only; 40% still gets through** | So the body is not a free target. `01` §51.2 |
+| D581 | Boxers have no way to the body from range | **A jab to the body for the boxer, volume and counter styles** | Boxers jab the body early. `01` §51.3 |
+| D582 | Who goes after a hurt leg or body (Kyle, 2026-12-28, picked "Specialists a lot, others a bit") | **`tendencies.hunts` per fighter, 1 by default; a leg hunter walks a limp down** | A limp is worth taking. `01` §51.4 |
+| D583 | Body and head kicks against a wrestler | **Thrown less the more he likes to wrestle** | A caught kick is a takedown. `01` §51.5 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

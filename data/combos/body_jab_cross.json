@@ -1,0 +1,6 @@
+{
+	"schema": "combo@1",
+	"id": "body_jab_cross",
+	"name": "Jab to the body, cross upstairs",
+	"moves": ["body_jab", "cross"]
+}

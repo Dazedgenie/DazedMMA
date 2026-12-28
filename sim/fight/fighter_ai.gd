@@ -199,6 +199,15 @@ const COMMIT_PER_RISK: float = 0.4
 const DANGER_EVEN: float = 0.5
 ## Head shots on a hurt opponent: × (1 + finish × (head hurt + 1 if rocked)), finish 0.5 + 0.5 × Risk / 100.
 const FINISH_BASE: float = 0.5
+## Body and leg strikes on a hurt target: × (1 + HUNT × hunts × hurt), the man's `tendencies.hunts` for
+## that target (1 unless his style says more, D582). The leg is the front one, where low kicks land.
+const HUNT: float = 1.0
+## A leg hunter (hunts legs at least HUNT_STALKS) whose man's front leg is this sore walks him down at
+## kicking range.
+const HUNT_STALKS: float = 2.0
+const HUNT_SORE: float = 0.35
+## Against a grappler (Base over 0) a long kick that can be caught is thrown less: × (1 − CATCH_WARY × Base / 100) (D583).
+const CATCH_WARY: float = 0.5
 ## Low stamina: expensive moves fade (a move costing 8 or more fades fully at an empty tank).
 const TIRED_COST_REF: float = 8.0
 const TIRED_MIN_WEIGHT: float = 0.1
@@ -1257,7 +1266,7 @@ func _drilled_entry(view: FightView, id: String) -> Decision:
 ## About to lead with a strike (D236): a fighter who doesn't lean outside feints first, now and
 ## then (strike_setup_chance). Never before a jab: the jab is the set-up.
 func _feints_before_strike(view: FightView, layer: DecisionLayer, id: String) -> bool:
-	if id == "jab" or view.actions.get_action(id).category != STRIKE or _lean(view, layer, StyleLeanings.RANGE) < 0.0:
+	if id == "jab" or id == "body_jab" or view.actions.get_action(id).category != STRIKE or _lean(view, layer, StyleLeanings.RANGE) < 0.0:
 		return false
 	if not view.actions.has(FightSim.FEINT) or not _usable(view, view.actions.get_action(FightSim.FEINT)):
 		return false
@@ -1824,6 +1833,7 @@ func _score(view: FightView, layer: DecisionLayer, action: Dictionary, chance: f
 	if action.category == STRIKE:
 		w *= commitment(_lean(view, layer, StyleLeanings.RISK), view.actions.total_ticks(action.id), _danger.get(_band, DANGER_EVEN))
 		w *= _finishing(view, layer, action)
+		w *= catch_wary(view.opponent, action)
 	elif action.category == CLINCH and is_post_move(action):
 		if action.clinch.has("posts_ms") and view.now < _post_off_at + POST_AGAIN_TICKS and layer.calls.focus_weight(action.id) <= 1.0:
 			return 0.0  # Just had one; it's a moment, not the whole fight (D493).
@@ -1882,6 +1892,18 @@ static func commitment(risk_leaning: float, ticks: int, danger: float = DANGER_E
 	return pow(maxf(1.0, float(ticks)) / COMMIT_REF_TICKS, -aversion)
 
 
+## A long kick that leaves him on one leg until it's back (body and head kicks) is a shot waiting to
+## happen against a man who likes to wrestle (D583).
+static func catch_wary(o: FighterState, action: Dictionary) -> float:
+	var wrestles: float = clampf(o.style.value(StyleLeanings.BASE) / 100.0, 0.0, 1.0)
+	if wrestles <= 0.0 or not action.get("ranges", []).has(Octagon.BAND_LONG):
+		return 1.0
+	for flag: Dictionary in action.get("flags_self", []):
+		if flag.flag == "ONE_LEG" and flag.to == "recovery":
+			return 1.0 - CATCH_WARY * wrestles
+	return 1.0
+
+
 ## Expensive moves fade as the tank empties below half.
 static func stamina_weight(f: FighterState, action: Dictionary) -> float:
 	var tank: float = f.stamina_fraction()
@@ -1891,10 +1913,13 @@ static func stamina_weight(f: FighterState, action: Dictionary) -> float:
 	return maxf(TIRED_MIN_WEIGHT, 1.0 - tired * minf(1.0, float(action.stamina_cost) / TIRED_COST_REF))
 
 
+## How much a hurt target draws him: the head for everyone, the body and the legs by how much he goes
+## after them (D582).
 func _finishing(view: FightView, layer: DecisionLayer, action: Dictionary) -> float:
-	if action.strike.target != "head":
-		return 1.0
 	var o: FighterState = view.opponent
+	if action.strike.target != "head":
+		var sore: float = o.leg_hurt(o.lead_leg()) if action.strike.target == "legs" else o.hurt("body")
+		return 1.0 + HUNT * float(view.me.hunts.get(action.strike.target, 1.0)) * sore
 	var hurt: float = o.hurt("head") + (1.0 if o.is_rocked() else 0.0)
 	var finish: float = FINISH_BASE + FINISH_BASE * _lean(view, layer, StyleLeanings.RISK) / 100.0
 	return 1.0 + finish * hurt
@@ -2093,6 +2118,8 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 	if _band_scores.is_empty():
 		_last_want = view.distance()  # Nothing reaches from anywhere: hold ground.
 		return _last_want
+	if _hunts_the_leg(view):
+		band = Octagon.BAND_MID  # He walks the limp down where the low kick lands (D582).
 	if not _follow.is_empty() and _follow.kind == TELL:
 		band = _nearest_band(view.actions.get_action(_follow.id).ranges, band)
 	var range_leaning: float = _lean(view, layer, StyleLeanings.RANGE)
@@ -2145,6 +2172,14 @@ func preferred_distance(view: FightView, layer: DecisionLayer) -> float:
 		want = gap if view.now < _escape_until and _off_fence > 0.0 else lerpf(want, gap, back)
 	_last_want = clampf(want, Octagon.MIN_GAP, Octagon.LONG_WITHIN + 1.0)
 	return _last_want
+
+
+## True for a leg hunter whose man is limping: he has a low kick and the front leg is sore (D582).
+func _hunts_the_leg(view: FightView) -> bool:
+	var o: FighterState = view.opponent
+	if float(view.me.hunts.get("legs", 1.0)) < HUNT_STALKS or o.leg_hurt(o.lead_leg()) < HUNT_SORE:
+		return false
+	return view.me.repertoire.has("leg_kick") or view.me.repertoire.has("calf_kick")
 
 
 ## How close the fence is behind this fighter as they back away: 0 in open space (or

@@ -1,0 +1,21 @@
+{
+	"schema": "action@2",
+	"id": "body_jab",
+	"name": "Jab to the body",
+	"category": "strike",
+	"positions": ["standing"],
+	"ranges": ["mid", "pocket"],
+	"phases_ms": { "telegraph": 100, "windup": 100, "active": 100, "recovery": 200 },
+	"stamina_cost": 2,
+	"flags_self": [],
+	"strike": { "target": "body", "base_damage": 3 },
+	"stats": { "offense": ["boxing", "speed"], "defense": ["striking_defense"] },
+	"opportunities": [
+		{ "opponent_flag": "COMING_IN", "success_bonus": 0.10, "stops": true },
+		{ "opponent_flag": "COVERED", "success_bonus": 0.15 },
+		{ "opponent_flag": "HIGH_GUARD", "success_bonus": 0.15 },
+		{ "own_flag": "POSTING", "success_bonus": -0.30 },
+		{ "own_flag": "HEAD_POSTED", "success_bonus": -0.15 }
+	],
+	"requires_technique": null
+}

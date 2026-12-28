@@ -251,12 +251,17 @@ func test_speed_shortens_telegraph_and_windup_and_fatigue_stretches_them() -> vo
 
 
 func test_an_aggressive_pace_leaning_throws_more_than_a_patient_one() -> void:
-	var sim := FightSim.new(SEED, [
-		FighterState.new("Aggressive", {}, ["jab"], FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "pace": 100 })),
-		FighterState.new("Patient", {}, ["jab"], FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "pace": -100 })),
-	], _actions)
-	sim.run_to_end()
-	assert_gt(sim.fighters[0].strikes_thrown, int(sim.fighters[1].strikes_thrown * 1.5), "the patient one still counters, so not 3×")
+	# Over five fights: one alone swings from 1.3× to 1.9×.
+	var thrown: Array[int] = [0, 0]
+	for n in 5:
+		var sim := FightSim.new(SEED + n, [
+			FighterState.new("Aggressive", {}, ["jab"], FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "pace": 100 })),
+			FighterState.new("Patient", {}, ["jab"], FighterState.DEFAULT_WORK_RATE, StyleLeanings.new({ "pace": -100 })),
+		], _actions)
+		sim.run_to_end()
+		for i in 2:
+			thrown[i] += sim.fighters[i].strikes_thrown
+	assert_gt(thrown[0], int(thrown[1] * 1.5), "the patient one still counters, so not 3×")
 
 
 func test_a_grappler_leaning_shoots_more_and_a_pure_striker_never_shoots() -> void:
