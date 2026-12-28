@@ -2058,7 +2058,8 @@ func cutting(view: FightView, layer: DecisionLayer) -> float:
 ##    close to the fence, the side toward the middle (0); in open space their own way,
 ##    thought again every SWITCH_EVERY ticks.
 ##  - Cutting off (0–1): pressing or holding, step sideways to stay between the opponent
-##    and the middle. Not while giving ground, rocked, or swarming a hurt opponent.
+##    and the middle. Not while giving ground, rocked, or swarming a hurt opponent, except
+##    that a call that cuts (Finish him!, Cut the cage!) cuts off a rocked man (D571).
 func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 	var me: FighterState = view.me
 	var o: FighterState = view.opponent
@@ -2075,6 +2076,11 @@ func _plan_steps(view: FightView, layer: DecisionLayer, out: FeetPlan) -> void:
 		return
 	if o.rocked_ticks > 0 or o.down_ticks > 0:
 		out.circle = 0.0
+		var hunting: float = layer.calls.cut_focus() if o.down_ticks <= 0 else -1.0
+		if hunting >= 0.0:
+			# Finish him! (D482) or Cut the cage! on a rocked man: he's still on his feet and can circle away (D571).
+			out.cut = hunting
+			out.anywhere = true
 		return
 	if _feet_at != view.now:  # preferred_distance didn't get as far this tick.
 		_feet_at = view.now
