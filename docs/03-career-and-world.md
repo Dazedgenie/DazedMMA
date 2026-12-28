@@ -2305,3 +2305,29 @@ where it's worked out in `sim/world/career.gd` (`refresh_repute`, `_his_repute`,
 `end_week`, `GYM_NAME`); members in `Gym.members_target`; the page's block in `ui/gym_page.gd` (`_show_name`), the
 coaches' button in `ui/coaches_view.gd`, the hub's line in `ui/career_hub.gd` (`gym_text`). Tests:
 `tests/sim/world/test_gym_repute.gd`, `tests/ui/test_gym_page.gd`. Then update this section and D446.
+
+### 14.9 The living gym (D561)
+
+Kyle picked the *Living gym* career from the five D560 looks (2026-12-28: "And then I kind of like the living gym
+career"): the career's screen is your gym in 3D with your men training in it, and things in the room to click.
+
+**The gym in 3D** (`game/living_gym.gd`, D561, the first piece; no screen uses it yet). It's built from the gym's own
+state, so what you've paid for is what you see:
+
+- **The place.** The garage is brick with a roll-up door and one bare bulb, the unit white block with strip lights and a
+  bucket under the leak, the old hall boards, tall windows and hanging lamps. The near and right walls are left off so the
+  camera sees in. Along the near side is the front of the gym: the door, the noticeboard and your desk.
+- **The rooms** stand on the same squares as the floor plan (`Gym.spots`, §14.2) and look better at each level: taped bags
+  on a beam, then good ones, then four and a pad rack; a tired canvas on the floor, then a raised ring, then a show ring; a
+  chest freezer of ice, then a bath and a sauna, then two baths on tiles. A room being built or upgraded is taped off.
+- **The men** (`game/gym_man.gd`) are drawn as themselves with the fight screen's body and run a short drill of the
+  fight's own moves at training pace: pairs sparring in the ring or cage and wrestling on the mats, one man a bag. A room
+  takes as many as it has places for.
+- **The camera** fits the whole gym in the picture, or moves in on one thing.
+
+Presentation only: fights and careers are unchanged (no golden re-pin).
+
+**To change it:** a square's size, the front's depth, the wall heights and the camera (`CELL`, `FRONT`, `WALL_HEIGHT`,
+`VIEW_FROM`, `VIEW_FOV`, `CLOSE`), each place's colours and light (`PLACES`) and each room's drawing (`_ring`, `_bag_area`
+and so on, by level) in `game/living_gym.gd`; the drills and their pace (`DRILLS`, `TICKS_A_SECOND`) in `game/gym_man.gd`.
+**Tests:** `tests/game/test_living_gym.gd`. **Pictures:** `tools/gym_preview.gd` (the three places, `--close` for each room).

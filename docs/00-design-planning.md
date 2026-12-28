@@ -383,6 +383,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D553 | What the number on each call shows (Kyle, 2026-12-28, picked "How often it's worked so far") | **How often it's worked this fight, e.g. 3/4, under its key, from the D257 count** | Real numbers that teach you which calls work against this man; a chance from here would be a guess. `06` §6.20 |
 | D554 | Where the key moments and the other corner's shout go in layout A | **Key moments bottom left over the calls (Tab runs them up), the shout bottom right, the ground drawing over the key moments** | As in the layout Kyle picked. `06` §6.20 |
 | D560 | Five more looks on Opus 5.6 (Kyle, 2026-12-28), and what came of them for the fight: "lets replace the momentum in the current with top left style bar from timeline with activity but only for the current round" | **The dashboard fight screen stays; the momentum line (D552) goes and this round's activity takes its place: everything landed since the bell, your man's up, the other man's down, as tall as it hurt** | Kyle's ask: it shows what happened and when, not just who's ahead. `06` §6.21 |
+| D561 | The *Living gym* career (Kyle, 2026-12-28: "And then I kind of like the living gym career"), the first piece | **Your gym in 3D, built from its real place, rooms and levels, with men training in it** | What you spend the gym's money on should be something you can see. `03` §14.9 |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
