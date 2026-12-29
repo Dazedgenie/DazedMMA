@@ -163,7 +163,7 @@ func test_a_long_career_still_fits_the_hub_on_one_screen_and_its_long_parts_scro
 	var hub: CareerHub = add_child_autofree(CareerHub.new())
 	hub.show_career(c, reports)
 	assert_lte(hub.get_combined_minimum_size().y, 1080.0, "the buttons and the calendar stay on a 1080-high screen (D340)")
-	assert_eq(hub.scrolls().size(), 5, "the fighter (about and stats on tabs, D433), the next fight with this week, the news, his fights")
+	assert_eq(hub.scrolls().size(), 6, "the fighter (about and stats on tabs, D433), the noticeboard, the news, his fights, this week (D562)")
 	for scroll in hub.scrolls():
 		assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
 	hub.scrolls()[4].scroll_vertical = 200

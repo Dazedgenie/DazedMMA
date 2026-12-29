@@ -57,6 +57,8 @@ var childhood: ChildhoodScreen
 ## A story scene between his amateur fights (D546), and the weeks' reports the hub shows after it.
 var story: StoryScreen
 var _story_reports: Array = []
+## Where tips are due once the week going by on the hub has gone by (D562).
+var _tips_after: Array = []
 ## Your gym and the walk-in (D313), the last step before the hub.
 var gym_screen: GymScreen
 var load_screen: LoadScreen
@@ -181,6 +183,8 @@ func _ready() -> void:
 	hub = CareerHub.new()
 	hub.visible = false
 	hub.week_pressed.connect(run_career_week)
+	hub.view.passed.connect(func() -> void: show_career_tips(_tips_after); _tips_after = [])
+	hub.visibility_changed.connect(func() -> void: arena.visible = not hub.visible)  # The gym covers the hall behind it.
 	hub.advance_pressed.connect(advance_career)
 	hub.title_pressed.connect(_hub_to_title)
 	hub.accept_pressed.connect(accept_offer)
@@ -194,6 +198,7 @@ func _ready() -> void:
 	hub.ask_pressed.connect(ask_step_up)
 	hub.history_pressed.connect(open_history)
 	hub.gym_pressed.connect(open_gym_page)
+	hub.gym_page_pressed.connect(open_gym_page)
 	hub.stable_play_pressed.connect(play_stable_fight)
 	hub.stable_sim_pressed.connect(sim_stable_fight)
 	hub.stable_turn_down_pressed.connect(turn_down_stable_fight)
@@ -389,6 +394,7 @@ func load_career(slot: int) -> void:
 ## The career hub (D303). `reports`: what the last Run this week or Advance did. A story scene waiting for an answer
 ## (D546) comes first, and the hub after it.
 func show_hub(reports: Array = []) -> void:
+	var stayed: bool = hub.visible
 	_hide_screens()
 	if story.show_story(career):
 		_story_reports = reports
@@ -397,6 +403,8 @@ func show_hub(reports: Array = []) -> void:
 		return
 	hub.show_career(career, reports)
 	hub.visible = true
+	if stayed:
+		_no_fade()  # Running a week never leaves the gym (D562).
 	state = CAREER
 	hub.focus_first()
 	var places: Array[String] = ["hub"]
@@ -408,7 +416,9 @@ func show_hub(reports: Array = []) -> void:
 		places.append("suspended")
 	if career.gym_money < 0:
 		places.append("gym_behind")
-	show_career_tips(places)
+	_tips_after = places if hub.view.passing > 0.0 else []
+	if _tips_after.is_empty():
+		show_career_tips(places)
 
 
 func _story_done() -> void:
@@ -456,11 +466,13 @@ func open_history() -> void:
 	_open_world(WorldScreen.HISTORY)
 
 
-## Your gym's page (D442) over the hub: its floor plan, building and upgrading rooms.
-func open_gym_page() -> void:
+## Your gym's page (D442) over the hub: its floor plan, building and upgrading rooms, on this tab with this room picked.
+func open_gym_page(tab: String = GymPage.ROOMS, room: String = "") -> void:
 	if career == null or career.gym.is_empty():
 		return
-	gym_page.show_gym(career)
+	gym_page.show_gym(career, room)
+	if tab != GymPage.ROOMS:
+		gym_page.show_tab(tab)
 	$UI.move_child(gym_page, -1)
 	$UI.move_child(tips, -1)
 	$UI.move_child(_console, -1)
@@ -967,6 +979,14 @@ func _fade_up() -> void:
 			_fade.tween_property(_snap, "modulate:a", 0.0, OffCage.FADE_SECONDS)
 			_fade.tween_callback(func() -> void: _snap.visible = false)
 	_fade.tween_property(_veil, "color:a", 0.0, OffCage.FADE_SECONDS)
+
+
+## Drops the change of screen that _hide_screens started: the same screen's still up.
+func _no_fade() -> void:
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	_veil.color.a = 0.0
+	_snap.visible = false
 
 
 ## Keeps the fade over a screen added after the others (the camp).
