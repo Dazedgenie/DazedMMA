@@ -635,6 +635,13 @@ func ease_over(seconds: float) -> void:
 	_ease_left = seconds
 
 
+## The next pose is shown as it is, not eased from the last one (D602).
+func cut() -> void:
+	_ease_left = 0.0
+	_shown.clear()
+	_shown_world.clear()
+
+
 ## Call once a frame after posing the body: while easing (ease_over), each bone is shown part of the way from
 ## last frame's pose to the new one, arriving when the time is up.
 ##
@@ -892,6 +899,17 @@ func translate_pose(offset: Vector3) -> void:
 	var local_offset: Vector3 = skeleton.global_transform.basis.inverse() * offset
 	skeleton.set_bone_pose_position(id, skeleton.get_bone_pose_position(id) + local_offset)
 	_remember_shown()
+
+
+## Moves what was shown last frame by `offset`, leaving the pose alone (D602): the cage's push taken back off before
+## the next pose is eased from it, or he'd be eased from a spot the pose isn't in.
+func shift_shown(offset: Vector3) -> void:
+	if _shown.is_empty():
+		return
+	var id: int = _ids.Hips
+	_shown[id].origin += skeleton.global_transform.basis.inverse() * offset
+	for bone: String in _shown_world:
+		_shown_world[bone] = Vector3(_shown_world[bone]) + offset
 
 
 ## What's shown now, to ease the next pose from and to measure its jumps against.

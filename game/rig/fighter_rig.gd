@@ -167,6 +167,8 @@ func _joint_aim(from: Dictionary, to: Dictionary, blending: bool, t: float, key:
 	var target: Vector3 = target_for({"to": want.joint_to, "off": want.get("joint_off", [0, 0, 0])}, key, frame, other)
 	if a > 0.0 and b > 0.0:
 		target = target.lerp(target_for({"to": to.joint_to, "off": to.get("joint_off", [0, 0, 0])}, key, frame, other), t)
+	if want.has("joint_top"):  # No higher than this above his own hips: a thigh folded past level tears his shorts.
+		target.y = minf(target.y, bones.pelvis.global_position.y + float(want.joint_top))
 	var side: float = -1.0 if key.ends_with("_l") else 1.0
 	var fold: Vector3 = bones.pelvis.global_basis * Vector3(0, -0.65, 1)
 	if key.begins_with("hand"):

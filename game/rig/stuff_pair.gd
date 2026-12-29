@@ -32,6 +32,7 @@ const KNEES: Array[String] = ["knee"]
 ## How far of the way to his head a knee is driven (all the way folds the thigh up against his own chest), and the
 ## seconds the strike that stopped a shot takes to come back down.
 const KNEE_SHARE: float = 0.85
+const KNEE_TOP: float = -0.05  # metres above his own hips the knee comes at most
 const STRUCK_BACK: float = 0.3
 
 
@@ -308,6 +309,7 @@ static func with_strike(pair: Dictionary, man: String, action: String, letter: S
 		var foot: Dictionary = (spec.get("foot_" + letter, {}) as Dictionary).duplicate()
 		foot.joint_to = other + ".head"
 		foot.joint_off = [0, -0.04, -0.08]
+		foot.joint_top = KNEE_TOP
 		foot.joint_weight = KNEE_SHARE * (t if stage == 1 else (1.0 - t if stage == 2 else 0.0))
 		spec["foot_" + letter] = foot
 		return out

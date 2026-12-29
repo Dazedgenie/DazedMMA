@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays real seeded fights through the fight screen without drawing them and checks the skinned bodies every frame
 ## (D395, D396; docs/13 "Limbs that stay put"): an elbow or knee swinging round to the other side of the limb from one
 ## frame to the next, a joint jumping further in a frame than a body can move, a knee bent backwards, a hand or foot
-## through the canvas, a joint inside the other man, a leg locked straight on its foot, a foot that can't reach where
+## through the canvas, a joint inside the other man, a whole body sliding (D602), a leg locked straight on its foot, a foot that can't reach where
 ## the pieces put it. Prints a count of each by what drew them and what the fighter was doing, and the worst frames
 ## with the seconds to film them from (tools/motion_preview.gd --from=). Headless:
 ##   godot --headless --script res://tools/limb_check.gd -- --pairs=boxer:kicker,muay_thai:dirty_boxer --seconds=300
@@ -17,6 +17,8 @@ const FLIP_DEGREES: float = 75.0
 const FLIP_BENT: float = 0.06  # metres from the middle of the shoulder-wrist line
 ## A joint that moves further than this in one frame (metres, at FPS) jumped.
 const JUMP_METRES: float = 0.45
+## Hips that move further than this in one frame (metres, at FPS): the whole man slid or snapped somewhere else (D602).
+const SLID_METRES: float = 0.22
 ## A knee bent backwards: its bend points this far behind his hips' facing (cosine), with the leg bent.
 const BACK_KNEE: float = -0.35
 ## A leg with its foot on the canvas this straight (hip to ankle over the leg's length) is being pulled off its foot:
@@ -121,7 +123,8 @@ func _check(red: String, blue: String, fight_seed: int) -> void:
 			if standing:
 				var pose: Dictionary = figure.body_pose()
 				for side: String in ["l", "r"]:
-					var want: Vector3 = Vector3(pose["ankle_" + side]) + Basis(pose["foot_" + side]).y * (figure.body._at("RightFoot").y - float(pose.ankle_up))
+					var want: Vector3 = Vector3(pose["ankle_" + side]) + Basis(pose["foot_" + side]).y * (figure.body._at("RightFoot").y - float(pose.ankle_up)) \
+						+ Vector3(main.arena._cage_push.x, 0.0, main.arena._cage_push.y)  # Moved in off the wire whole.
 					now["short_foot_" + side] = figure.body._world_at("LeftFoot" if side == "l" else "RightFoot").distance_to(want)
 			both.append(now)
 		for i in 2:
@@ -194,6 +197,8 @@ func _judge(now: Dictionary, was: Dictionary, other: Dictionary, sim: FightSim, 
 		if now.has(key) and float(now[key]) > SHORT_BY:
 			_note(key.left(10), doing, float(now[key]), where, i)
 	var carried: Vector3 = Vector3(now.hips) - Vector3(was.hips)
+	if carried.length() > SLID_METRES:
+		_note("slid hips", doing, carried.length(), where, i)
 	if carried.length() > 1.0:
 		return  # Put somewhere else at once (a new round from the corners), not a limb.
 	for key: String in JOINTS:
