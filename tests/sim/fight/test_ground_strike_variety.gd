@@ -211,7 +211,7 @@ func test_only_the_sim_turns_him_away_never_his_own_ai() -> void:
 func test_on_top_the_wrestler_mixes_his_ground_strikes_and_the_boxer_covers_up_underneath() -> void:
 	var roster := FighterLibrary.load_dir()
 	var starts: Dictionary = {}
-	for n in 12:
+	for n in 24:  # The posture-up bomb is rare: 12 fights could show none.
 		var sim := FightSim.new(SEED + n, roster.make_pair("gnp_wrestler", "boxer"), _actions, 1, 300)
 		sim.apply_transition(0, "double_leg")
 		_ticks(sim, 400)

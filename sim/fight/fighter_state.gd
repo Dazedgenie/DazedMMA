@@ -71,6 +71,8 @@ var repertoire: Array[String]
 var work_rate: float
 ## action id → how much more (or less) this fighter likes it than usual (1.0 = normal, docs/01 §7).
 var tendencies: Dictionary = {}
+## "body" / "legs" → how much he goes after it once it's hurt (`tendencies.hunts`, 1.0 if unset, D582).
+var hunts: Dictionary = {}
 var style: StyleLeanings
 ## Habits an opponent can scout (docs/01 §7, D11): [{trigger, action, chance, within_ms}].
 ## After the trigger, `chance` to throw `action` within `within_ms`. The AI follows them (#14).
@@ -281,6 +283,7 @@ static func from_profile(p: Dictionary) -> FighterState:
 	var f := FighterState.new(p.name, whole, reps, float(tend.get("work_rate", DEFAULT_WORK_RATE)), StyleLeanings.new(p.get("style", {})))
 	f.id = p.get("id", "")
 	f.tendencies = tend.get("actions", {}).duplicate()
+	f.hunts = tend.get("hunts", {}).duplicate()
 	f.tells = p.get("tells", []).duplicate(true)
 	f.combos.assign(p.get("combos", []))
 	f.profile = p
@@ -378,7 +381,8 @@ func tired() -> float:
 	var tank: float = (TANK_BASE + TANK_PER_CARDIO * int(stats.get("cardio", DEFAULT_STAT))) * tank_share
 	if stamina >= tank:
 		return 0.0  # A full fresh tank: skip the maths.
-	var f: float = clampf(stamina / (tank * (1.0 - MAX_BODY_DRAIN * hurt("body"))), 0.0, 1.0)
+	var body: float = hurt("body") if damage.body > 0.0 else 0.0
+	var f: float = clampf(stamina / (tank * (1.0 - MAX_BODY_DRAIN * body)), 0.0, 1.0)
 	if f >= TIRED_BELOW:
 		return 0.0
 	return MAX_TIRED_PENALTY * (TIRED_BELOW - f) / TIRED_BELOW

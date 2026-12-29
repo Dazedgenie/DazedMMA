@@ -1,0 +1,6 @@
+{
+	"schema": "combo@1",
+	"id": "jab_body_jab",
+	"name": "Jab high, jab low",
+	"moves": ["jab", "body_jab"]
+}

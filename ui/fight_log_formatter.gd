@@ -158,6 +158,8 @@ static func _describe(event: FightEvent, sim: FightSim) -> String:
 						return "%s [b]LEANS BACK[/b] from the %s: it misses, but he's off balance%s" % [who, against, _odds(event)]
 					"high_guard":
 						return "%s [b]BLOCKS[/b] the %s on his high guard%s" % [who, against, _odds(event)]
+					"body_block":
+						return "%s [b]BLOCKS[/b] the %s with his elbow%s" % [who, against, _odds(event)]
 				return "%s [b]SLIPS[/b] the %s%s" % [who, against, _odds(event)]
 			return "%s's %s doesn't stop the %s%s" % [who, _action_name(event.data.action_id, sim).to_lower(), against, _odds(event)]
 		FightEvent.FEINTED:

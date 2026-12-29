@@ -13,7 +13,7 @@
 	"flaws": [],
 	"techniques": ["jab", "cross", "hook", "body_hook", "short_uppercut", "short_hook", "short_body_hook", "rear_body_hook", "head_post", "knee", "slip"],
 	"combos": ["one_two", "one_two_body_hook", "jab_clinch", "one_two_clinch"],
-	"tendencies": { "work_rate": 0.015, "actions": { "jab": 0.8, "cross": 0.8, "hook": 0.6, "body_hook": 0.6, "short_uppercut": 1.5, "short_hook": 1.5, "short_body_hook": 0.6, "head_post": 0.12, "rear_body_hook": 0.3, "knee": 0.5, "clinch_entry": 3.0, "fence_drive": 1.5 } },
+	"tendencies": { "work_rate": 0.015, "actions": { "jab": 0.8, "cross": 0.8, "hook": 0.6, "body_hook": 0.6, "short_uppercut": 1.5, "short_hook": 1.5, "short_body_hook": 0.6, "head_post": 0.12, "rear_body_hook": 0.3, "knee": 0.5, "clinch_entry": 3.0, "fence_drive": 1.5 }, "hunts": { "body": 2.0 } },
 	"tells": [
 		{ "trigger": "own_jab_blocked", "action": "clinch_entry", "chance": 0.6, "within_ms": 1000 },
 		{ "trigger": "own_clinch_lands", "action": "short_uppercut", "chance": 0.7, "within_ms": 1500, "instinct": true }

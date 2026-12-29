@@ -49,6 +49,7 @@ const KNEE_FOLD := Vector3(0.0, -0.65, 1.0)
 const AIMS := {
 	"jab": { "limb": "lead_arm", "point": "head", "contact": 1.0, "across": 0.0, "bend": "down" },
 	"cross": { "limb": "rear_arm", "point": "head", "contact": 1.0, "across": 0.0, "bend": "down" },
+	"body_jab": { "limb": "lead_arm", "point": "body", "contact": 0.95, "across": 0.0, "bend": "down" },
 	"hook": { "limb": "lead_arm", "point": "head", "contact": 0.85, "across": 0.1, "bend": "out" },
 	"overhand": { "limb": "rear_arm", "point": "head", "contact": 0.95, "across": 0.06, "bend": "out" },
 	"uppercut": { "limb": "rear_arm", "point": "head", "contact": 0.72, "across": 0.0, "bend": "under", "drop": 0.14 },
@@ -136,6 +137,7 @@ const SMOOTH_MOVES: Array[String] = ["pummel", "strip_grip", "collar_tie", "fenc
 const TELLS := {
 	"jab": { "twist": -0.08, "hip_y": -0.02, "lean": -0.06, "arm_lead": -0.15 },
 	"cross": { "twist": 0.2, "hip_y": -0.03, "arm_rear": -0.1 },
+	"body_jab": { "twist": -0.06, "hip_y": -0.07, "lean": -0.08, "arm_lead": -0.15 },
 	"overhand": { "twist": 0.28, "hip_y": -0.05, "arm_rear": 0.35, "lean": 0.08 },
 	"hook": { "twist": -0.22, "hip_y": -0.03, "arm_lead": -0.2 },
 	"uppercut": { "twist": -0.12, "hip_y": -0.09, "lean": -0.12, "arm_rear": -0.75, "reach_rear": -0.2 },
@@ -188,9 +190,9 @@ const STANCE_PULLS := {
 ## resets over the recovery. A shot that lands carries on by his drive (drive_for: Power over Speed, either side of
 ## DRIVE_SPREAD points): a heavy hitter's LAND_CARRY of the way a miss would, the glove or shin DRIVE_THROUGH metres
 ## through the target; a quick man's punch snaps back to guard in SNAP_RETURN of the recovery.
-const SHIFT := { "jab": 0.03, "cross": 0.07, "hook": 0.03, "overhand": 0.09, "uppercut": 0.04, "body_hook": 0.04, "rear_body_hook": 0.06,
+const SHIFT := { "jab": 0.03, "body_jab": 0.03, "cross": 0.07, "hook": 0.03, "overhand": 0.09, "uppercut": 0.04, "body_hook": 0.04, "rear_body_hook": 0.06,
 	"body_kick": 0.03, "head_kick": 0.02, "leg_kick": 0.03, "calf_kick": 0.02, "teep": -0.03 }
-const CARRY := { "jab": 0.15, "cross": 0.6, "hook": 0.8, "overhand": 1.0, "uppercut": 0.5, "body_hook": 0.6, "rear_body_hook": 0.6,
+const CARRY := { "jab": 0.15, "body_jab": 0.2, "cross": 0.6, "hook": 0.8, "overhand": 1.0, "uppercut": 0.5, "body_hook": 0.6, "rear_body_hook": 0.6,
 	"body_kick": 0.8, "head_kick": 1.0, "leg_kick": 0.6, "calf_kick": 0.4, "teep": 0.3 }
 const MISS_TURN: float = 0.8
 ## A round kick turns through further than a punch (its hips are already most of the way round).
@@ -328,7 +330,7 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 	_stance = stance_for(f) if sim.situation.is_standing() and not f.is_down() else {}
 	var target: Dictionary = pose_for(sim, i, _tick_fraction)
 	# A confirmed body block brings the forearms down smoothly; high guard alone still leaves the ribs open.
-	target.body_cover = 0.0
+	target.body_cover = 1.0 if f.action_id == "body_block" else 0.0
 	if opponent != null and opponent._outcome == "covered" and AIMS.has(opponent._outcome_action) and String(AIMS[opponent._outcome_action].point) == "body":
 		target.body_cover = 1.0
 	var response: float = 45.0 if f.phase == "active" or f.phase == "windup" else POSE_SPEED
@@ -696,6 +698,11 @@ func _move_pose(p: Dictionary, f: FighterState, action: Dictionary, reach: float
 			p.arm_rear = lerpf(p.arm_rear, 1.57, reach)
 			p.reach_rear = lerpf(1.0, 1.5, reach)
 			p.lean = lerpf(p.lean, -0.2, reach)
+		"body_jab":  # A jab dropped to the ribs, knees bent under it (D581).
+			p.arm_lead = lerpf(p.arm_lead, 1.35, reach)
+			p.reach_lead = lerpf(1.0, 1.45, reach)
+			p.hip_y = lerpf(p.hip_y, HIP_HEIGHT - 0.14, reach)
+			p.lean = lerpf(p.lean, -0.2, reach)
 		"hook":
 			p.arm_lead = lerpf(p.arm_lead, 1.7, reach)
 			p.reach_lead = lerpf(1.0, 1.2, reach)
@@ -1005,6 +1012,10 @@ func _move_pose(p: Dictionary, f: FighterState, action: Dictionary, reach: float
 		"high_guard":  # Both gloves up by the temples, forearms in front of the face (D181).
 			p.cover = 0.85 * reach
 			p.lean = lerpf(p.lean, -0.08, reach)
+		"body_block":  # Elbows dropped in over the ribs, a small crunch behind them (D580).
+			p.cover = 0.85 * reach
+			p.lean = lerpf(p.lean, -0.14, reach)
+			p.hip_y = lerpf(p.hip_y, HIP_HEIGHT - 0.05, reach)
 		_:
 			if action.category == "strike":
 				p.arm_lead = lerpf(p.arm_lead, 1.57, reach)
@@ -1148,7 +1159,7 @@ static func _ease(p: Dictionary, key: String, value: float, amount: float) -> vo
 ## Which body part a move is thrown with ("lead_arm", "rear_leg", "hips" …), for the tell cue.
 static func limb_for(action_id: String) -> String:
 	match action_id:
-		"jab", "hook", "body_hook", "short_hook", "bottom_punch", "head_post":
+		"jab", "body_jab", "hook", "body_hook", "short_hook", "bottom_punch", "head_post":
 			return "lead_arm"
 		"rear_body_hook", "short_body_hook", "swat_post", "cross", "uppercut", "short_uppercut", "overhand", "elbow", "ground_punch", "ground_elbow", "hammerfist", \
 				"ground_body_punch", "posture_bomb", "bottom_elbow":
