@@ -1409,7 +1409,7 @@ Kyle picked "Yes, pose it on the rig" for the head post (`01` §47, D490), so it
   held chest to chest (`tests/game/test_clinch_pair.gd`).
 - **Swatting it off** is the rear hand slapping across at the posting arm, short and quick.
 
-## Stopped takedowns (D600–D603)
+## Stopped takedowns (D600–D604)
 
 Kyle, 2026-12-29: "Lets take a look at and improve the animations if possible. Stuffing takedowns in particular make
 things odd." Before this a takedown started tipping the other man over before the fight had decided it, so a stuffed
@@ -1456,7 +1456,14 @@ the kneeing man's own hips. Anything new either man starts cuts the rest short o
 A man underneath with his back on the fence lies with his head to it, so he goes up it and slides back down it
 without being spun round first (`DOWN_FENCE_HIPS`: how far in from it his hips end up).
 
-**To change:** the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
+**Sprawling on nothing, and feet that keep up** (D604). A sprawl at a shot that never came (or was already stopped)
+is still posed by today's figures. It had his feet up in the air behind him; now his hips drop, his hands go down and
+his feet shoot back onto their toes, then come back under him. On the feet, a planted foot left more than
+`LEFT_BEHIND` behind steps faster (`HURRY`) and lands where he is now, and the one foot he's kicking off hops after him
+(`HOP_HEIGHT`) instead of dragging him into the splits.
+
+**To change:** `SPRAWL_HIPS`, `SPRAWL_BACK`, `SPRAWL_WIDE` and `SPRAWL_HOP` in `game/fighter_figure.gd`;
+`LEFT_BEHIND`, `HURRY` and `HOP_HEIGHT` in `game/fighter_motion.gd`; the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
 `STRUCK_BACK` in `game/rig/stuff_pair.gd`; how far a shot goes before it's decided in `TIMING` (`fall`) in
 `game/rig/takedown_pair.gd` and `game/rig/shot_pair.gd`; `STOP_EASE`, `CUT_EASE`, `STAND_SHIFT_SPEED`,
 `STAND_TURN_SPEED`, `CAGE_LET_BACK`, `HAUL_SECONDS` and `DOWN_FENCE_HIPS` at the top of `game/arena_view.gd`; `SLID_METRES` in
@@ -1472,7 +1479,8 @@ for either; `--zoom=`, `--turn=` and `--rate=` to look closer, round the back or
 
 Tests: `tests/game/test_stuff_pair.gd` (every pose: hands and feet in place, no one through anyone or the canvas),
 `tests/game/test_stuff_view.gd` (each stop from a fight, strikes into and over a shot, carried with a drive) and
-`tests/game/test_scramble_view.gd` (hauled back down, head to the fence, walking back after getting up).
+`tests/game/test_scramble_view.gd` (hauled back down, head to the fence, walking back after getting up), `tests/game/test_fighter_motion.gd` (feet that
+keep up).
 
 ## Review and verification
 

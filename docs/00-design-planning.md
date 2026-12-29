@@ -403,6 +403,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D601 | Strikes at a man who's shooting | **Thrown from the pose the two are in, at his head where it is** | They snapped to standing for the knee. `13` §Stopped takedowns |
 | D602 | Whole bodies sliding (found while filming) | **After getting up they walk and circle back to where the fight has them; nothing is eased from where the fence pushed it; a takedown moves with a fence drive; a new round is cut to** | Slides of 0.5 to 2 m in a few frames, now about 0.3 m at worst. The limb checker counts them. `13` §Stopped takedowns |
 | D603 | Get-ups that fail, and a man down by the fence | **Hauled back down through sitting; with his back on the fence he lies with his head to it** | He snapped flat, and was spun round before walking up the fence. `13` §Stopped takedowns |
+| D604 | Sprawling when no shot comes, and feet left behind | **Down on his hands and toes and back up; the foot he kicks off hops after him, and steps are quicker the further a foot is behind** | His feet floated up behind him; a man moving fast went into near-splits and snapped out. `13` §Stopped takedowns |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

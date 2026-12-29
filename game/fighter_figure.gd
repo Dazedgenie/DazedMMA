@@ -129,6 +129,12 @@ const SMOOTH_MOVES: Array[String] = ["pummel", "strip_grip", "collar_tie", "fenc
 	"kneebar", "heel_hook", "bridge", "escape_back", "recover_guard", "sweep", "guard_pass", "take_mount", "take_back",
 	"scramble", "follow_down", "foot_sweep", "hip_throw", "outside_trip", "guard_pull", "wrist_control", "dig_underhook",
 	"posture_up", "crossface", "frame", "flatten", "take_crucifix", "escape_crucifix", "two_on_one", "strip_hands"]
+## Sprawling on nothing, a shot that never came (D604): his hips drop to SPRAWL_HIPS metres, his feet SPRAWL_BACK
+## behind where he stood and SPRAWL_WIDE to each side, hopping SPRAWL_HOP on the way.
+const SPRAWL_HIPS: float = 0.42
+const SPRAWL_BACK: float = 0.72
+const SPRAWL_WIDE: float = 0.24
+const SPRAWL_HOP: float = 0.06
 ## Wind-ups that read (D360). Standing, a strike's telegraph shows a tell and its wind-up travels out over its
 ## whole length instead of snapping out at the end. TELLS: each strike's tell at full size, pose keys added to
 ## today's pose (radians and metres; a punch's twist loads against the way it turns him when thrown, a kick's
@@ -790,10 +796,13 @@ func _move_pose(p: Dictionary, f: FighterState, action: Dictionary, reach: float
 			p.arm_rear = lerpf(p.arm_rear, 1.5, reach)
 			p.leg_lead = lerpf(p.leg_lead, 0.8, reach)
 		"sprawl":
-			p.hip_y = lerpf(p.hip_y, 0.35, reach)
-			p.lean = lerpf(p.lean, -1.25, reach)
-			p.leg_lead = lerpf(p.leg_lead, -0.9, reach)
-			p.leg_rear = lerpf(p.leg_rear, -1.0, reach)
+			# Nobody under him (the rig poses a real one, RigPairs.sprawl): hips dropped, feet shot back, hands down (D604).
+			p.sprawl = reach
+			p.hip_y = lerpf(p.hip_y, SPRAWL_HIPS, reach)
+			p.lean = lerpf(p.lean, -1.15, reach)
+			p.twist = lerpf(p.twist, 0.0, reach)
+			p.arm_lead = lerpf(p.arm_lead, 1.35, reach)
+			p.arm_rear = lerpf(p.arm_rear, 1.35, reach)
 		"feint":  # Half a jab and a dip of the level (D131).
 			p.arm_lead = lerpf(p.arm_lead, 1.2, reach)
 			p.hip_y = lerpf(p.hip_y, HIP_HEIGHT - 0.1, reach)
@@ -1509,7 +1518,8 @@ func _pose_legs() -> void:
 		var long: float = STANCE_LENGTH + float(_stance.get("length", 0.0))
 		goals.append(global_position + global_basis * Vector3(lateral * wide, 0.032, -long if i == 0 else long))
 		var tucked: float = float(_pose.knee_short) if i == 1 else float(_pose.check)
-		support.append(upright and absf(_legs[i].rotation.x) < 0.5 and tucked < 0.1)
+		support.append(upright and absf(_legs[i].rotation.x) < 0.5 and tucked < 0.1 \
+			and float(_pose.sprawl) < 0.03)
 	motion.update(goals, support, _motion_delta)
 	var weight: float = 0.0
 	if upright and motion.swing >= 0:
@@ -1532,6 +1542,15 @@ func _pose_legs() -> void:
 			ankle = knee + global_basis * Vector3(0, 0, 0.40)
 			ankle.y = global_position.y + 0.097
 			foot_basis = global_basis
+		elif float(_pose.sprawl) >= 0.03:  # Feet shot back along the canvas, up on the toes, and back under him.
+			var back: float = float(_pose.sprawl)
+			var under: Vector3 = goals[i] + global_basis * Vector3(0, 0.065, 0.035)
+			ankle = under.lerp(global_position + global_basis * Vector3((lead if i == 0 else -lead) * SPRAWL_WIDE,
+				0.17, SPRAWL_BACK), back) + Vector3.UP * SPRAWL_HOP * sin(back * PI)
+			foot_basis = global_basis * Basis(Vector3.RIGHT, -1.1 * back)
+			var chain: Array[Vector3] = FighterMotion.solve(hip, ankle, Vector3.DOWN * back + pole * (1.0 - back))
+			knee = chain[0]
+			ankle = chain[1]
 		else:
 			if support[i]:
 				# The foot turns on its ball with the hips, and the rear heel comes up (D281).
@@ -1675,7 +1694,7 @@ static func rocked_pose(p: Dictionary, f: FighterState, seconds: float) -> void:
 static func _rest_pose() -> Dictionary:
 	return { "hip_y": HIP_HEIGHT - 0.07, "lean": -0.08, "lie": 0.0, "twist": 0.0, "arm_lead": 2.0, "arm_rear": 1.85,
 		"leg_lead": 0.22, "leg_rear": -0.25, "reach_lead": 1.0, "reach_rear": 1.0, "knee_short": 0.0,
-		"spread": 0.08, "kneel": 0.0, "aim": 0.0, "check": 0.0, "slip": 0.0, "cover": 0.0, "roll": 0.0,
+		"spread": 0.08, "kneel": 0.0, "aim": 0.0, "check": 0.0, "sprawl": 0.0, "slip": 0.0, "cover": 0.0, "roll": 0.0,
 		"shift": 0.0, "through": 0.0 }
 
 

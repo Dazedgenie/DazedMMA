@@ -208,3 +208,25 @@ func test_men_moved_in_off_the_fence_are_not_eased_from_where_the_wire_put_them(
 	assert_almost_eq(Vector3(body._shown_world.Hips).x, hips.x, 0.001, "remembered without the push")
 	body.cut()
 	assert_true(body._shown.is_empty(), "a cut starts afresh")
+
+
+func test_a_sprawl_with_no_one_under_it_goes_down_on_hands_and_toes() -> void:
+	var setup: Array = _fight(false)
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_doing(sim, 1, "sprawl", "active", 0.5)
+	_frames(view, 25)
+	var body: SkinnedBody = view.figures[1].body
+	assert_lt(body.hips_at().y, 0.6, "hips dropped")
+	for side: String in ["Left", "Right"]:
+		assert_lt(body._world_at(side + "Foot").y, 0.3, "%s foot on the canvas, not up behind him (D604)" % side)
+		assert_gt(body._world_at(side + "Foot").distance_to(body.hips_at()), 0.6, "shot back")
+	var feet: Array[Vector3] = [body._world_at("LeftFoot"), body._world_at("RightFoot")]
+	sim.fighters[1].clear_action()
+	for n in 30:
+		_frames(view, 1)
+		var now: Array[Vector3] = [body._world_at("LeftFoot"), body._world_at("RightFoot")]
+		for i in 2:
+			assert_lt(feet[i].distance_to(now[i]), 0.45, "frame %d: his feet come back under him, not in one jump" % n)
+		feet = now
+	assert_gt(body.hips_at().y, 0.75, "back up")
