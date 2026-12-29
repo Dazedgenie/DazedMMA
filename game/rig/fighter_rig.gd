@@ -177,7 +177,12 @@ func _joint_aim(from: Dictionary, to: Dictionary, blending: bool, t: float, key:
 ## Where a hand or foot target `want` points, in the world. {"to": "b.back", "off": [x, y, z]} is a named
 ## point on a body (a = red, the pair's first man; b = blue) offset in that bone's frame; {"at": [x, y, z]} is a point in
 ## the pair frame; empty is the limb's resting place (hands up in a guard, feet under the hips).
+## "mix" is a second target like these it's moved `mix_weight` of the way to (D601: a punch thrown from a grip).
 func target_for(want: Dictionary, key: String, frame: Transform3D, other: FighterRig) -> Vector3:
+	if want.has("mix"):
+		var base: Dictionary = want.duplicate()
+		base.erase("mix")
+		return target_for(base, key, frame, other).lerp(target_for(want.mix, key, frame, other), float(want.mix_weight))
 	if want.has("at"):  # Feet are placed for the standard ankle height; a fitted body's ankle may sit higher.
 		return frame * (_vec(want.at) + (Vector3(0, ankle_up - ANKLE_UP, 0) if key.begins_with("foot") else Vector3.ZERO))
 	if want.has("to"):

@@ -12,7 +12,7 @@ extends SceneTree
 ## ground-<name>.png, GroundPair.examples). --subs saves each submission loose and tight and the defender tapping (D366,
 ## sub-<name>.png, SubmissionPair.examples). --moves saves the scrambles, getting up and standing up (D368, ScramblePair)
 ## and the shots from range and following him down (D369, ShotPair) key by key from the pose each starts in
-## (move-<move>-<n>.png, the fence walk against the fence). Nothing in the fight or the fight screen changes.
+## (move-<move>-<n>.png, the fence walk against the fence). --stuffs saves the stopped takedowns' keys (D600, StuffPair). Nothing in the fight or the fight screen changes.
 
 const FPS: int = 24
 const BLEND_FRAMES: int = 24
@@ -40,6 +40,8 @@ var _subs: bool = false
 var _knockdowns: bool = false
 ## --moves: stills along the scrambles, the ways up and the shots from range (D368, D369).
 var _moves: bool = false
+## --stuffs: the stopped takedowns' keys (D600, StuffPair.examples), stuff-<name>.png.
+var _stuffs: bool = false
 ## Where the camera looks (the pair's middle; the fence walk is posed against the fence).
 var _look := Vector3(0, 0.7, 0)
 var _angle: float = 0.0
@@ -69,6 +71,8 @@ func _initialize() -> void:
 			_subs = true
 		elif arg == "--moves":
 			_moves = true
+		elif arg == "--stuffs":
+			_stuffs = true
 		elif arg == "--knockdowns":
 			_knockdowns = true
 		elif arg == "--body":
@@ -117,6 +121,16 @@ func _capture() -> void:
 		await _knockdown_stills()
 	elif _moves:
 		await _move_stills()
+	elif _stuffs:
+		var stuffs: Dictionary = StuffPair.examples()
+		stuffs["sprawl"] = RigPairs.sprawl()
+		for n in 30:  # The screen's fade in.
+			await process_frame
+		for example_name: String in stuffs:
+			_title.text = _prefix() + example_name.replace("_", " ")
+			_pose(stuffs[example_name])
+			_show_rigs(true)
+			await _frames(1, "stuff-%s.png" % example_name)
 	elif _subs:
 		var examples: Dictionary = SubmissionPair.examples()
 		for example_name: String in examples:

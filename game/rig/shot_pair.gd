@@ -19,8 +19,8 @@ const BEHIND_FEET: float = 0.26
 ## landing during the active part; land, seconds from there to the canvas once it works; thud, 0–1; at, where the
 ## bottom man's hips land (x, z) in the move's frame.
 const TIMING := {
-	"double_leg": {"entry": 2, "fall": 0.5, "land": 0.35, "thud": 0.7, "at": Vector2(0.0, -0.55)},
-	"catch_kick_single": {"entry": 1, "fall": 0.5, "land": 0.4, "thud": 0.75, "at": Vector2(0.0, -0.6)},
+	"double_leg": {"entry": 2, "fall": 0.334, "land": 0.45, "thud": 0.7, "at": Vector2(0.0, -0.55)},
+	"catch_kick_single": {"entry": 1, "fall": 0.334, "land": 0.5, "thud": 0.75, "at": Vector2(0.0, -0.6)},
 	"follow_down": {"entry": 1, "fall": 0.6, "land": 0.25, "thud": 0.5, "at": Vector2(0.0, 0.0)},
 }
 ## The double leg's level change: his hips this far down (metres) and this far forward of his stance.
@@ -43,9 +43,9 @@ static func start(move: String, gap: float) -> Dictionary:
 static func keys(move: String, gap: float) -> Array[Dictionary]:
 	match move:
 		"double_leg":
-			return [level_change(gap), RigPairs.double_leg(), TakedownPair._dl_drive()]
+			return [level_change(gap), RigPairs.double_leg(), TakedownPair._dl_contest(), TakedownPair._dl_drive()]
 		"catch_kick_single":
-			return [caught(), dumped()]
+			return [caught(), hopping(), dumped()]
 		"follow_down":
 			return [dive()]
 	return []
@@ -120,6 +120,22 @@ static func caught() -> Dictionary:
 			"foot_r": {"at": [-0.34, 0.84, 0.34], "pole": [-1, 0.3, 0]},
 		},
 	}
+
+
+## Fought for (D600): red walking him back with the leg lifted, blue hopping after it on his other foot with a hand
+## on red's head.
+static func hopping() -> Dictionary:
+	var pair: Dictionary = caught()
+	pair.a.root = [0.0, 0.82, 0.2]
+	pair.a.lean = 16
+	pair.a.foot_l = {"at": [-0.16, ANKLE, -0.06]}
+	pair.a.foot_r = {"at": [0.18, ANKLE, 0.46]}
+	pair.b.root = [0.04, 0.86, -0.48]
+	pair.b.lean = -4
+	pair.b.hand_l = {"to": "a.shoulder_r", "off": [0.0, 0.03, -0.04], "pole": [0.8, -0.5, 0.3]}
+	pair.b.foot_l = {"at": [0.12, ANKLE, -0.52]}
+	pair.b.foot_r = {"at": [-0.32, 0.92, 0.18], "pole": [-1, 0.3, 0]}
+	return pair
 
 
 ## Dumped: red steps in and reaps blue's standing leg out with his right, still holding the caught one, blue

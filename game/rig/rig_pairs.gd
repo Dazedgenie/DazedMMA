@@ -89,8 +89,8 @@ static func sprawl() -> Dictionary:
 			"root": [0, 0.4, 0.55], "lean": 82, "bend": [10, 0, 0], "head": [-45, 0],
 			"hand_l": {"to": "b.waist_r", "off": [0.0, 0.0, -0.02], "pole": [-1, -0.6, 0]},
 			"hand_r": {"to": "b.waist_l", "off": [0.0, 0.0, -0.02], "pole": [1, -0.6, 0]},
-			"foot_l": {"at": [-0.2, ANKLE, 1.0], "pole": [0, -1, -0.15], "flat": 0.0},
-			"foot_r": {"at": [0.2, ANKLE, 1.0], "pole": [0, -1, -0.15], "flat": 0.0},
+			"foot_l": {"at": [-0.2, ANKLE, 1.0], "pole": [0, -0.2, -1], "flat": 0.0},
+			"foot_r": {"at": [0.2, ANKLE, 1.0], "pole": [0, -0.2, -1], "flat": 0.0},
 		},
 		"b": {
 			"root": [0, 0.64, -0.56], "turn": 180, "lean": 72, "bend": [4, 0, 0], "head": [-20, 0],

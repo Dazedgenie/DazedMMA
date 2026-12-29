@@ -248,8 +248,10 @@ func test_a_sprawl_on_a_shot_from_range_puts_him_on_his_knees() -> void:
 	assert_eq(String(view._takedown.state), "sprawl")
 	assert_lt(_pelvis(view, 0).y, 0.5, "red down on his knees")
 	sim.fighters[0].clear_action()
-	_frames(view, 1)
-	assert_true(view._takedown.is_empty(), "back up when his move is over")
+	_frames(view, 8)
+	assert_eq(String(view._takedown.state), "stopped", "let up when his move is over (D600)")
+	_frames(view, 24)
+	assert_true(view._takedown.is_empty(), "both back in their stances")
 
 
 func test_the_catch_kick_single_holds_the_leg_he_kicked_with() -> void:
