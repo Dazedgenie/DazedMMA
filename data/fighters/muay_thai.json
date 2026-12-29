@@ -8,12 +8,12 @@
 	"stance": "orthodox",
 	"stats": { "clinch_striking": 75, "clinch_control": 70, "kicking": 50, "strength": 60, "power": 55, "boxing": 50, "striking_defense": 55, "footwork": 50, "cardio": 55, "chin": 60, "takedown_defense": 55, "cage_cutting": 55 },
 	"personality": { "ego": 0, "discipline": 20, "coachable": 0, "loyal": 0 },
-	"style": { "pace": 10, "range": 20, "base": 30, "risk": 10 },
+	"style": { "pace": 10, "range": 0, "base": 40, "risk": 10 },
 	"gifts": [],
 	"flaws": [],
-	"techniques": ["jab", "cross", "teep", "leg_kick", "body_kick", "knee", "elbow", "collar_tie", "slip"],
-	"combos": ["one_two", "one_two_body_kick", "one_two_knee", "jab_leg_kick", "one_two_clinch"],
-	"tendencies": { "work_rate": 0.015, "actions": { "jab": 0.8, "cross": 0.8, "teep": 0.5, "leg_kick": 0.6, "body_kick": 0.6, "knee": 1.5, "elbow": 0.5, "clinch_entry": 3.0, "collar_tie": 1.5, "pummel": 0.5, "strip_grip": 1.5, "fence_drive": 1.5 } },
+	"techniques": ["jab", "cross", "teep", "leg_kick", "body_kick", "knee", "elbow", "collar_tie", "slip", "calf_kick"],
+	"combos": ["one_two", "one_two_body_kick", "one_two_knee", "jab_leg_kick", "one_two_clinch", "teep_body_kick"],
+	"tendencies": { "work_rate": 0.015, "actions": { "jab": 0.8, "cross": 0.8, "teep": 1.0, "leg_kick": 4.0, "body_kick": 1.4, "knee": 0.9, "elbow": 0.4, "clinch_entry": 1.35, "collar_tie": 1.3, "pummel": 0.5, "strip_grip": 1.5, "fence_drive": 1.5, "calf_kick": 0.4 }, "hunts": { "body": 2.0, "legs": 2.0 } },
 	"tells": [
 		{ "trigger": "own_collar_tie_lands", "action": "knee", "chance": 0.7, "within_ms": 1500, "instinct": true }
 	]

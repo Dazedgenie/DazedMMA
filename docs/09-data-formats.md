@@ -158,7 +158,7 @@ generated world fighters. Loaded by `FighterLibrary` (`sim/fight/fighter_library
 | `style` | `{pace, range, base, risk}` −100–100 | Style leanings (`docs/11` §4.2); ±60 earns the named trait |
 | `gifts` / `flaws` | ids from `enums/gifts` / `enums/flaws` | `docs/11` §4.3 |
 | `techniques` | action ids | The moves this fighter knows and the AI picks from |
-| `tendencies` | `{work_rate, actions: {action id: weight}}` | `work_rate`: the chance per free tick to lead with something (0–1; 0.015 ≈ one lead every 7 s, with combinations, counters and meeting advances on top; `docs/01` §20). `actions`: how much they favour a move (1.0 = normal, 0–10), `docs/01` §7 |
+| `tendencies` | `{work_rate, actions: {action id: weight}, hunts?: {body?, legs?}}` | `work_rate`: the chance per free tick to lead with something (0–1; 0.015 ≈ one lead every 7 s, with combinations, counters and meeting advances on top; `docs/01` §20). `actions`: how much they favour a move (1.0 = normal, 0–10), `docs/01` §7. `hunts`: how much he goes after a hurt body or front leg (1.0 = normal if left out, 0–10; `docs/01` §51.3) |
 | `age` | whole years, 14–45 (optional) | Training learns faster when young and styles set from 30 (`docs/02` §3.5); 25 if left out |
 | `potential` | 0–100 (optional) | Where training slows right down (`docs/11` §2.3, `docs/02` §3.5); 75 if left out. Hidden in the game: scouts see a 14-point range around it (D136, `docs/02` §3.8) |
 | `chin_max` | 0–100 (optional) | The most a career fighter's Chin can ever be (D530, `docs/02` §3.12), rolled when the career starts. Left out, his Chin never grows |

@@ -1,0 +1,19 @@
+{
+	"schema": "action@2",
+	"id": "body_block",
+	"name": "Elbow block",
+	"category": "defense",
+	"basic": true,
+	"positions": ["standing"],
+	"ranges": ["long", "mid", "pocket"],
+	"phases_ms": { "telegraph": 0, "windup": 100, "active": 400, "recovery": 200 },
+	"stamina_cost": 1,
+	"flags_self": [],
+	"defense": { "against_strikes": ["body_kick", "teep"], "base_success": 0.6,
+		"block_share": 0.4 },
+	"stats": { "offense": ["striking_defense"], "defense": ["power"] },
+	"opportunities": [
+		{ "own_flag": "BIT_ON_FEINT", "success_bonus": -0.10 }
+	],
+	"requires_technique": null
+}

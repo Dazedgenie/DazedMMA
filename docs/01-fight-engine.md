@@ -89,6 +89,15 @@ changing a fight (event hashes checked on 224 fights, 96 of them with corners ma
 
 Compare fights **with corners** as well as without: a slip in the pressing count while doing this only showed up with calls.
 
+More with D579–D583 (PR #213). The rebuilt move table (§48) makes the two jab-only fighters in the full-fight test jab about
+40% more, so that one timed fight got about 10% slower and missed the CI budget on a slow machine (1,392 ms against 1,350 ms).
+Fights between the fighters in `data/fighters` take as long as before. Three small savings took about 2% back without
+changing a fight (event hashes checked on 96 fights, corners and PRIDE rules included):
+
+- `tired` only asks how hurt the body is when there is body damage.
+- The AI works out once per fighter whether he walks a limp down (D582), instead of every tick.
+- `FightView.steps_after_me` and `opponent_stride` read the sim reference directly.
+
 **Speed work must not change fights.** Run the same fights (same seeds and fighters) before and after, and compare a hash of
 each fight's event list (`JSON.stringify(sim.events_as_dicts()).md5_text()`). If any hash differs, the change altered
 behaviour: re-run the balance harness and treat it as a design change. The golden fights (§2.2) make the same check on every
@@ -102,9 +111,9 @@ pinned on purpose, and the PR then shows the old and new numbers side by side.
 
 | Fight | Covers |
 |---|---|
-| Kicker vs Boxer, no corners (seed 35022; 35005, 35003 and 35002 before it, moved each time it became a decision) | The striking engine and judges on their own: a KO for the Boxer in round 2 since the style habits (D576, D578) |
-| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a submission for the Wrestler in round 2 since the style habits (D576, D578); a KO for the Kicker in round 1 after the set-ups (D573, D574); before them a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
-| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a TKO for the Boxer in round 1 since the style habits (D576, D578), a decision for the Wrestler since the set-ups (D573, D574); before them a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
+| Kicker vs Boxer, no corners (seed 35026; 35022, 35005, 35003 and 35002 before it, moved each time it became a decision) | The striking engine and judges on their own: a KO for the Boxer in round 2 since the strikers' weapons (D579–D583); a KO for the Boxer in round 2 after the style habits (D576, D578) |
+| Wrestler vs Kicker, ideal corner vs AI corner, Wrestler drilled on catch-kick-and-shoot at 80% (seed 35006) | Calls, a drilled rule firing, takedowns, ground and pound, feints (D131): a decision for the Wrestler since the strikers' weapons (D579–D583); a submission for the Wrestler in round 2 after the style habits (D576, D578); a KO for the Kicker in round 1 after the set-ups (D573, D574); before them a submission for the Wrestler in round 1 (since D259's Pressure! for grapplers; a decision after D257's corner; a TKO in round 3 after the ground grips, D263–D264; a decision since D236 with D255 and the ground-and-pound variety; a TKO in round 1 with D236 alone; a decision after D233; a TKO for the Wrestler in round 2 after D131) |
+| Wrestler vs Boxer, AI corner for the Boxer, Boxer drilled on sprawl-on-the-shot at 80% (seed 35011; 35007 until D130, when it became a decision) | Sprawls, the opponent's corner and rules, passes, side control and the back (D130), blind shots (D131): a submission for the Wrestler in round 2 since the strikers' weapons (D579–D583), a TKO for the Boxer in round 1 after the style habits (D576, D578), a decision for the Wrestler since the set-ups (D573, D574); before them a submission for the Wrestler in round 2 (since D236 with D255 and the ground-and-pound variety; a TKO in round 3 with D236 alone; a submission in round 2 after D253; a decision after D131, a TKO in round 3 after D130) |
 | The check fighters, amateur adult rules (seed 35001) | A ruleset other than pro: 3 × 3:00, a split decision |
 
 **What's pinned:** each fight's winner, result, the round and second it ended, the number of events, knockdowns, strikes
@@ -4918,3 +4927,80 @@ The **shared "what works" table** (§48) was checked as the research suggested: 
 no more different, so it is left alone. Most of what grapplers do is the same clinch and ground moves (hand fighting, getting
 up, passing), so the move mixes of the three wrestlers still overlap by 75–85%; the habits show up as moments you can
 recognise more than as a different mix.
+
+## 51. Each striker's weapons and targets (D579–D583)
+The third change from the discipline research (Kyle picked it with "Set-ups, habits, weapons"). The strikers aimed almost
+everything at the head (95% for the Boxer), kicked the legs far less than real fighters, and nothing could block a body
+kick or a teep. Two of Kyle's picks on the way: the specialists go after a hurt leg or body a lot and everyone else a
+little; and some of the boxing styles (the counter-striker, the volume striker and the sprawl-and-brawler) throw a few
+low kicks while the boxer and the brawler stick to their hands.
+
+### 51.1 The Thai fighter and the low kicks (D579)
+- **Muay Thai** kicks low far more (leg kick ×4, calf kick ×0.4), teeps and body kicks more, ties up and knees a bit less
+  (clinch entry ×1.35, collar tie ×1.3, knee ×0.9, elbow ×0.4) and stands a little further out (Range 20 → 0, Base 30 → 40
+  so that he still ties a man up when shut in, D234). He is still a clinch fighter first: his knees and elbows are still
+  about half of what he lands, because taking more of them away cost him most of his wins.
+- **Counter-striker, sprawl-and-brawler, volume striker and karate fighter** kick the legs more.
+
+### 51.2 The elbow block (D580)
+A new defence every fighter has (`data/actions/body_block.json`): elbows dropped in over the ribs against a body kick
+or a teep. When it works 40% of the strike still gets through (`block_share`), and it scores and does
+liver damage on that 40% only. It does not stop punches, knees or anything to the head. Like the high guard it has to be up as the
+strike lands. The harness's Defence line counts it (*elbow blocks*).
+
+### 51.3 The jab to the body (D581)
+A new punch (`data/actions/body_jab.json`): as quick as the jab, aimed under the guard and into a high
+guard. The boxer, volume striker and counter-striker know it, with two combinations (*jab high, jab low* and *jab to the
+body, cross upstairs*).
+
+### 51.4 Hunting a hurt body or leg (D582)
+Until now only a hurt head drew the fighter in. Now a body strike on a hurt body, or a low kick on a sore front leg, is
+worth ×(1 + `FighterAI.HUNT` × how much he hunts it × how hurt it is). How much he hunts is `tendencies.hunts` in his
+file: 1 if left out, so everyone leans that way a little. The leg-kick specialist hunts legs ×4, the Thai fighter body and
+legs ×2, the kicker body and legs ×2, the boxer, volume striker and dirty boxer the body ×2. A man who hunts legs ×2 or more
+also walks a limping opponent down at kicking range (`HUNT_STALKS`, `HUNT_SORE`).
+
+### 51.5 Long kicks at a wrestler (D583)
+A body or head kick leaves him on one leg until it comes back, so it is thrown less at a man who likes to wrestle:
+×(1 − `FighterAI.CATCH_WARY` × his Base leaning). Low kicks and teeps are not touched.
+
+### 51.6 What changed
+The ten striking styles against every style, before and after (uncoached pro fights, what they landed):
+
+| | Before | After | Real UFC |
+|---|---|---|---|
+| To the head | 78% | 70% | about 63% |
+| To the body | 15% | 18% | about 21% |
+| To the legs | 6% | 12% | about 16% |
+| Thai fighter: to the legs | 1% | 11% | |
+| Thai fighter: knees and elbows | 59% | 48% | |
+
+Over the 16 styles against each other (3,840 fights, 16 a pairing):
+
+| Style | Win % before | After |
+|---|---|---|
+| Karate | 64 | 64 |
+| Jiu-jitsu | 54 | 63 |
+| Ground-and-pound | 67 | 62 |
+| Judo | 60 | 61 |
+| Sambo | 61 | 59 |
+| Muay Thai | 64 | 56 |
+| Pressure wrestler | 49 | 55 |
+| Wrestle-boxer | 48 | 53 |
+| Sprawl-and-brawl | 47 | 52 |
+| Leg-kick specialist | 47 | 49 |
+| Brawler | 40 | 44 |
+| Kicker | 39 | 43 |
+| Dirty boxer | 45 | 42 |
+| Volume striker | 41 | 35 |
+| Counter-striker | 35 | 34 |
+| Boxer | 35 | 29 |
+
+A field of 480 fights a style is good to about ±4.5 points. The boxing styles stay the weakest: more of their opponents
+now kick them low. The block stops body kicks and teeps only; letting it stop punches to the body too cost the boxing
+styles more. The body jab was slower at first and cost the volume striker about ten points until it was made as quick as
+the jab and used less.
+
+**To change it:** `data/fighters/*.json` (`tendencies.actions`, `tendencies.hunts`, `style`, `techniques`, `combos`),
+`data/actions/body_block.json` and `body_jab.json`, and the constants named above in `sim/fight/fighter_ai.gd`. After
+changing moves, rebuild `data/ai/move_worth.json` (§48.3) and re-pin the golden fights (§2.2).

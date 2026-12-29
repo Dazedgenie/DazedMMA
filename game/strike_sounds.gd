@@ -53,6 +53,7 @@ const VOICES: int = 8
 ## - gain: the whole sound's loudness (1 = normal).
 const RECIPES := {
 	"jab": { "thump": 150.0, "decay": 0.05, "snap": 0.75, "bright": 0.80, "swish": 0.12, "tone": 0.85, "gain": 0.80 },
+	"body_jab": { "thump": 95.0, "decay": 0.07, "snap": 0.45, "bright": 0.40, "swish": 0.10, "tone": 0.55, "gain": 0.80 },
 	"cross": { "thump": 125.0, "decay": 0.07, "snap": 0.85, "bright": 0.70, "swish": 0.16, "tone": 0.70, "gain": 0.95 },
 	"hook": { "thump": 115.0, "decay": 0.08, "snap": 0.85, "bright": 0.60, "swish": 0.20, "tone": 0.55, "gain": 1.00 },
 	"uppercut": { "thump": 120.0, "decay": 0.07, "snap": 0.75, "bright": 0.65, "swish": 0.18, "tone": 0.75, "gain": 0.95 },

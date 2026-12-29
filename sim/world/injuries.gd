@@ -37,7 +37,7 @@ const HIDE_MAX: float = 0.9
 ## Fighting on a hidden injury: the chance it gets worse is this many times the usual (TrainingCamp.WORSEN_BASE …).
 const HIDDEN_WORSEN: float = 2.0
 ## The moves that count as punches for his hand.
-const PUNCHES: Array[String] = ["jab", "cross", "hook", "uppercut", "overhand", "body_hook", "short_uppercut", "short_hook",
+const PUNCHES: Array[String] = ["jab", "cross", "hook", "uppercut", "overhand", "body_hook", "body_jab", "short_uppercut", "short_hook",
 	"ground_punch", "hammerfist", "ground_body_punch", "posture_bomb", "bottom_punch"]
 
 static var _all: Dictionary = {}

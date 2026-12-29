@@ -58,9 +58,9 @@ const COLUMNS: Array[String] = [
 	"off_feint_red", "off_feint_landed_red", "off_feint_blue", "off_feint_landed_blue",
 	"combos_red", "combo_strikes_red", "combo_landed_red", "combos_blue", "combo_strikes_blue", "combo_landed_blue",
 	"checks_red", "checked_red", "slips_red", "slipped_red", "covered_hits_red",
-	"rolls_red", "rolled_red", "leans_red", "leaned_red", "blocks_red", "blocked_red",
+	"rolls_red", "rolled_red", "leans_red", "leaned_red", "blocks_red", "blocked_red", "elbows_red", "elbowed_red",
 	"checks_blue", "checked_blue", "slips_blue", "slipped_blue", "covered_hits_blue",
-	"rolls_blue", "rolled_blue", "leans_blue", "leaned_blue", "blocks_blue", "blocked_blue",
+	"rolls_blue", "rolled_blue", "leans_blue", "leaned_blue", "blocks_blue", "blocked_blue", "elbows_blue", "elbowed_blue",
 	"gnp_landed_red", "gnp_hammer_red", "gnp_body_red", "gnp_bomb_red", "gnp_covered_red", "ground_covers_red", "turned_away_red",
 	"bottom_landed_red", "bottom_elbows_red", "backed_off_red", "backed_off_used_red",
 	"gnp_landed_blue", "gnp_hammer_blue", "gnp_body_blue", "gnp_bomb_blue", "gnp_covered_blue", "ground_covers_blue", "turned_away_blue",
@@ -77,7 +77,7 @@ const SIDES: Array[String] = ["red", "blue"]
 ## Each strike defence's columns (D180, D181): [met a strike, worked].
 const DEFENCE_COLUMNS := {
 	"check_kick": ["checks_", "checked_"], "slip": ["slips_", "slipped_"], "shoulder_roll": ["rolls_", "rolled_"],
-	"lean_back": ["leans_", "leaned_"], "high_guard": ["blocks_", "blocked_"],
+	"lean_back": ["leans_", "leaned_"], "high_guard": ["blocks_", "blocked_"], "body_block": ["elbows_", "elbowed_"],
 }
 ## The ground positions whose share of the fight each row reports (D130).
 const GROUND_POSITIONS: Array[String] = ["full_guard", "half_guard", "side_control", "mount", "back_control", "crucifix"]
@@ -249,9 +249,9 @@ static func of(sim: FightSim, lows: Array[float] = [], moves: Dictionary = {}) -
 		"plan_red": plan_text(sim, 0), "plan_blue": plan_text(sim, 1),
 		"head_landed_red": 0, "body_landed_red": 0, "legs_landed_red": 0, "head_landed_blue": 0, "body_landed_blue": 0, "legs_landed_blue": 0,
 		"checks_red": 0, "checked_red": 0, "slips_red": 0, "slipped_red": 0, "covered_hits_red": 0,
-		"rolls_red": 0, "rolled_red": 0, "leans_red": 0, "leaned_red": 0, "blocks_red": 0, "blocked_red": 0,
+		"rolls_red": 0, "rolled_red": 0, "leans_red": 0, "leaned_red": 0, "blocks_red": 0, "blocked_red": 0, "elbows_red": 0, "elbowed_red": 0,
 		"checks_blue": 0, "checked_blue": 0, "slips_blue": 0, "slipped_blue": 0, "covered_hits_blue": 0,
-		"rolls_blue": 0, "rolled_blue": 0, "leans_blue": 0, "leaned_blue": 0, "blocks_blue": 0, "blocked_blue": 0,
+		"rolls_blue": 0, "rolled_blue": 0, "leans_blue": 0, "leaned_blue": 0, "blocks_blue": 0, "blocked_blue": 0, "elbows_blue": 0, "elbowed_blue": 0,
 		"winner": "draw" if winner < 0 else SIDES[winner],
 		"winner_id": "" if winner < 0 else sim.fighters[winner].id,
 		"result": end.data.result, "method": method_of(end.data.result),
