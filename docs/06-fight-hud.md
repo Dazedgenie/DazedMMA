@@ -406,6 +406,9 @@ re-pin).
 
 ### 6.13 The hub, rebuilt round the next fight (D433)
 
+*The layout below was replaced by the living gym in D562 (`03` §14.9). The posters, the countdown, his card's tabs, the
+badges and the calendar's icons are still used there.*
+
 The third piece of D430. The hub had four columns of the same weight (his card, his stats, This week, his fights): the
 offers, the choice that matters, started under the division's news and were cut off, and a booked fight was a line of
 text. Now the next fight is the middle of the screen (`ui/career_hub.gd`; my picks on the seven D433 cards, built while

@@ -1,18 +1,19 @@
 class_name CareerHub
 extends PanelContainer
-## The career hub (docs/03 §10.3, D303; first version D302; rebuilt round the next fight, docs/06 §6.13, D433): the
-## screen a career comes back to between fights.
+## The career's main screen: your gym, living (docs/03 §14.9, D562; the hub of §10.3, D303 and docs/06 §6.13, D433 until
+## then): what a career comes back to between fights.
 ##
-## The top bar says who he is, his records, the date and the week; under it a tab bar: the hub, then the world pages
-## (His division, Rankings, Promotions, History, D432) and the Coach's Notebook. Left, his card with About (his
-## portrait, D431, with any injury as a badge, how he feels, his background, hometown and frame, the style he's leaning
-## toward, the gifts and flaws he knows of and his scouted potential) and Stats (every stat as a bar and a grade) on
-## tabs. In the middle, the next fight: fight offers (D304) as posters side by side (FightPoster: both men face to face,
-## the card in its promotion's colour, the ribbons, the scouting card, Take the fight and Turn it down), or the booked
-## fight's poster counting down the weeks; then what the week holds; then the week's buttons, which stay put: Go to camp
-## once he's booked, else the week plan, Run this week and Advance; Ask for a step up and Turn pro when he can; Save and go
-## to the title. Right, the news from his division and his fights, newest first, each line with its promotion's badge.
-## Along the bottom, the calendar: the coming weeks with an icon for each thing in them (CalendarIcon).
+## The gym in 3D (GymView) fills the screen with everyone training in it and a tag over each thing. Over it: along the
+## top who he is, his records and the date, and a thin menu (his division, rankings, promotions, history, D432, your gym's
+## floor plan, the Coach's Notebook, save and quit); down the left this week (what it holds, what the last one did, the week
+## plan, Run this week, Advance, Go to camp once he's booked, Turn pro and Ask for a step up when he can); along the bottom
+## the calendar of coming weeks (CalendarIcon).
+##
+## Clicking a tag, a man or a room moves the camera in and opens its panel on the right: the noticeboard has the fight
+## offers as posters (FightPoster), the booked fight counting down and your stable's fights; him, his card with About and
+## Stats; the TV, the news from his division; the trophy shelf, his fights; your desk, the gym's money and the ways into
+## the gym's page; a room, what it does; another man, who he is. Close, Esc or a click on the floor goes back out.
+## Running a week plays a few seconds of it (GymView.pass_weeks), skipped by a click or a key.
 
 signal week_pressed
 signal advance_pressed
@@ -34,6 +35,8 @@ signal ask_pressed
 signal history_pressed
 ## The Your gym tab (D442): the gym's page with its floor plan.
 signal gym_pressed
+## A way into the gym's page from the gym (D562): on this tab (GymPage.ROOMS and so on), with this room picked ("" none).
+signal gym_page_pressed(tab: String, room: String)
 ## A stable man's fight this week (D445): play it on the fight screen, sim it, or turn it down; and his offers (D450):
 ## take one or turn one down.
 signal stable_play_pressed(id: String)
@@ -79,12 +82,27 @@ const LESSON_TEXT: Array[String] = [
 ]
 ## Medal colours on his card and fights list (D315).
 const MEDAL_COLOURS := { "gold": Color("#ffd43b"), "silver": Color("#ced4da"), "bronze": Color("#e8a26a") }
-## The hub's columns (D433): his card on the left and the news and his fights on the right, this wide (px); the next
-## fight takes the rest in the middle.
-const FIGHTER_CARD_WIDTH: float = 420.0
-const SIDE_WIDTH: float = 380.0
+## This week's card down the left, and the panel on the right for what's picked (the noticeboard's wider with two or more
+## posters up), in px (D562).
+const WEEK_WIDTH: float = 380.0
+const PANEL_WIDTH: float = 560.0
+const BOARD_WIDTH: float = 1010.0
+## The panels (D562): each thing in the gym that opens one, "room" for any room and "man" for anyone else.
+const BOARD := "board"
+const DESK := "desk"
+const TV := "tv"
+const TROPHIES := "trophies"
+const DOOR := "door"
+const HIM := "him"
+const ROOM := "room"
+const MAN := "man"
+const TEAL := DashboardLook.TEAL
+const STABLE_COLOUR := Color("#fcc419")
+const COACH_COLOUR := Color("#74a9e0")
 ## A badge by a news line or a fight on his list (px).
 const LINE_BADGE := Vector2(24.0, 24.0)
+## Notes over one spot after a week goes by, at most (D562).
+const NOTES_MOST: int = 3
 ## The booked fight's poster's key among the offers' (D433).
 const BOOKED_POSTER := "booked"
 ## The attribute groups an offer's scouting grades show.
@@ -92,6 +110,22 @@ const SCOUTED_GROUPS: Array[String] = ["Striking", "Wrestling", "Grappling", "Ph
 
 var career: Career
 
+## The gym behind it all, and what's picked in it (one of its spots, "" for nothing) with its panel's name.
+var view: GymView
+var picked: String = ""
+var panel_open: String = ""
+var _panel: PanelContainer
+var _panel_title: Label
+var _pages: Dictionary = {}
+var _desk_text: RichTextLabel
+var _room_text: RichTextLabel
+var _room_button: Button
+var _man_face: FighterPortrait
+var _man_text: RichTextLabel
+var _man_button: Button
+var _spacer: Control
+var _top: HBoxContainer
+var _tabs: HBoxContainer
 var _who: Label
 var _line: Label
 var _date: Label
@@ -129,6 +163,9 @@ var _about_tab: Button
 var gym_tab: Button
 ## The reports the hub was last shown with, for refresh().
 var _reports: Array = []
+## Who's in the gym (GymCast.people) and the last weeks already played.
+var _cast: Array = []
+var _passed: Array = []
 var _stats_tab: Button
 var _about_scroll: ScrollContainer
 var _stats_scroll: ScrollContainer
@@ -149,68 +186,171 @@ func _init() -> void:
 	_gift_names = _enum("gifts")
 	_flaw_names = _enum("flaws")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_theme_stylebox_override("panel", OffCage.hall_panel())  # The dimmed hall shows through (D435).
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	view = GymView.new()
+	view.picked.connect(pick)
+	add_child(view)
+	add_child(_shade())
+	var margin := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
-	add_child(column)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(column)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 24)
-	column.add_child(top)
+	_top = HBoxContainer.new()
+	_top.add_theme_constant_override("separation", 24)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_top)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", 0)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(names)
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(names)
 	_who = Label.new()
-	DisplayFont.apply(_who, 54)
+	DisplayFont.apply(_who, 46)
 	_who.add_theme_color_override("font_color", RED_CORNER)
 	names.add_child(_who)
-	_line = FightNightCard._label(18, DIM)
+	_line = FightNightCard._label(17, DIM)
 	names.add_child(_line)
 	_date = Label.new()
-	DisplayFont.apply(_date, 34)
+	DisplayFont.apply(_date, 30)
 	_date.add_theme_color_override("font_color", TEXT)
 	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(_date)
+	_top.add_child(_date)
 
-	# The tab bar (D433): the hub, then the world pages' tabs (D432) and the Coach's Notebook.
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	column.add_child(tabs)
-	var hub_tab: Button = _tab(tabs, "Hub", "This week, his next fight and the calendar")
-	hub_tab.set_pressed_no_signal(true)
-	hub_tab.pressed.connect(func() -> void: hub_tab.set_pressed_no_signal(true))
-	gym_tab = _tab(tabs, "Your gym", "Your gym: its rooms, its coaches and the lads who train there")
+	# The thin menu (D562, Kyle's pick "Things in the gym, plus a small menu"): the same pages the things open.
+	_tabs = HBoxContainer.new()
+	_tabs.add_theme_constant_override("separation", 4)
+	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_tabs)
+	gym_tab = _tab(_tabs, "Floor plan", "Your gym from above: build and upgrade its rooms, hire coaches, sign fighters")
 	gym_tab.pressed.connect(func() -> void: _tab_back(gym_tab); gym_pressed.emit())
-	_division = _tab(tabs, "His division", "The men in his division this week")
+	_division = _tab(_tabs, "His division", "The men in his division this week")
 	_division.pressed.connect(func() -> void: _tab_back(_division); division_pressed.emit())
-	_rankings = _tab(tabs, "Rankings", "Each promotion's rankings in his division, and who moved and why")
+	_rankings = _tab(_tabs, "Rankings", "Each promotion's rankings in his division, and who moved and why")
 	_rankings.pressed.connect(func() -> void: _tab_back(_rankings); rankings_pressed.emit())
-	_promotions = _tab(tabs, "Promotions", "The world's promotions, their next cards and their last results")
+	_promotions = _tab(_tabs, "Promotions", "The world's promotions, their next cards and their last results")
 	_promotions.pressed.connect(func() -> void: _tab_back(_promotions); promotions_pressed.emit())
-	_history = _tab(tabs, "History", "Every promotion's champions in his division, and the legends")
+	_history = _tab(_tabs, "History", "Every promotion's champions in his division, and the legends")
 	_history.pressed.connect(func() -> void: _tab_back(_history); history_pressed.emit())
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.add_child(gap)
-	_notebook = _tab(tabs, "Coach's Notebook", "Every tip you've seen, to read again")
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tabs.add_child(gap)
+	_notebook = _tab(_tabs, "Coach's Notebook", "Every tip you've seen, to read again")
 	_notebook.pressed.connect(func() -> void: _tab_back(_notebook); notebook_pressed.emit())
+	var title: Button = _tab(_tabs, "Save and quit", "Saves his career and goes to the title")
+	title.pressed.connect(func() -> void: _tab_back(title); title_pressed.emit())
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 16)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(body)
+	_build_pages()
+	_build_week(body)
+	_spacer = Control.new()  # Where the gym shows through.
+	_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(_spacer)
+	body.add_child(_panel)
 
-	# Left: his card, with About and Stats on tabs (D433).
-	var fighter_card := _card(Vector2(FIGHTER_CARD_WIDTH, 0.0))
-	body.add_child(fighter_card)
-	var fighter_box: VBoxContainer = fighter_card.get_child(0)
+	_calendar = HBoxContainer.new()
+	_calendar.add_theme_constant_override("separation", 8)
+	_calendar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_calendar)
+
+
+## Dark behind the names and the menu along the top, whatever the camera's looking at.
+func _shade() -> TextureRect:
+	var shade := TextureRect.new()
+	var fade := GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.set_color(0, Color(BACKGROUND, 0.94))
+	fade.gradient.set_color(1, Color(BACKGROUND, 0.0))
+	fade.gradient.add_point(0.6, Color(BACKGROUND, 0.8))
+	fade.fill_to = Vector2(0.0, 1.0)
+	fade.width = 4
+	shade.texture = fade
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.custom_minimum_size.y = 190.0
+	shade.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return shade
+
+
+## This week down the left: what it holds, then the buttons that move it on, which stay put.
+func _build_week(body: Control) -> void:
+	var card := _card(Vector2(WEEK_WIDTH, 0.0), 18)
+	body.add_child(card)
+	var box: VBoxContainer = card.get_child(0)
+	box.add_child(_heading("This week"))
+	_week_text = _rich()
+	_week_text.add_theme_font_size_override("normal_font_size", 16)
+	box.add_child(_scroll(_week_text))
+	_camp = CampPlanner._button(box, "Go to camp", func() -> void: camp_pressed.emit())
+	CampPlanner.style_fight_button(_camp, 24)
+	_camp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_plan_row = HBoxContainer.new()
+	_plan_row.add_theme_constant_override("separation", 10)
+	box.add_child(_plan_row)
+	var plan_label := FightNightCard._label(16, DIM)
+	plan_label.text = "His plan"
+	_plan_row.add_child(plan_label)
+	_plan = OptionButton.new()
+	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_plan.clip_text = true
+	_plan.tooltip_text = "What he trains each week between fights"
+	for id: String in TrainingLibrary.shared().plan_ids():
+		_plan_ids.append(id)
+		_plan.add_item(String(TrainingLibrary.shared().plan(id).get("name", id)))
+	_plan.item_selected.connect(func(i: int) -> void: pick_plan(_plan_ids[i]))
+	_plan_row.add_child(_plan)
+	_week = CampPlanner._button(box, "Run this week", func() -> void: week_pressed.emit())
+	CampPlanner.style_fight_button(_week, 28)
+	_advance = CampPlanner._button(box, "Skip ahead", func() -> void: advance_pressed.emit())
+	_advance.tooltip_text = "Runs weeks on his plan until he's hurt or healed, cleared to fight, worn down, has a birthday, school breaks up or starts again, or offers come in (up to %d weeks)" % Career.ADVANCE_MAX_WEEKS
+	_ask = CampPlanner._button(box, "Ask for a step up", func() -> void: ask_pressed.emit())
+	_ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pro_division = OptionButton.new()
+	_pro_division.clip_text = true
+	_pro_division.tooltip_text = "The division he turns pro in and stays in: his natural one, or one either side of it"
+	box.add_child(_pro_division)
+	_pro = CampPlanner._button(box, "Turn pro", func() -> void: turn_pro_pressed.emit())
+	_pro.tooltip_text = "From now his fights count on his pro record, under pro rules, for a purse"
+
+
+## The panel on the right and a page in it for each thing (D562).
+func _build_pages() -> void:
+	_panel = _card(Vector2(PANEL_WIDTH, 0.0), 18)
+	_panel.visible = false
+	var box: VBoxContainer = _panel.get_child(0)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	_panel_title = _heading("")
+	DisplayFont.apply(_panel_title, 26)
+	_panel_title.add_theme_color_override("font_color", TEXT)
+	_panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_title.clip_text = true
+	head.add_child(_panel_title)
+	var close := CampPlanner._button(head, "Close", close_panel)
+	close.tooltip_text = "Back to the whole gym (Esc)"
+	for id: String in [HIM, BOARD, TV, TROPHIES, DESK, ROOM, MAN]:
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation", 10)
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page.visible = false
+		box.add_child(page)
+		_pages[id] = page
+
+	# Him: his card, with About and Stats on tabs (D433).
 	var card_tabs := HBoxContainer.new()
 	card_tabs.add_theme_constant_override("separation", 4)
-	fighter_box.add_child(card_tabs)
-	var heading := _heading("The fighter")
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_tabs.add_child(heading)
+	_pages[HIM].add_child(card_tabs)
 	var group := ButtonGroup.new()
 	_about_tab = _small_tab(card_tabs, "About", group)
 	_stats_tab = _small_tab(card_tabs, "Stats", group)
@@ -220,7 +360,7 @@ func _init() -> void:
 	var fighter_row := HBoxContainer.new()
 	fighter_row.add_theme_constant_override("separation", 12)
 	_about_scroll = _scroll(fighter_row)
-	fighter_box.add_child(_about_scroll)
+	_pages[HIM].add_child(_about_scroll)
 	_portrait = FighterPortrait.new(FighterPortrait.BUST, 0, 12.0)  # A small spot: head and chest (Kyle, D430).
 	_portrait.custom_minimum_size = Vector2(150.0, 190.0)
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -233,16 +373,11 @@ func _init() -> void:
 	_bars = StatBars.new()
 	_stats_scroll = _scroll(_bars)
 	_stats_scroll.visible = false
-	fighter_box.add_child(_stats_scroll)
+	_pages[HIM].add_child(_stats_scroll)
 
-	# The middle: the next fight (offers as posters, or the booked fight counting down), this week, and his week's
-	# buttons, which stay put under it (D433).
-	var week_card := _card(Vector2(0.0, 0.0))
-	week_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(week_card)
-	var week_box: VBoxContainer = week_card.get_child(0)
+	# The noticeboard: the next fight (offers as posters, or the booked fight counting down) and your stable's.
 	_next_heading = _heading("The next fight")
-	week_box.add_child(_next_heading)
+	_pages[BOARD].add_child(_next_heading)
 	var middle := VBoxContainer.new()
 	middle.add_theme_constant_override("separation", 12)
 	_offers = HFlowContainer.new()
@@ -256,74 +391,51 @@ func _init() -> void:
 	stable_box.take_pressed.connect(func(id: String, i: int) -> void: stable_take_pressed.emit(id, i))
 	stable_box.decline_pressed.connect(func(id: String, i: int) -> void: stable_decline_pressed.emit(id, i))
 	middle.add_child(stable_box)
-	_week_text = _rich()
-	middle.add_child(_week_text)
-	week_box.add_child(_scroll(middle))
-	_camp = CampPlanner._button(week_box, "Go to camp", func() -> void: camp_pressed.emit())
-	CampPlanner.style_fight_button(_camp, 30)
-	var plan_row := HBoxContainer.new()
-	plan_row.add_theme_constant_override("separation", 10)
-	week_box.add_child(plan_row)
-	_plan_row = plan_row
-	var plan_label := FightNightCard._label(16, DIM)
-	plan_label.text = "His week plan between fights"
-	plan_row.add_child(plan_label)
-	_plan = OptionButton.new()
-	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for id: String in TrainingLibrary.shared().plan_ids():
-		_plan_ids.append(id)
-		_plan.add_item(String(TrainingLibrary.shared().plan(id).get("name", id)))
-	_plan.item_selected.connect(func(i: int) -> void: pick_plan(_plan_ids[i]))
-	plan_row.add_child(_plan)
-	var run_row := HBoxContainer.new()
-	run_row.add_theme_constant_override("separation", 10)
-	week_box.add_child(run_row)
-	_week = CampPlanner._button(run_row, "Run this week", func() -> void: week_pressed.emit())
-	CampPlanner.style_fight_button(_week, 26)
-	_week.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_advance = CampPlanner._button(run_row, "Advance until something happens", func() -> void: advance_pressed.emit())
-	_advance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_advance.tooltip_text = "Runs weeks on his plan until he's hurt or healed, cleared to fight, worn down, has a birthday, school breaks up or starts again, or offers come in (up to %d weeks)" % Career.ADVANCE_MAX_WEEKS
-	_ask = CampPlanner._button(week_box, "Ask for a step up", func() -> void: ask_pressed.emit())
-	var pro_row := HBoxContainer.new()
-	pro_row.add_theme_constant_override("separation", 10)
-	week_box.add_child(pro_row)
-	_pro_division = OptionButton.new()
-	_pro_division.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pro_division.tooltip_text = "The division he turns pro in and stays in: his natural one, or one either side of it"
-	pro_row.add_child(_pro_division)
-	_pro = CampPlanner._button(pro_row, "Turn pro", func() -> void: turn_pro_pressed.emit())
-	_pro.tooltip_text = "From now his fights count on his pro record, under pro rules, for a purse"
-	var title: Button = CampPlanner._button(week_box, "Save and go to the title", func() -> void: title_pressed.emit())
-	title.custom_minimum_size.y = 40.0
+	_pages[BOARD].add_child(_scroll(middle))
 
-	# Right: the news from his division, then his fights, each line with its promotion's badge (D433).
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 16)
-	right.custom_minimum_size.x = SIDE_WIDTH
-	body.add_child(right)
-	var news_card := _card(Vector2(SIDE_WIDTH, 0.0))
-	news_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(news_card)
-	var news_box: VBoxContainer = news_card.get_child(0)
+	# The TV: the news from his division, each line with its promotion's badge (D433).
 	_news_heading = _heading("Around the division")
-	news_box.add_child(_news_heading)
+	_pages[TV].add_child(_news_heading)
 	_news = VBoxContainer.new()
 	_news.add_theme_constant_override("separation", 8)
-	news_box.add_child(_scroll(_news))
-	var fights_card := _card(Vector2(SIDE_WIDTH, 0.0))
-	fights_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(fights_card)
-	var fights_box: VBoxContainer = fights_card.get_child(0)
-	fights_box.add_child(_heading("His fights"))
+	_pages[TV].add_child(_scroll(_news))
+	_ways(_pages[TV], [["Rankings", func() -> void: rankings_pressed.emit()], ["His division", func() -> void: division_pressed.emit()],
+		["Promotions", func() -> void: promotions_pressed.emit()]])
+
+	# The trophy shelf: his fights, and the champions before him.
+	_pages[TROPHIES].add_child(_heading("His fights"))
 	_fights = VBoxContainer.new()
 	_fights.add_theme_constant_override("separation", 6)
-	fights_box.add_child(_scroll(_fights))
+	_pages[TROPHIES].add_child(_scroll(_fights))
+	_ways(_pages[TROPHIES], [["Champions and legends", func() -> void: history_pressed.emit()]])
 
-	column.add_child(_heading("The calendar"))
-	_calendar = HBoxContainer.new()
-	_calendar.add_theme_constant_override("separation", 8)
-	column.add_child(_calendar)
+	# Your desk: the money, and the ways into the gym's page.
+	_desk_text = _rich()
+	_pages[DESK].add_child(_desk_text)
+	_ways(_pages[DESK], [["Build a room", func() -> void: gym_page_pressed.emit(GymPage.ROOMS, "")], ["Coaches", func() -> void: gym_page_pressed.emit(GymPage.COACHES, "")]])
+	_ways(_pages[DESK], [["Who trains here", func() -> void: gym_page_pressed.emit(GymPage.FIGHTERS, "")], ["Your stable", func() -> void: gym_page_pressed.emit(GymPage.STABLE, "")]])
+
+	# A room, and anyone else in the gym.
+	_room_text = _rich()
+	_pages[ROOM].add_child(_room_text)
+	_room_button = CampPlanner._button(_pages[ROOM], "Upgrade it", func() -> void: gym_page_pressed.emit(GymPage.ROOMS, picked))
+	CampPlanner.style_fight_button(_room_button, 22)
+	_man_face = FighterPortrait.new(FighterPortrait.BUST, 1, 12.0)
+	_man_face.custom_minimum_size = Vector2(190.0, 230.0)
+	_man_face.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_pages[MAN].add_child(_man_face)
+	_man_text = _rich()
+	_pages[MAN].add_child(_man_text)
+	_man_button = CampPlanner._button(_pages[MAN], "Your stable", func() -> void: gym_page_pressed.emit(String(_man_button.get_meta("tab", GymPage.STABLE)), ""))
+
+
+## A row of buttons along a panel's foot: each [words, what it does].
+func _ways(page: Control, ways: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	page.add_child(row)
+	for way: Array in ways:
+		CampPlanner._button(row, way[0], way[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 ## Shows the career. `reports`: what the last Run this week or Advance did (Career.run_week()'s reports, oldest first).
@@ -344,6 +456,7 @@ func show_career(p_career: Career, reports: Array = []) -> void:
 	_card_text.text = fighter_card_text(career, _gift_names, _flaw_names)
 	_bars.show_rows(stat_rows(career.trainee, _groups))
 	_week_text.text = week_text(career, reports, false)
+	_desk_text.text = (gym_text(career) if not career.gym.is_empty() else "You've no gym of your own yet.") + "\n\nHis savings: $%d" % career.money
 	_plan.select(maxi(_plan_ids.find(career.week_plan), 0))
 	var booked: bool = not career.booked.is_empty()
 	_week.visible = not booked
@@ -380,6 +493,203 @@ func show_career(p_career: Career, reports: Array = []) -> void:
 	_show_calendar(career.calendar())
 	for scroll in _scrolls:
 		scroll.scroll_vertical = 0
+	_cast = GymCast.people(career, LivingGym.places(career.gym))
+	view.show_career(career, gym_tags(career, _cast), _cast)
+	if reports != _passed and not reports.is_empty():
+		_passed = reports
+		close_panel()
+		view.pass_weeks(reports.size(), week_notes(career, reports))
+	else:
+		if reports.is_empty():
+			view.stop()
+		if panel_open != "":
+			_fill(picked)
+
+
+## Opens the panel for a thing in the gym (a tag's id: BOARD, DESK, a room's id, a man's id), moving the camera in on it;
+## "" closes what's open. The door goes to the coaches looking for work.
+func pick(id: String) -> void:
+	if career == null or view.passing > 0.0:
+		return
+	if id == DOOR:
+		gym_page_pressed.emit(GymPage.COACHES, "")
+		return
+	var page: String = panel_for(id)
+	if page == "" or (page == ROOM and career.gym.is_empty()):
+		close_panel()
+		return
+	picked = id
+	panel_open = page
+	for name_of: String in _pages:
+		_pages[name_of].visible = name_of == page
+	_fill(id)
+	_panel.visible = true
+	view.clear_notes()
+	_aim()
+
+
+## Shuts the panel and goes back to the whole gym.
+func close_panel() -> void:
+	picked = ""
+	panel_open = ""
+	_panel.visible = false
+	_aim()
+
+
+## Which panel a thing opens ("" for none).
+func panel_for(id: String) -> String:
+	if id in [BOARD, DESK, TV, TROPHIES]:
+		return id
+	if id == Career.FIGHTER_ID:
+		return HIM
+	if id == GymCast.YOU:
+		return DESK
+	if Gym.rooms().has(id):
+		return ROOM
+	return MAN if _cast.any(func(p: Dictionary) -> bool: return String(p.id) == id) else ""
+
+
+## The panel's title and the words that depend on what's picked.
+func _fill(id: String) -> void:
+	_panel.custom_minimum_size.x = BOARD_WIDTH if panel_open == BOARD and _posters.size() > 1 else PANEL_WIDTH
+	match panel_open:
+		HIM: _panel_title.text = career.fighter_name().to_upper()
+		BOARD: _panel_title.text = "THE NOTICEBOARD"
+		TV: _panel_title.text = "ON THE TV"
+		TROPHIES: _panel_title.text = "THE TROPHY SHELF"
+		DESK:
+			_panel_title.text = "YOUR DESK"
+		ROOM:
+			_panel_title.text = String(Gym.room(id).get("name", id)).to_upper()
+			_room_text.text = GymPage.room_text(career, id)
+			_room_button.text = "Upgrade it or tear it down"
+		MAN:
+			for p: Dictionary in _cast:
+				if String(p.id) == id:
+					_panel_title.text = String(p.name).to_upper()
+					_man_face.show_fighter(p.profile)
+					_man_text.text = man_text(career, p)
+					var tab: String = { "coach": GymPage.COACHES, "stable": GymPage.STABLE }.get(String(p.kind), GymPage.FIGHTERS)
+					_man_button.set_meta("tab", tab)
+					_man_button.text = { GymPage.COACHES: "Your coaches", GymPage.STABLE: "Your stable", GymPage.FIGHTERS: "Who trains here" }[tab]
+
+
+## Points the camera at what's picked, inside the part of the screen the cards leave clear.
+func _aim() -> void:
+	var full: Vector2 = size.max(Vector2.ONE)
+	var left: float = 20.0 + WEEK_WIDTH + 16.0
+	var right: float = 20.0 + (_panel.custom_minimum_size.x + 16.0 if _panel.visible else 0.0)
+	var top: float = 20.0 + _top.get_combined_minimum_size().y + _tabs.get_combined_minimum_size().y + 24.0
+	var bottom: float = 20.0 + _calendar.get_combined_minimum_size().y + 12.0
+	view.look_at(picked, Rect2(Vector2(left, top) / full, Vector2(maxf(80.0, full.x - left - right), maxf(80.0, full.y - top - bottom)) / full))
+
+
+## A tag for each thing in the gym (GymView.show_career): the board with the offers waiting, the desk with the money, the TV,
+## the shelf, the door, each room with its level or its weeks to go, and everyone in it.
+static func gym_tags(c: Career, cast: Array) -> Array:
+	var out: Array = []
+	var stable_waiting: int = Stable.offered(c.gym).size() + Stable.due(c.gym, c.week).size()
+	var waiting: int = c.offers.size() + stable_waiting
+	var board: String = "Nothing up yet"
+	if not c.offers.is_empty():
+		board = "A fight offer" if c.offers.size() == 1 else "Fight offers"
+	elif stable_waiting > 0:
+		board = "Your stable's fights"
+	elif not c.booked.is_empty():
+		var left: int = c.camp_weeks_left()
+		board = "He fights in %d week%s" % [left, "" if left == 1 else "s"] if left > 0 else "Fight night this week"
+	out.append({ "id": BOARD, "text": "Noticeboard", "sub": board, "badge": waiting, "colour": RED_CORNER if waiting > 0 else TEAL })
+	for p: Dictionary in cast:
+		match String(p.kind):
+			"him": out.append({ "id": p.id, "text": p.name, "sub": "Hurt" if c.trainee.injured_days > 0 else "", "colour": RED_CORNER })
+			"stable":
+				var unhappy: bool = int(Stable.entry(c.gym, String(p.id)).get("unhappy", 0)) > 0
+				out.append({ "id": p.id, "text": p.name, "sub": "Unhappy" if unhappy else "", "colour": BAD if unhappy else STABLE_COLOUR, "size": "small", "quiet": not unhappy })
+			"coach": out.append({ "id": p.id, "text": p.name, "sub": "Coach", "colour": COACH_COLOUR, "size": "small", "quiet": true })
+			"you": out.append({ "id": DESK, "text": "Your desk", "sub": "$%d" % c.gym_money, "colour": BAD if c.gym_money < 0 else TEAL })
+			_: out.append({ "id": p.id, "text": p.name, "colour": DIM, "size": "small", "quiet": true })
+	out.append({ "id": TV, "text": "News and rankings", "colour": TEAL, "size": "small" })
+	out.append({ "id": TROPHIES, "text": "His fights", "sub": c.record_text(c.pro), "colour": TEAL, "size": "small" })
+	if not c.gym.is_empty():
+		out.append({ "id": DOOR, "text": "Hire a coach", "colour": TEAL, "size": "small" })
+		var building: Dictionary = c.gym.get("building", {})
+		for id: String in Gym.spots(c.gym):
+			var words: Dictionary = { "id": id, "text": String(Gym.room(id).get("name", id)), "colour": DIM, "size": "small" }
+			if String(building.get("room", "")) == id:
+				var weeks: int = maxi(1, int(building.get("done", c.week)) - c.week)
+				words.sub = "%s: %d week%s" % ["Tearing out" if int(building.get("level", 1)) == 0 else "Building", weeks, "" if weeks == 1 else "s"]
+				words.colour = STABLE_COLOUR
+			else:
+				var level: int = Gym.level(c.gym, id)
+				words.text += " " + "●".repeat(level) + "○".repeat(Gym.ROOM_LEVELS - level)
+			out.append(words)
+	return out
+
+
+## Who a man in the gym is, for his panel: a coach, a lad or a man in your stable.
+static func man_text(c: Career, p: Dictionary) -> String:
+	if String(p.kind) == "coach":
+		for coach: Dictionary in Staff.coaches(c.gym):
+			if "coach_" + String(coach.get("role", "")) == String(p.id):
+				return CoachesView.coach_text(coach, true)
+	if String(p.kind) == "stable":
+		return StableView.fighter_text(c.gym, Stable.entry(c.gym, String(p.id)), c.week)
+	for lad: Dictionary in Lads.lads(c.gym):
+		if String(lad.get("id", "")) == String(p.id):
+			return LadsView.lad_text(lad, Matchmaker.average_stat(c.profile().get("stats", {})), c.week)
+	return String(p.name)
+
+
+## What the weeks did, to come up over the gym where it happened (GymView.pass_weeks): [spot, words, colour]. What he
+## learned over him, the rent and the rest over your desk, offers at the board, a room over itself; at most NOTES_MOST a spot.
+static func week_notes(c: Career, reports: Array) -> Array:
+	var out: Array = []
+	var gains: Dictionary = {}
+	for report: Dictionary in reports:
+		for id: String in report.get("gains", {}):
+			gains[id] = float(gains.get(id, 0.0)) + float(report.gains[id])
+	var learned: Array = gains.keys().filter(func(id: Variant) -> bool: return float(gains[id]) >= 0.05)
+	learned.sort_custom(func(a: Variant, b: Variant) -> bool: return float(gains[a]) > float(gains[b]))
+	for id: Variant in learned.slice(0, NOTES_MOST):
+		out.append([Career.FIGHTER_ID, "%s +%.1f" % [TrainingCamp.STAT_NAMES.get(id, id), float(gains[id])], GOOD])
+	var count: Dictionary = {}
+	for report: Dictionary in reports:
+		var month: Dictionary = report.get("gym_month", {}) if report.get("gym_month") is Dictionary else {}
+		if not month.is_empty():
+			out.append([DESK, "Rent paid", WARN])
+		for event: Dictionary in report.get("events", []):
+			var kind: String = String(event.get("kind", ""))
+			var spot: String = DESK
+			if kind in [Career.HURT, Career.HEALED, Career.CLEARED, Career.WORN_DOWN, Career.BIRTHDAY, Career.STORY]:
+				spot = Career.FIGHTER_ID
+			elif kind in [Career.OFFERS, Career.STABLE_OFFERS, Career.STABLE_FIGHT_NIGHT, Career.STABLE_FOUGHT]:
+				spot = BOARD
+			elif kind == Career.ROOM_DONE:
+				spot = String(event.get("room", DESK))
+			elif kind in [Career.LAD_IN, Career.LAD_LEFT]:
+				spot = DOOR
+			if spot != Career.FIGHTER_ID and int(count.get(spot, 0)) >= NOTES_MOST:
+				continue
+			count[spot] = int(count.get(spot, 0)) + 1
+			out.append([spot, Career.event_text(event), BAD if kind in [Career.HURT, Career.WORN_DOWN, Career.GYM_BEHIND] else TEXT])
+	return out
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _calendar != null:
+		_aim()
+
+
+## A key skips a week going by; Esc shuts the panel.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if view.passing > 0.0:
+		view.skip()
+		get_viewport().set_input_as_handled()
+	elif panel_open != "" and event.is_action("ui_cancel"):
+		close_panel()
+		get_viewport().set_input_as_handled()
 
 
 ## Shows the career again as it was last shown (after the gym's page changed it, D442).
@@ -1154,9 +1464,9 @@ static func weight_text(c: Career) -> String:
 	return line
 
 
-## What the week holds (an offer, a booked fight, hurt, suspended, free), his plan and savings, and what the last
-## Run this week or Advance did.
-static func week_text(c: Career, reports: Array = [], with_news: bool = true) -> String:
+## What the week holds (an offer, a booked fight, hurt, suspended, free), his plan, and what the last Run this week or
+## Skip ahead did. `full`: with the gym's money, his savings and the news too, which the screen has on the desk and the TV.
+static func week_text(c: Career, reports: Array = [], full: bool = true) -> String:
 	var lines: Array[String] = []
 	if not c.offers.is_empty():
 		lines.append("[color=%s]%d fight offer%s waiting: take one, or let them go.[/color]" % [WARN.to_html(false), c.offers.size(), "" if c.offers.size() == 1 else "s"])
@@ -1208,10 +1518,13 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 	if not advice.is_empty():
 		var colour: Color = GOOD if String(advice.word) in [Matchmaker.PRO_WISE, Matchmaker.PRO_LATE] else (WARN if String(advice.word) == Matchmaker.PRO_RISKY else DIM)
 		lines.append("[color=%s]%s[/color]" % [colour.to_html(false), String(advice.text)])
-	var gym: String = gym_text(c)
-	if gym != "":
-		lines.append(gym)
-	lines.append("His savings: $%d" % c.money)
+	if full:
+		var gym: String = gym_text(c)
+		if gym != "":
+			lines.append(gym)
+		lines.append("His savings: $%d" % c.money)
+	elif c.gym_money < 0:
+		lines.append("[color=%s]The gym's behind on the rent: $%d. It's all on your desk.[/color]" % [BAD.to_html(false), c.gym_money])
 	if not c.camp_news.is_empty():  # What the camp's weeks brought (D541).
 		var said: Array = c.camp_news.map(func(e: Dictionary) -> String: return "%s (%s)" % [Career.event_text(e), c.short_date(int(e.get("week", c.week)))])
 		lines.append("")
@@ -1219,7 +1532,7 @@ static func week_text(c: Career, reports: Array = [], with_news: bool = true) ->
 	if not reports.is_empty():
 		lines.append("")
 		lines.append(last_text(c, reports))
-	var news: String = news_text(c, maxi(1, reports.size())) if with_news else ""
+	var news: String = news_text(c, maxi(1, reports.size())) if full else ""
 	if news != "":
 		lines.append("")
 		lines.append(news)
@@ -1634,7 +1947,7 @@ func text() -> String:
 	var fights: Array[String] = []
 	for line: String in _fight_lines:
 		fights.append(_plain(line))
-	return "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s" % [_who.text, _line.text, _date.text, _card_text.get_parsed_text(), _week_text.get_parsed_text(),
+	return "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s" % [_who.text, _line.text, _date.text, _card_text.get_parsed_text(), _week_text.get_parsed_text(), _desk_text.get_parsed_text(),
 		"\n".join(news), "\n".join(offer_cards), "\n".join(stable_box.lines), _camp.text if _camp.visible else "", "\n".join(fights), " | ".join(tiles)]
 
 
@@ -1712,11 +2025,11 @@ func _small_tab(parent: Control, label: String, group: ButtonGroup) -> Button:
 	return b
 
 
-func _card(min_size: Vector2) -> PanelContainer:
+func _card(min_size: Vector2, padding: int = 22) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = min_size
-	var style: StyleBoxFlat = FightHud._panel_style(CARD)
-	style.set_content_margin_all(22)
+	var style: StyleBoxFlat = FightHud._panel_style(Color(DashboardLook.GLASS, 0.93))
+	style.set_content_margin_all(padding)
 	card.add_theme_stylebox_override("panel", style)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
