@@ -104,7 +104,9 @@ const SPRAWL_SECONDS: float = 0.3
 const STOP_EASE: float = 0.12
 const CUT_EASE: float = 0.2
 ## Metres a second the two walk back to where the sim has them after getting up somewhere else (D602).
-const STAND_SHIFT_SPEED: float = 1.4
+const STAND_SHIFT_SPEED: float = 1.1
+## Metres a second two moved in off the wire are let back toward it once there's room (D602).
+const CAGE_LET_BACK: float = 0.9
 ## Radians a second they circle back round to the sides the sim has them on, when they got up on the others.
 const STAND_TURN_SPEED: float = 2.2
 ## Pressed on the fence off a shot, he comes up off it into the clinch over this long.
@@ -239,6 +241,8 @@ var _stand_turn: float = 0.0
 var _round_cut: bool = false
 ## How far _keep_bodies_in_cage moved the two in off the wire last frame (D602).
 var _cage_push := Vector2.ZERO
+## The push still on them, let off at CAGE_LET_BACK.
+var _cage_held := Vector2.ZERO
 var _regrip_path: Array = []
 var _regrip_grips: Array = []
 var _regrip_time: float = 0.0
@@ -356,6 +360,7 @@ func watch(p_driver: FightDriver) -> void:
 	_roll = {}
 	_roll_leg_settle = 0.0
 	_cage_push = Vector2.ZERO
+	_cage_held = Vector2.ZERO
 	_stand_shift = Vector2.ZERO
 	_stand_turn = 0.0
 	_round_cut = false
@@ -616,6 +621,7 @@ func _settle_bodies(delta: float, ground_top: int = -1) -> void:
 	var rolling := ground_top >= 0 and _roll_leg_settle > 0.0 and _roll.has("from") and int(_roll.from[2]) != ground_top
 	if _round_cut:
 		_round_cut = false
+		_cage_held = Vector2.ZERO
 		for figure in figures:
 			figure.body.cut()
 	if _cage_push != Vector2.ZERO:  # Back where the poses are, so neither is eased from (or out of) a man a push away.
@@ -651,7 +657,7 @@ func _settle_bodies(delta: float, ground_top: int = -1) -> void:
 				_ground_rolling_pair()
 		_protect_ground_cover(ground_top)
 	_roll_leg_settle = maxf(0.0, _roll_leg_settle - delta)
-	_keep_bodies_in_cage()
+	_keep_bodies_in_cage(delta)
 
 
 ## Bring the pair's lowest supporting surface to the mat together. Lowering the
@@ -694,7 +700,7 @@ func _ground_head_blocked(top: int, action: String) -> bool:
 
 ## A single translation preserves both bodies' contact and bone lengths, including between path keys.
 ## Apply after easing: an interpolated foot can cross the wire even when both authored poses fit.
-func _keep_bodies_in_cage() -> void:
+func _keep_bodies_in_cage(delta: float) -> void:
 	var over: Array[float] = []
 	for normal: Vector2 in Octagon.NORMALS:
 		var furthest: float = -INF
@@ -712,6 +718,14 @@ func _keep_bodies_in_cage() -> void:
 			var excess: float = over[i] + push.dot(normal)
 			if excess > 0.0:
 				push -= normal * excess
+	if _cage_held.length() > push.length():  # Let back toward the wire at a walk (D602), not dropped there in a frame.
+		var held: Vector2 = _cage_held.move_toward(push, CAGE_LET_BACK * delta)
+		var inside: bool = true
+		for i in Octagon.NORMALS.size():
+			inside = inside and over[i] + held.dot(Octagon.NORMALS[i]) <= 0.0001
+		if inside:
+			push = held
+	_cage_held = push
 	if push.length_squared() > 0.00000001:
 		_cage_push = push
 		for figure in figures:
@@ -837,6 +851,7 @@ func _pose_hold(sim: FightSim, delta: float) -> bool:
 		_clinch_last = []
 		_ground_last = []
 		_ground_key = ""
+		_roll = {}  # A roll he was caught in the middle of doesn't carry on after the hold (D602).
 	var danger: float = float(hold.danger)
 	_hold_pose.danger = move_toward(float(_hold_pose.danger), danger, absf(danger - float(_hold_pose.danger)) * minf(1.0, DANGER_SPEED * delta) + 0.001)
 	if action == "guillotine" and not bool(_hold_pose.pulled) and float(_hold_pose.danger) >= SubmissionPair.GUARD_PULL_AT:
@@ -1640,8 +1655,10 @@ func _move_for(sim: FightSim, by: int) -> Dictionary:
 	var a: int = by
 	var keys_in: Array = []
 	var landing: Array = []  # [pair, frame] where it lands on the ground, if it does.
+	var lying_now: Array = []
 	if GROUND_UNPOSED.has(action) and GroundPair.POSITIONS.has(where):
 		_lay_ground(sim)
+		lying_now = _cut_roll(sim)
 	if where == "scramble" and action in ["scramble", "get_up"] and not _scramble_last.is_empty():
 		move = "scramble" if action == "scramble" else "scramble_up"
 		var start: Array = ClinchPair.for_actor(_scramble_last, int(_scramble_last[2]) != by)
@@ -1665,7 +1682,7 @@ func _move_for(sim: FightSim, by: int) -> Dictionary:
 			frame = wall_frame(by)
 		elif action == "stand_up" and top != by:
 			return {}
-		keys_in = [[_ground_last[0], _ground_last[1]]]
+		keys_in = [[lying_now[0], lying_now[1]]]
 		for key: Dictionary in ScramblePair.keys(move):
 			keys_in.append([key, frame])
 	elif sim.situation.is_standing() and OPEN_SHOTS.has(action):
@@ -1718,6 +1735,28 @@ func _lay_ground(sim: FightSim) -> void:
 	_ground_far = laid[1]
 	_ground_key = key
 	_ground_last = [GroundPair.build(where, ground_grips_now(sim, top), false, _ground_far).pair, _ground_frame, top]
+
+
+## Getting up in the middle of a roll or a pass (D602): the roll ends there, or it would be picked up again after the
+## get-up from a position they've left. Returns where the two are now, [pair, frame]; _ground_last is where the roll
+## was taking them.
+func _cut_roll(sim: FightSim) -> Array:
+	var top: int = sim.situation.roles.find(PositionLibrary.TOP)
+	if _roll.is_empty() or top < 0:
+		return _ground_last
+	var now: Array = _drawn_on_the_ground(top)
+	_roll = {}
+	_roll_leg_settle = 0.0
+	_ground_last = [GroundPair.build(sim.situation.position, ground_grips_now(sim, top), false, _ground_far).pair, _ground_frame, top]
+	return now
+
+
+## The ground pose on the screen now, part of the way through a roll or a pass if there is one, with fighter `top` as
+## its "a": [pair, frame, top].
+func _drawn_on_the_ground(top: int) -> Array:
+	if not _roll.has("path") or not _roll.has("x"):
+		return _ground_last
+	return ClinchPair.for_actor(TakedownPair.now(_roll.path, float(_roll.x)), int(_roll.from[2]) != top) + [top]
 
 
 ## A man knocked down standing (D370, D371): posed from the rig falling the way the shot that dropped him sends him
@@ -1974,6 +2013,10 @@ func _end_takedown(seconds: float) -> void:
 		_stand_shift += (was[0] + was[1] - to[0] - to[1]) / 2.0
 		if _takedown.state == "landing":
 			_stand_turn = wrapf(_stand_turn + (to[1] - to[0]).angle_to(was[1] - was[0]), -PI, PI)
+	if _takedown.get("state", "") == "landing":  # Whatever they do on the ground next is laid out afresh, not from before (D602).
+		_ground_key = ""
+		_ground_last = []
+		_roll = {}
 	_takedown = {}
 	_clinch_last = []
 	_clinch_shown = TAKEDOWN_ENDED
@@ -2427,10 +2470,11 @@ func _on_event(event: FightEvent) -> void:
 			and GroundPair.ROLLS.has(String(event.data.get("action_id", ""))) and not _ground_last.is_empty():
 		for figure in figures:
 			figure.body.reset_rolling_pose()
-		var anchor := figures[int(_ground_last[2])].body.hips_at()
+		var from: Array = _drawn_on_the_ground(int(_ground_key.get_slice(" ", 1)))
+		var anchor := figures[int(from[2])].body.hips_at()
 		var source_position := _ground_key.get_slice(" ", 0)
 		var duration := 2.6 if source_position == "half_guard" else ROLL_SECONDS
-		_roll = {"from": _ground_last, "anchor": anchor, "left": duration, "duration": duration, "position": source_position}
+		_roll = {"from": from, "anchor": anchor, "left": duration, "duration": duration, "position": source_position}
 	if event.type == FightEvent.GRAPPLE_WON and event.data.get("result", "") == "turned" and not _clinch_last.is_empty():
 		_turn = {"from": _clinch_last, "left": TURN_SECONDS, "slam": event.data.action_id == "turn_him"}
 	if not _takedown.is_empty() and event.actor == int(_takedown.by) and String(_takedown.state) == "attempt" \

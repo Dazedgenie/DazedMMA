@@ -1445,6 +1445,9 @@ the kneeing man's own hips. Anything new either man starts cuts the rest short o
   (`STAND_SHIFT_SPEED`, `STAND_TURN_SPEED`) instead of sliding up to 2 m or passing through each other.
 - Moved in off the wire, a man is eased from where his pose was, not from where the push had put him: guard
   recoveries by the fence slid him nearly a metre out and snapped him back.
+- Once there's room they're let back toward the wire at a walk (`CAGE_LET_BACK`), not dropped back in a frame.
+- Getting up, a scramble or a hold in the middle of a sweep or a pass ends it there. It used to pause and carry on
+  afterwards from the old position, so the wrong man was drawn on top for a moment.
 - A takedown tried during a drive to the fence moves with the two of them; it stayed behind and then flew after them.
 - A new round without the corners shown is cut to, not slid to.
 - A takedown or a get-up begun the instant they tied up or landed is drawn from the rig; it flashed the old figures.
@@ -1456,11 +1459,11 @@ without being spun round first (`DOWN_FENCE_HIPS`: how far in from it his hips e
 **To change:** the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
 `STRUCK_BACK` in `game/rig/stuff_pair.gd`; how far a shot goes before it's decided in `TIMING` (`fall`) in
 `game/rig/takedown_pair.gd` and `game/rig/shot_pair.gd`; `STOP_EASE`, `CUT_EASE`, `STAND_SHIFT_SPEED`,
-`STAND_TURN_SPEED`, `HAUL_SECONDS` and `DOWN_FENCE_HIPS` at the top of `game/arena_view.gd`; `SLID_METRES` in
+`STAND_TURN_SPEED`, `CAGE_LET_BACK`, `HAUL_SECONDS` and `DOWN_FENCE_HIPS` at the top of `game/arena_view.gd`; `SLID_METRES` in
 `tools/limb_check.gd`.
 
 **Limits:** on a knee stop the picture holds a moment longer than the fight, so a very quick follow-up cuts it short; a
-scramble by the fence can still shift the pair about 30 cm; a guillotine off a sprawl still stands up into the
+hip throw landing against the fence can still be nudged in about 30 cm; a guillotine off a sprawl still stands up into the
 standing hold.
 
 Preview: `tools/rig_preview.gd --stuffs --body` (each pose); a real one from a fight:

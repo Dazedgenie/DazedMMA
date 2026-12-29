@@ -223,6 +223,41 @@ func test_pulled_down_off_the_fence_he_lies_with_his_head_to_it() -> void:
 	assert_lt(_head(view, 1).x, fence, "inside it")
 
 
+func test_getting_up_in_the_middle_of_a_sweep_keeps_the_man_who_won_it_on_top() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_won(view, sim, 1, "sweep", PositionLibrary.SUCCESS)
+	assert_eq(sim.situation.roles.find(PositionLibrary.TOP), 1, "swept: the man underneath comes up on top")
+	_frames(view, 50)  # Nearly over: he's up on top.
+	assert_false(view._roll.is_empty(), "the sweep still finishing")
+	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "on top")
+	var was: Array[Vector3] = [_hips(view, 0), _hips(view, 1)]
+	sim.fighters[1].clear_action()
+	_doing(sim, 0, "get_up", "telegraph", 0.1)
+	for n in 8:
+		_frames(view, 1)
+		assert_eq(int(view._takedown.a), 1, "the man on top is still on top")
+		for i in 2:
+			assert_lt(was[i].distance_to(_hips(view, i)), 0.2, "frame %d: no one is swapped round" % n)
+			was[i] = _hips(view, i)
+	assert_true(view._roll.is_empty(), "and the sweep isn't picked up again afterwards")
+
+
+func test_pushed_in_off_the_fence_they_are_let_back_at_a_walk() -> void:
+	var fence: float = Octagon.APOTHEM
+	var setup: Array = _watched("full_guard", 0, Vector2(fence - 0.6, 0.0), Vector2(fence - 0.1, 0.0))
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	var start: float = view._cage_held.x - 0.3  # Pushed further in than they need now.
+	view._cage_held = Vector2(start, 0.0)
+	_frames(view, 1)
+	var held: float = view._cage_held.x
+	assert_almost_eq(held, start + ArenaView.CAGE_LET_BACK / 30.0, 0.01)
+	_frames(view, 1)
+	assert_gt(view._cage_held.x, held, "back toward the wire a little at a time")
+
+
 func test_getting_up_the_moment_he_lands_is_drawn_from_the_rig() -> void:
 	var setup: Array = _watched("full_guard")
 	var sim: FightSim = setup[0]
