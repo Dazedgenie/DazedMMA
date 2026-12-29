@@ -153,6 +153,11 @@ func _capture() -> void:
 			_pose(GroundPair.build(e[0], e[1], e[2], e[3]).pair)
 			_show_rigs(true)
 			await _frames(1, "ground-%s.png" % example_name)
+		for where: String in GroundPair.STOPPED:  # The fight stopped there (D607).
+			_title.text = "%s%s stopped" % [_prefix(), where.replace("_", " ")]
+			_pose(GroundPair.stopped(where))
+			_show_rigs(true)
+			await _frames(1, "ground-%s-stopped.png" % where)
 		# A sweep from the guard rolling them over (D289), in steps.
 		var swept: Transform3D = _pair_frame * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 0.55))
 		var roll: Array = GroundPair.roll_path(GroundPair.build("full_guard").pair, _pair_frame,

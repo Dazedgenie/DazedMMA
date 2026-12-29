@@ -176,6 +176,12 @@ const RELEASE_KNEE_UP: float = 0.6
 ## The finish (D374): a fight won by a knockout, a stoppage or a submission holds on the cage this many seconds,
 ## the referee jumping in and waving it off (and the tap first after a submission), before the result comes up.
 const FINISH_HOLD: float = 3.0
+## A fight stopped on the feet (D606): the winner backs off this far (metres) over this long (s) as the referee comes in.
+const STOP_BACK: float = 0.75
+const STOP_BACK_SECONDS: float = 1.1
+## Stopped on the ground (D607): how long after the stoppage the man on top lets go (s), and how long he takes kneeling up.
+const STOP_GROUND_FROM: float = 0.45
+const STOP_GROUND_SECONDS: float = 0.9
 const FINISHES: Array[String] = [FightSim.RESULT_KO, FightSim.RESULT_TKO, FightSim.RESULT_SUB]
 ## The tag grows this much when the range or position changes, then settles (docs/06 §2).
 const TAG_BUMP: float = 1.7
@@ -473,11 +479,17 @@ func _process(delta: float) -> void:
 		shown = strike_spots(sim, shown, [figures[0].knock, figures[1].knock], driver.alpha())
 	if figures.size() == 2:
 		shown = stood_up(shown, _stand_shift, _stand_turn)
+	var motion: float = delta * driver.motion_rate()
+	if _finish_on_feet(sim):
+		motion = delta  # The fight's clock has stopped but the men haven't (D606).
+		shown = stopped_spots(shown, int(_finish.winner), float(_finish.seconds))
 	_side_labels()
 	for i in figures.size():
 		var at: Vector2 = shown[i]
 		figures[i].label_scale = zoom_share()
-		figures[i].show_state(sim, i, at, at + Vector2.from_angle(_facing[i] + _stand_turn), delta, delta * driver.motion_rate())
+		figures[i].stopped = float(_finish.seconds) if _finish_on_feet(sim) else -1.0
+		figures[i].stopped_winner = int(_finish.get("winner", -1)) == i
+		figures[i].show_state(sim, i, at, at + Vector2.from_angle(_facing[i] + _stand_turn), delta, motion)
 		figures[i].show_tell(_tell_limb[i] if tell_cues and sim.now <= _tell_until[i] else "")
 		if drill or backdrop:
 			figures[i].hide_overhead()
@@ -500,6 +512,21 @@ func _process(delta: float) -> void:
 			var o: Vector2 = spots[1 - i]
 			_want_rings[i].position = Vector3(o.x, 0.03, o.y)
 			_want_rings[i].scale = Vector3(want, 1.0, want)
+
+
+## True once a fight has been stopped on the feet, while the finish is held (D606).
+func _finish_on_feet(sim: FightSim) -> bool:
+	return not _finish.is_empty() and int(_finish.winner) in [0, 1] and String(_finish.result) != FightSim.RESULT_SUB \
+		and (sim.situation.is_standing() or sim.situation.position == PositionLibrary.CLINCH)
+
+
+## The two at `spots`, `seconds` after the fight was stopped on the feet (D606): the winner backing off, the beaten man
+## where he was.
+static func stopped_spots(spots: Array[Vector2], winner: int, seconds: float) -> Array[Vector2]:
+	var out: Array[Vector2] = spots.duplicate()
+	var away: Vector2 = (spots[winner] - spots[1 - winner]).normalized()
+	out[winner] = Octagon.keep_inside(spots[winner] + away * STOP_BACK * smoothstep(0.0, STOP_BACK_SECONDS, seconds))
+	return out
 
 
 ## The two standing at `spots` as they're drawn just after getting up (D602): round their middle by `turn` and off to
@@ -1038,6 +1065,10 @@ func _move_referee(sim: FightSim, delta: float) -> void:
 			var on: int = 1 - loser if low else loser  # On the ground he pulls the winner off; standing he holds the beaten man.
 			hold = figures[on].body.hips_at() + Vector3.UP * (0.25 if low else 0.4)
 		var at: Vector2 = Referee.stop_spot(men[1 - loser], men[loser], eye)
+		if not low and not _downed[loser].is_empty() and figures[loser].body != null:  # Knocked out: over him, not in his legs (D608).
+			var head: Vector3 = figures[loser].body._world_at("Head")
+			at = Referee.over_spot(men[loser], Vector2(head.x, head.z), eye)
+			hold = Vector3.INF
 		if low or shows_hold():
 			at = Referee.clear_stop_approach(at, referee.spot, men, figures)
 		referee.want(at, men[1 - loser], "stop", hold, low)
@@ -1121,6 +1152,8 @@ func _pose_ground(sim: FightSim, delta: float) -> bool:
 			_ground_shift += correction
 			_ground_frame.origin += Vector3(correction.x, 0.0, correction.y)
 		_ground_key = key
+	if _finish_on_ground() and GroundPair.STOPPED.has(where):
+		return _pose_stopped_ground(where, top)
 	var f: FighterState = sim.fighters[top]
 	var posture: bool = f.action_id == "posture_up"
 	var grips := ground_grips_now(sim, top)
@@ -1186,6 +1219,25 @@ func _pose_ground(sim: FightSim, delta: float) -> bool:
 	for i in 2:
 		figures[i].body.follow(_clinch_rigs[i])
 	_ground_last = [built.pair, _ground_frame, top]
+	return true
+
+
+## The referee has got to them after stopping it on the ground (D607): the punching is over.
+func _finish_on_ground() -> bool:
+	return not _finish.is_empty() and String(_finish.result) != FightSim.RESULT_SUB and float(_finish.seconds) >= STOP_GROUND_FROM
+
+
+## A fight stopped on the ground (D607): fighter `top` lets go and kneels up off him while the referee waves it off.
+func _pose_stopped_ground(where: String, top: int) -> bool:
+	if not _finish.has("let_go"):
+		_finish.let_go = true
+		_roll = {}
+		_clinch_last = []
+		for figure in figures:
+			figure.body.ease_over(STOP_GROUND_SECONDS)
+	FighterRig.pose_pair(_clinch_rigs[top], _clinch_rigs[1 - top], GroundPair.stopped(where, _ground_far), _ground_frame)
+	for i in 2:
+		figures[i].body.follow(_clinch_rigs[i])
 	return true
 
 
@@ -2109,7 +2161,7 @@ func fence_bow() -> float:
 ## True when the clinch is drawn from the rig (D286): both tied up in the clinch (not in a hold), each holding
 ## or fighting for grips, on the fence or getting off it (D287), or striking from there.
 func rig_clinch(sim: FightSim) -> bool:
-	if _clinch_rigs.is_empty() or sim.situation.position != PositionLibrary.CLINCH or not sim.hold().is_empty():
+	if _clinch_rigs.is_empty() or sim.situation.position != PositionLibrary.CLINCH or not sim.hold().is_empty() or _finish_on_feet(sim):
 		return false
 	for f: FighterState in sim.fighters:
 		var getting_over: bool = f.phase == "recovery" and (TakedownPair.MOVES.has(f.action_id) or f.action_id == "sprawl")
