@@ -167,3 +167,44 @@ func test_a_punch_at_a_man_stuck_under_the_sprawl_is_thrown_from_over_him() -> v
 	sim.fighters[1].clear_action()
 	_frames(view, 30)
 	assert_true(view._takedown.is_empty())
+
+
+func test_a_takedown_tried_while_they_are_on_the_move_goes_with_them() -> void:
+	var setup: Array = _fight(true)
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_doing(sim, 0, "double_leg", "windup", 0.9)
+	_frames(view, 6)
+	var was: Vector3 = _pelvis(view, 1)
+	for f: FighterState in sim.fighters:  # A drive to the fence still going (D602).
+		f.pos += Vector2(1.2, 0.0)
+	view.driver._snap()
+	_frames(view, 1)
+	assert_almost_eq(_pelvis(view, 1).x - was.x, 1.2, 0.1, "the poses go with the fight")
+	_stopped(view, sim, 0, "double_leg", "defended")
+	_frames(view, 30)
+	assert_true(view._takedown.is_empty())
+	assert_almost_eq(_pelvis(view, 1).x - was.x, 1.2, 0.3, "and they're back in the clinch where it is")
+
+
+func test_a_takedown_begun_as_they_tie_up_is_drawn_from_the_rig() -> void:
+	var setup: Array = _fight(true)
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	view._clinch_last = []  # The clinch hasn't been drawn yet (D602).
+	_doing(sim, 0, "hip_throw", "telegraph", 0.1)
+	_frames(view, 1)
+	assert_eq(String(view._takedown.get("action", "")), "hip_throw")
+
+
+func test_men_moved_in_off_the_fence_are_not_eased_from_where_the_wire_put_them() -> void:
+	var setup: Array = _fight(false)
+	var view: ArenaView = setup[1]
+	var body: SkinnedBody = view.figures[0].body
+	var hips: Vector3 = body.hips_at()
+	body.settle(1.0 / 30.0)
+	body.translate_pose(Vector3(0.5, 0, 0))
+	body.shift_shown(Vector3(-0.5, 0, 0))
+	assert_almost_eq(Vector3(body._shown_world.Hips).x, hips.x, 0.001, "remembered without the push")
+	body.cut()
+	assert_true(body._shown.is_empty(), "a cut starts afresh")

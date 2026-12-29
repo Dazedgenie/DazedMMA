@@ -1295,11 +1295,17 @@ func ground_frame(sim: FightSim, top: int, where: String = "") -> Array:
 	var laid: Array[Dictionary] = lay_out(sim.situation.position if where == "" else where, top, spots)
 	var bottom: int = 1 - top
 	var feet: Vector2 = Vector2.from_angle(float(laid[bottom].facing))
-	var z := Vector3(feet.x, 0.0, feet.y)
+	var z := _feet_off_fence(sim, bottom, Vector3(feet.x, 0.0, feet.y))
 	var basis := Basis(Vector3.UP.cross(z), Vector3.UP, z)
 	var at: Vector2 = Vector2(laid[bottom].at) + _ground_shift
 	var away := -Vector3(CAMERA_FROM.x, 0.0, CAMERA_FROM.z)
 	return [Transform3D(basis, Vector3(at.x, 0.0, at.y)), 1.0 if away.dot(basis.x) > 0.0 else -1.0]
+
+
+## Which way a man underneath lies (D603): side on (`side_on`), or with his head to the fence when his back is on it,
+## so he gets up along it without being spun round first.
+func _feet_off_fence(sim: FightSim, bottom: int, side_on: Vector3) -> Vector3:
+	return wall_frame(bottom).basis.z if sim.cage_proximity(bottom) == Octagon.CAGE_PINNED else side_on
 
 
 ## A turn under way (D287): the two go round each other from the pose before it to the one now (`built` in
@@ -1867,7 +1873,7 @@ func landing_turn(sim: FightSim, by: int, action: String, result: String = Posit
 	var spots: Array[Vector2] = [driver.shown_pos(0), driver.shown_pos(1)]
 	var laid: Array[Dictionary] = lay_out(String(t.get("to", "full_guard")), top, spots)
 	var feet: Vector2 = Vector2.from_angle(float(laid[1 - top].facing))
-	var z := Vector3(feet.x, 0.0, feet.y)
+	var z := _feet_off_fence(sim, 1 - top, Vector3(feet.x, 0.0, feet.y))
 	var basis := Basis(Vector3.UP.cross(z), Vector3.UP, z)
 	var side: Vector2 = Vector2(laid[top].at) - Vector2(laid[1 - top].at)
 	return [basis, 1.0 if Vector3(side.x, 0.0, side.y).dot(basis.x) > 0.0 else -1.0]
