@@ -2,8 +2,8 @@ extends SceneTree
 ## Plays real seeded fights through the fight screen without drawing them and checks the skinned bodies every frame
 ## (D395, D396; docs/13 "Limbs that stay put"): an elbow or knee swinging round to the other side of the limb from one
 ## frame to the next, a joint jumping further in a frame than a body can move, a knee bent backwards, a hand or foot
-## through the canvas, a joint inside the other man, a whole body sliding (D602), a leg locked straight on its foot, a foot that can't reach where
-## the pieces put it. Prints a count of each by what drew them and what the fighter was doing, and the worst frames
+## through the canvas, a joint inside the other man, a whole body sliding (D602), a leg locked straight on its foot, a
+## foot that can't reach where the pieces put it. Prints a count of each by what drew them and what the fighter was doing, and the worst frames
 ## with the seconds to film them from (tools/motion_preview.gd --from=). Headless:
 ##   godot --headless --script res://tools/limb_check.gd -- --pairs=boxer:kicker,muay_thai:dirty_boxer --seconds=300
 ## --pairs= red:blue pairs, --seed= the first seed (each pair also plays seed+1 ... with --fights=n), --seconds= how

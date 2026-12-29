@@ -456,10 +456,9 @@ the clinch pose it started in to the canvas, written like the clinch's with the 
 
 **When it falls** (`ArenaView.attempt_x`). Through the move's telegraph and wind-up the pair goes into the entry;
 through its active part, while the fight has not decided yet, he is taken `fall` of the way toward the canvas
-(`TakedownPair.TIMING`: half the way for a shot or a trip, a third for the hip throw, more for the guard pull).
-When it works he goes the rest of the way in `land` seconds, quicker as he comes down. When it is stopped
-(defended, a knee into the shot, pressed on the fence) the bodies ease back to the clinch over `STUFF_EASE`
-(0.3 s), and the clinch is drawn from the rig while the shooter gets over it. When he is sprawled on he goes
+(`TakedownPair.TIMING`; since D600 a double leg is fought over first and he only starts to go once it works).
+When it works he goes the rest of the way in `land` seconds, quicker as he comes down. When it is stopped, what
+stopped it is shown on the way back to the clinch (§Stopped takedowns, D600). When he is sprawled on he goes
 down onto his knees under the sprawl (`RigPairs.sprawl`, `SPRAWL_SECONDS`) and stays there until his move is
 over. A takedown that only half works lands them both on their knees, face to face (`TakedownPair.scramble`).
 
@@ -485,8 +484,7 @@ the wrong way round); no fight or clinch pose changes.
 
 **Limits:** takedowns from standing (a double leg shot from range, the foot sweep, the catch-kick single) and the
 ground positions themselves still used today's figures (they are posed from the rig since D289, and a takedown's
-landing goes straight into the ground pose); the defender doesn't fight the attempt (a whizzer, a hand on the head) beyond the
-sprawl.
+landing goes straight into the ground pose); the defender didn't fight the attempt beyond the sprawl (he does since D600).
 
 Preview: `tools/rig_preview.gd --takedowns --body` (every key from the clinch to the landing, halves between for
 the double leg and the hip throw, the scramble and the sprawl); real fights:
@@ -810,7 +808,7 @@ the shot from range as "Level change and blast in" and following him down as "Di
 `game/rig/shot_pair.gd`, `ShotPair`) played along from the pose the two were in, the way the clinch takedowns play
 (D288): the move's first keys over its telegraph and wind-up (`TIMING.entry`), `fall` of the way on to its end during
 the active part while the sim is still deciding, and the rest over `land` seconds once it works, with a thud of
-`thud` if it lands on the canvas. A move stopped eases back to where the sim leaves them (`STUFF_EASE`); ending on
+`thud` if it lands on the canvas. A stopped shot plays what stopped it (§Stopped takedowns, D600) and a stopped get-up is hauled back down (D603); ending on
 their feet, the bodies ease back to today's standing figures over `LAND_EASE` (0.45 s).
 
 | Move | Its keys | Ends |
@@ -846,7 +844,7 @@ today's figures carry on where it landed.
 `game/arena_view.gd`.
 
 **Limits:** the up-kick and diving back on him after standing up (D333, D334), the leg grab and the knee on the ground
-keep the pose they're in; a stuffed shot from range eases back to today's standing figures; the scramble is one pose held (no hand fighting on the knees); the poses
+keep the pose they're in; the scramble is one pose held (no hand fighting on the knees); the poses
 are hand-placed on the Tripo body, with no physics.
 
 Preview: `tools/rig_preview.gd --moves --body` (each move key by key and half way between, the fence walk against the
@@ -1410,6 +1408,68 @@ Kyle picked "Yes, pose it on the rig" for the head post (`01` §47, D490), so it
   shoulders. `tools/rig_preview.gd --clinch` shows it as *red posts on blue on the fence*; it's the one clinch pose not
   held chest to chest (`tests/game/test_clinch_pair.gd`).
 - **Swatting it off** is the rear hand slapping across at the posting arm, short and quick.
+
+## Stopped takedowns (D600–D603)
+
+Kyle, 2026-12-29: "Lets take a look at and improve the animations if possible. Stuffing takedowns in particular make
+things odd." Before this a takedown started tipping the other man over before the fight had decided it, so a stuffed
+one showed him half on his back and then floating upright again in a third of a second. Presentation only: no fight
+changes.
+
+**What stopped it is shown** (D600, `game/rig/stuff_pair.gd`, `StuffPair`). A double leg is now fought over first
+(`TakedownPair._dl_contest`: both low, the defender's hips going back) and he only leaves his feet once it works. When
+it is stopped, the two play the keys for what stopped it, from wherever the attempt had got to, and end in the clinch
+they came from or in their stances:
+
+| Stopped | What you see |
+|---|---|
+| Double leg defended | his hips go back out of reach, weight on the shooter's shoulders, a hand on his head; then he shoves him off, the shooter up through a knee |
+| Double leg sprawled on | held under the sprawl while the fight has him there; then the defender comes up over his head and lets him up |
+| A strike into the shot | the knee or punch meets him, his head rocks back and he sits back on his heels |
+| Shot falls short (out of range) | he lands on a knee with his hands out in front and gets back up |
+| Catch-kick single | the kicker hops, gets the leg back out and both square up |
+| Outside trip | the leg steps out over the hook |
+| Hip throw | he sits his weight low behind the thrower's hips |
+| Guard pull | he stands up out of it, the puller climbing back up with him |
+
+**Strikes at a man who's shooting** (D601, `StuffPair.with_strike`). A knee, punch or elbow thrown at a man in on the
+legs, or stuck under a sprawl, is laid over the paired pose and goes to his head from there, instead of the two
+snapping to standing for the strike. A sprawl is let go into *up over his head* before he's hit; a guillotine off it
+goes straight into the hold. A knee is driven `KNEE_SHARE` of the way to the head and no higher than `KNEE_TOP` from
+the kneeing man's own hips. Anything new either man starts cuts the rest short over `CUT_EASE`.
+
+**Bodies that stay where they are** (D602). Looking for the worst of it turned up whole bodies sliding, which
+`tools/limb_check.gd` now counts too (*slid hips*):
+
+- Up off the canvas somewhere other than where the fight has them, they walk and circle back there
+  (`STAND_SHIFT_SPEED`, `STAND_TURN_SPEED`) instead of sliding up to 2 m or passing through each other.
+- Moved in off the wire, a man is eased from where his pose was, not from where the push had put him: guard
+  recoveries by the fence slid him nearly a metre out and snapped him back.
+- A takedown tried during a drive to the fence moves with the two of them; it stayed behind and then flew after them.
+- A new round without the corners shown is cut to, not slid to.
+- A takedown or a get-up begun the instant they tied up or landed is drawn from the rig; it flashed the old figures.
+
+**Get-ups that fail** (D603). He's pulled back down through sitting (`HAUL_SECONDS` a part) instead of snapping flat.
+A man underneath with his back on the fence lies with his head to it, so he goes up it and slides back down it
+without being spun round first (`DOWN_FENCE_HIPS`: how far in from it his hips end up).
+
+**To change:** the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
+`STRUCK_BACK` in `game/rig/stuff_pair.gd`; how far a shot goes before it's decided in `TIMING` (`fall`) in
+`game/rig/takedown_pair.gd` and `game/rig/shot_pair.gd`; `STOP_EASE`, `CUT_EASE`, `STAND_SHIFT_SPEED`,
+`STAND_TURN_SPEED`, `HAUL_SECONDS` and `DOWN_FENCE_HIPS` at the top of `game/arena_view.gd`; `SLID_METRES` in
+`tools/limb_check.gd`.
+
+**Limits:** on a knee stop the picture holds a moment longer than the fight, so a very quick follow-up cuts it short; a
+scramble by the fence can still shift the pair about 30 cm; a guillotine off a sprawl still stands up into the
+standing hold.
+
+Preview: `tools/rig_preview.gd --stuffs --body` (each pose); a real one from a fight:
+`tools/motion_preview.gd --red=wrestler --blue=bjj --stopped=double_leg:defended --seconds=3` (`--stopped=<move>:<reason>[:n]`, `any`
+for either; `--zoom=`, `--turn=` and `--rate=` to look closer, round the back or slower).
+
+Tests: `tests/game/test_stuff_pair.gd` (every pose: hands and feet in place, no one through anyone or the canvas),
+`tests/game/test_stuff_view.gd` (each stop from a fight, strikes into and over a shot, carried with a drive) and
+`tests/game/test_scramble_view.gd` (hauled back down, head to the fence, walking back after getting up).
 
 ## Review and verification
 

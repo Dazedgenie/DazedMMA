@@ -994,7 +994,7 @@ func _keep_out() -> void:
 		var chain: Array[Vector3] = FighterMotion.solve_bones(root, to, middle - root.lerp(to, 0.5),
 			root.distance_to(middle), middle.distance_to(tip))
 		var bent_at: Vector3 = FighterRig.clear_of(root, chain[0], chain[1], avoid)
-		if moving_grips and (limb[4] == "arm" or chain[1].y > 0.13) and FighterRig.limb_clearance(root, bent_at, chain[1], avoid) < FighterRig.TRUNK_RADIUS - 0.001:
+		if (moving_grips or _ease_left > 0.0) and (limb[4] == "arm" or chain[1].y > 0.13) and FighterRig.limb_clearance(root, bent_at, chain[1], avoid) < FighterRig.TRUNK_RADIUS - 0.001:
 			var floor_y: float = FighterRig.HAND_FLOOR if limb[4] == "arm" else _at(end).y * FighterRig.FOOT_FLOOR
 			var routed := _route_released_limb(root, bent_at, chain[1], floor_y)
 			bent_at = routed[0]

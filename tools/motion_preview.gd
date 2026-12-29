@@ -11,8 +11,8 @@ extends SceneTree
 ## the referee jumping in and the hold on the finish). Every pass plays on through the round breaks.
 ## --stopped=<takedown>:<reason>[:n] starts saving STOPPED_LEAD s before the nth of those takedowns is stopped (D600:
 ## reasons "defended", "sprawled on", "stopped" by a strike into it, "out of range"; "any" for either part). --zoom=
-## brings the camera in (1 as the fight screen has it, 0.6 close), --turn= takes it round them (degrees), --rate= plays at that many fight seconds a second,
-## --width= is the frames' width in pixels (960), --plain leaves out the words over and under the fighters,
+## brings the camera in (1 as the fight screen has it, 0.6 close), --turn= takes it round them (degrees), --rate= plays
+## at that many fight seconds a second, --width= is the frames' width in pixels (960), --plain leaves out the words over and under the fighters,
 ## --quick skips drawing the fight up to a few seconds before that.
 ## Encode with ffmpeg -framerate 24 -i build/motion/frame-%04d.png -c:v libx264 -pix_fmt yuv420p build/motion.mp4
 

@@ -399,6 +399,10 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D581 | Boxers have no way to the body from range | **A jab to the body for the boxer, volume and counter styles** | Boxers jab the body early. `01` §51.3 |
 | D582 | Who goes after a hurt leg or body (Kyle, 2026-12-28, picked "Specialists a lot, others a bit") | **`tendencies.hunts` per fighter, 1 by default; a leg hunter walks a limp down** | A limp is worth taking. `01` §51.4 |
 | D583 | Body and head kicks against a wrestler | **Thrown less the more he likes to wrestle** | A caught kick is a takedown. `01` §51.5 |
+| D600 | Stopped takedowns (Kyle, 2026-12-29: "improve the animations if possible. Stuffing takedowns in particular make things odd"; worked on overnight on my own picks, easy to change) | **A shot is fought over first and he only leaves his feet once it works; a stopped one shows what stopped it: hips back and shoved off, sprawled on, a strike into it, falling short, the leg stepping out** | He was tipped half over before the fight had decided, then floated upright. No fight changes. `13` §Stopped takedowns |
+| D601 | Strikes at a man who's shooting | **Thrown from the pose the two are in, at his head where it is** | They snapped to standing for the knee. `13` §Stopped takedowns |
+| D602 | Whole bodies sliding (found while filming) | **After getting up they walk and circle back to where the fight has them; nothing is eased from where the fence pushed it; a takedown moves with a fence drive; a new round is cut to** | Slides of 0.5 to 2 m in a few frames, now about 0.3 m at worst. The limb checker counts them. `13` §Stopped takedowns |
+| D603 | Get-ups that fail, and a man down by the fence | **Hauled back down through sitting; with his back on the fence he lies with his head to it** | He snapped flat, and was spun round before walking up the fence. `13` §Stopped takedowns |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
