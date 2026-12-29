@@ -86,6 +86,7 @@ func test_a_takedown_that_half_works_carries_on_into_the_scramble_where_it_left_
 	var setup: Array = _watched("standing", 0, Vector2(0.4, 0.6), Vector2(-0.4, 0.6))
 	var sim: FightSim = setup[0]
 	var view: ArenaView = setup[1]
+	view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
 	_doing(sim, 0, "double_leg", "active", 0.5)
 	_frames(view, 1)
 	assert_eq(String(view._takedown.get("move", "")), "double_leg", "the shot from range")

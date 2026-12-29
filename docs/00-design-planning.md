@@ -405,6 +405,10 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D603 | Get-ups that fail, and a man down by the fence | **Hauled back down through sitting; with his back on the fence he lies with his head to it** | He snapped flat, and was spun round before walking up the fence. `13` §Stopped takedowns |
 | D604 | Sprawling when no shot comes, and feet left behind | **Down on his hands and toes and back up; the foot he kicks off hops after him, and steps are quicker the further a foot is behind** | His feet floated up behind him; a man moving fast went into near-splits and snapped out. `13` §Stopped takedowns |
 | D605 | Punching straight out of a sweep | **The roll is hurried through in 0.3 s, then the punch** | The punch cut the roll off and they swapped places in a few frames. `13` §Stopped takedowns |
+| D606 | A fight stopped on the feet (same night, my own picks) | **The winner backs off and lowers his hands; the beaten man stays covered up a moment, then sags** | Both froze mid-punch for the 3 s the finish is held. `13` §Stoppages |
+| D607 | A fight stopped on the ground | **The man on top lets go and kneels up off him, hands on his thighs; the beaten man lies there with a hand over his face** | The same freeze, face down in the canvas after the last punch. `13` §Stoppages |
+| D608 | The referee over a knockout | **Beside his hips, on the side away from the camera** | He waved it off standing in the man's legs. `13` §Stoppages |
+| D609 | Two men tied up | **They lean and shift against each other as one and breathe, harder as they tire and in a deep hold** | On the ground and in the clinch they were statues between moves. `13` §Stoppages |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

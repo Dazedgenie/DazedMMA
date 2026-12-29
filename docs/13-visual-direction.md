@@ -942,6 +942,7 @@ trousers, A the shoes; the stripes run upright round his body and round his slee
 | On the ground | `GROUND_OFF` (1.6 m) | "ground": crouched, hands on his knees |
 | A man knocked down on his feet | `DOWN_OFF` (1.4 m) from the downed man | "down": bent over him, a hand out |
 | A stoppage, them apart | between them, 0.6 m from the beaten man toward the winner | "stop": both hands crossing over his head |
+| A knockout on the feet (D608) | `OVER_OFF` (0.7 m) beside the beaten man's hips, away from the camera (`over_spot`) | "stop": both hands crossing over his head |
 | A stoppage, them closer than `CLEAR_OF_MEN` | beside them across the camera's view (`SIDE_ON`, 0.95 m) on the beaten man's side | "stop": a hand on the beaten man (on the ground on the winner, bent down to pull him off), the other waving |
 
 Watching, he tries `SPOT_TRIES` (16) spots round them and takes the one furthest round to the far side from the camera,
@@ -953,7 +954,7 @@ second.
 
 **The finish** (D374). A knockout, a stoppage (TKO) or a submission (`ArenaView.FINISHES`) is held on the cage for
 `FINISH_HOLD` (3 s) before the result comes up: the referee waving it off, a knocked-out man still falling, and after a
-submission the tap first (D367). `ArenaView.finish_shown` fires once when it's done and `main._on_fight_over` waits
+submission the tap first (D367). The two men stop, too (D606, D607, §Stoppages). `ArenaView.finish_shown` fires once when it's done and `main._on_fight_over` waits
 for it. A decision goes straight to the cards. Without the body there's no referee, and only a submission waits (for
 the tap, as before).
 
@@ -1484,6 +1485,44 @@ Tests: `tests/game/test_stuff_pair.gd` (every pose: hands and feet in place, no 
 `tests/game/test_stuff_view.gd` (each stop from a fight, strikes into and over a shot, carried with a drive) and
 `tests/game/test_scramble_view.gd` (hauled back down, head to the fence, walking back after getting up), `tests/game/test_fighter_motion.gd` (feet that
 keep up).
+
+## Stoppages that don't freeze, and men who breathe (D606–D609)
+
+The second half of the same night (Kyle, 2026-12-29: "improve the animations if possible"). Presentation only: no fight
+changes.
+
+**Stopped on the feet** (D606). The finish is held for `FINISH_HOLD` (3 s) while the referee waves it off, and both men
+used to stand through it frozen in the last punch. Now the winner backs off `STOP_BACK` (0.75 m), walking, over
+`STOP_BACK_SECONDS`, and lowers his hands; the beaten man stays covered up for a second and then sags with his hands
+low (`FighterFigure.stopped_pose`, the `STOPPED_` numbers). A stoppage in the clinch lets go the same way, and the
+winner of a knockout backs off the man he dropped.
+
+**Stopped on the ground** (D607, `GroundPair.stopped`). `STOP_GROUND_FROM` after the stoppage the man on top lets go and
+kneels up off him over `STOP_GROUND_SECONDS`, hands on his thighs; the man underneath lies there with a hand over his
+face. From the back control it stays as it was. A submission keeps its tap and release (D367, D424).
+
+**The referee over a knockout** (D608, `Referee.over_spot`). He waves it off `OVER_OFF` from the beaten man's hips on the
+side away from the camera; he used to stand between the two, in the man's legs.
+
+**Two men tied up** (D609, `game/rig/stir.gd`, `Stir`). On the ground, in the clinch and in a hold nobody moved at all
+between moves. Now the two shift and turn a few centimetres and degrees against each other, moved as one so they stay
+exactly as close as the pose has them, with planted feet staying planted and grips holding. Each breathes at his own
+pace, quicker and deeper as he tires (`BodyMarks.strain`). In a submission both fight harder the deeper it is. It fades
+out over `STIR_EASE` for a takedown, a roll or on the feet, and stops while the fight is paused.
+
+**To change:** `STOP_BACK`, `STOP_BACK_SECONDS`, `STOP_GROUND_FROM`, `STOP_GROUND_SECONDS` and `STIR_EASE` at the top of
+`game/arena_view.gd`; the `STOPPED_` numbers in `game/fighter_figure.gd` (when the hands come down, how far, how he covers
+up and sags); the poses in `GroundPair.STOPPED`; `OVER_OFF` in `game/rig/referee.gd`; how much, how fast and where they
+move in `game/rig/stir.gd` (`SHARES` by position, `SHIFT`, `TURN`, `HZ`, `BREATHE_HZ`, `BREATHE_DEG`, `FIGHT_MORE`,
+`FIGHT_FASTER`). `ArenaView.stirring = false` holds a pose exactly, for a check.
+
+Preview: `tools/motion_preview.gd --red=brawler --blue=boxer --seed=35006 --finish --seconds=5` (on the feet),
+`--red=gnp_wrestler --blue=boxer --seed=35004 --finish` (on the ground), `--red=gnp_wrestler --blue=karate --seed=35006
+--finish` (a knockout); `tools/rig_preview.gd --ground --body` saves the stopped poses too.
+
+Tests: `tests/game/test_stoppage_view.gd` (backing off and hands down either corner, walking not sliding, out of the
+clinch, kneeling up in every position, the referee out of his legs) and `tests/game/test_stir.gd` (moving a little in every
+position, feet planted, never closer, still when paused).
 
 ## Review and verification
 

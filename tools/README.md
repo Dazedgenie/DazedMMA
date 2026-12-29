@@ -104,7 +104,7 @@ skinned Tripo body (`game/bodies/tripo_fighter.glb`, D284; the fight screen draw
 `--clinch` writes the clinch poses built from grips instead (D286, `clinch-<name>.png`), the fence's too (D287: the
 drive, spinning off, turning him, breaking); `--takedowns` writes the clinch takedowns from the clinch to the canvas
 (D288, `takedown-<move>-<n>.png`, with the scramble and the sprawl); `--ground` writes the ground positions with their
-grips (D289, `ground-<name>.png`) and a sweep rolling them over in steps (`ground-sweep-<n>.png`); `--subs` writes each
+grips (D289, `ground-<name>.png`), each stopped by the referee (D607) and a sweep rolling them over in steps (`ground-sweep-<n>.png`); `--subs` writes each
 submission loose and tight and the man in it tapping (D366, `sub-<hold>_loose.png`, `sub-<hold>_tight.png`,
 `sub-<hold>-tap.png`); `--moves` writes the scrambles, the ways up and standing up (D368) and the shots from range
 and following him down (D369) key by key from the pose each starts in (`move-<move>-<x>.png`, the fence walk against
