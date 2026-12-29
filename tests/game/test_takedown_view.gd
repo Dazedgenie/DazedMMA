@@ -224,6 +224,8 @@ func test_either_corner_starts_throws_from_the_existing_clinch_pose() -> void:
 			var setup := _clinch()
 			var sim: FightSim = setup[0]
 			var view: ArenaView = setup[1]
+			view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+			view._process(1.0)
 			sim.set_grips([owner, owner])
 			_frames(view, 30)
 			var hips: Array[Vector3] = [_pelvis(view, 0), _pelvis(view, 1)]

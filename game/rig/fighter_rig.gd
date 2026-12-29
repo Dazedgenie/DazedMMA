@@ -92,6 +92,11 @@ var bones := {}
 var joints := {}
 
 
+## Added to every pose while two men are tied up (D609, Stir): both bodies shifted as one, and his chest breathing (deg).
+var stir_together := Transform3D.IDENTITY
+var stir_chest: float = 0.0
+
+
 func _init(p_colour: Color = Color.WHITE) -> void:
 	colour = p_colour
 	_build()
@@ -117,9 +122,9 @@ func set_body(spec: Dictionary, frame: Transform3D) -> void:
 	var basis := Basis.from_euler(Vector3(deg_to_rad(-float(spec.get("lean", 0.0))),
 		deg_to_rad(float(spec.get("turn", 0.0))), deg_to_rad(float(spec.get("roll", 0.0)))), EULER_ORDER_YXZ)
 	var pelvis: Node3D = bones.pelvis
-	pelvis.global_transform = frame * Transform3D(basis, root)
+	pelvis.global_transform = frame * stir_together * Transform3D(basis, root)
 	var bend: Vector3 = _vec(spec.get("bend", [0, 0, 0]))
-	bones.waist.rotation = Vector3(deg_to_rad(-bend.x), deg_to_rad(bend.y), deg_to_rad(bend.z))
+	bones.waist.rotation = Vector3(deg_to_rad(-bend.x - stir_chest), deg_to_rad(bend.y), deg_to_rad(bend.z))
 	var head: Vector3 = _vec(spec.get("head", [0, 0, 0]))
 	bones.neck.rotation = Vector3(deg_to_rad(-head.x) * 0.4, deg_to_rad(head.y) * 0.4, 0)
 	bones.head.rotation = Vector3(deg_to_rad(-head.x) * 0.6, deg_to_rad(head.y) * 0.6, 0)

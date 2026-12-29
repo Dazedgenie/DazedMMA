@@ -182,6 +182,8 @@ const STOP_BACK_SECONDS: float = 1.1
 ## Stopped on the ground (D607): how long after the stoppage the man on top lets go (s), and how long he takes kneeling up.
 const STOP_GROUND_FROM: float = 0.45
 const STOP_GROUND_SECONDS: float = 0.9
+## How long the breathing and working takes to come in once they're tied up, and to go (s, D609).
+const STIR_EASE: float = 0.5
 const FINISHES: Array[String] = [FightSim.RESULT_KO, FightSim.RESULT_TKO, FightSim.RESULT_SUB]
 ## The tag grows this much when the range or position changes, then settles (docs/06 §2).
 const TAG_BUMP: float = 1.7
@@ -272,6 +274,14 @@ var _last_hit_turn: Array[float] = [0.0, 0.0]
 ## seconds (shown since it ended), shown (finish_shown sent)}, empty until a fight ends inside the distance.
 var referee: Referee
 var _finish: Dictionary = {}
+## The two tied up breathing and working (D609): off for a check that needs a pose held exactly.
+var stirring: bool = true
+## How much of it shows (0 to 1), how hard a hold is being fought, their clock, and each man's breath (his own start, so
+## they never breathe together).
+var _stir: float = 0.0
+var _stir_effort: float = 0.0
+var _stir_clock: float = 0.0
+var _stir_breath: Array[float] = [0.0, 0.4]
 ## The moments before, between and after the rounds (D390-D394), when the bodies and the referee can play them.
 var ceremony: Ceremony
 ## A round has ended with cuts for the cutman to close: at once, or once he's had a moment on the stool (D391).
@@ -493,6 +503,7 @@ func _process(delta: float) -> void:
 		figures[i].show_tell(_tell_limb[i] if tell_cues and sim.now <= _tell_until[i] else "")
 		if drill or backdrop:
 			figures[i].hide_overhead()
+	_stir_bodies(sim, delta)
 	_pose_clinch(sim, delta)
 	_move_referee(sim, delta)
 	_show_marks(sim, delta)
@@ -574,6 +585,10 @@ func skip_moment() -> void:
 ## A frame of a moment (D390-D393): the ceremony walks and poses everyone, the marks stay drawn and the camera
 ## looks where the moment says.
 func _play_moment(sim: FightSim, delta: float) -> void:
+	_stir = 0.0
+	for rig in _clinch_rigs:
+		rig.stir_together = Transform3D.IDENTITY
+		rig.stir_chest = 0.0
 	_stand_shift = Vector2.ZERO
 	_stand_turn = 0.0
 	_round_cut = false  # They walk between the rounds.
@@ -632,6 +647,32 @@ func _pose_clinch(sim: FightSim, delta: float) -> void:
 	_pose_downed(sim, delta)
 	_settle_bodies(delta)
 	_bow_fence(held, delta)
+
+
+## Both men breathing and working for position while they're tied up (D609, Stir): on the ground, in the clinch and in a
+## hold. It fades out for a takedown, a roll or on the feet, which move enough by themselves, and stops while paused.
+func _stir_bodies(sim: FightSim, delta: float) -> void:
+	if _clinch_rigs.size() < 2:
+		return
+	var over: bool = not _finish.is_empty()
+	var time: float = delta if over else delta * driver.motion_rate()
+	var tied: bool = stirring and _takedown.is_empty() and _roll.is_empty() and _turn.is_empty() and not _finish_on_feet(sim) \
+		and (sim.situation.phase == PositionLibrary.PHASE_GROUND or sim.situation.position == PositionLibrary.CLINCH or not sim.hold().is_empty())
+	_stir = move_toward(_stir, 1.0 if tied else 0.0, time / STIR_EASE)
+	var hold: Dictionary = sim.hold()
+	var effort: float = 0.0 if hold.is_empty() or over else clampf(float(hold.danger) / 100.0, 0.0, 1.0)
+	_stir_effort = move_toward(_stir_effort, effort, time / STIR_EASE)
+	_stir_clock += time * Stir.rate(_stir_effort)
+	var where: String = "fence" if held_now(sim) >= 0 else sim.situation.position
+	var share: float = _stir * float(Stir.SHARES.get(where, Stir.SHARES.ground))
+	var together: Transform3D = Stir.together(_stir_clock, share, _stir_effort)
+	for i in 2:
+		var tired: float = marks[i].strain if marks.size() == 2 else 0.0
+		_stir_breath[i] += time * Stir.breathing(tired)
+		_clinch_rigs[i].stir_together = together
+		_clinch_rigs[i].stir_chest = Stir.chest(_stir_breath[i], tired, _stir_effort, _stir)
+
+
 
 
 ## The clinch pose for the grips they have now, fighter `held` on the fence (or -1): [built (ClinchPair.build), frame].
