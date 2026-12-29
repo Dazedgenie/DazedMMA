@@ -1463,10 +1463,18 @@ his feet shoot back onto their toes, then come back under him. On the feet, a pl
 `LEFT_BEHIND` behind steps faster (`HURRY`) and lands where he is now, and the one foot he's kicking off hops after him
 (`HOP_HEIGHT`) instead of dragging him into the splits.
 
-**Punching out of a sweep** (D605). A man who sweeps and hits at once finishes the roll in `ROLL_HURRY` first; the
-punch used to cut it off and they swapped places in a few frames.
+**Punching out of a sweep** (D605). A man who sweeps (or bridges, or gets out from under the back) and hits at once finishes
+the roll first, hurried to `ROLL_HURRY` (1.25 s); a punch that lands before it's over isn't drawn. The punch used to cut
+it off and they swapped places in a few frames.
 
-**To change:** `ROLL_HURRY` in `game/arena_view.gd`; `SPRAWL_HIPS`, `SPRAWL_BACK`, `SPRAWL_WIDE` and `SPRAWL_HOP` in `game/fighter_figure.gd`;
+**Down on the canvas in the full guard** (D605). The man underneath was posed half sat up on nothing, his shoulders
+40 cm above the canvas. He lies on his back now, his head up to look at the man over him, and the top man leans down
+to him, so every grip, punch, elbow and hold from there reaches. A sweep, a bridge or an escape from the back that ends in the
+guard rolls about 20 cm lower too, without a leg brushing through the other man's.
+
+**To change:** `full_guard` in `game/rig/rig_pairs.gd` (his `root` height and `lean`); how a roll goes over in
+`roll_path` in `game/rig/ground_pair.gd` (`angle`, `offset` apart, `rise` off the canvas; the leg check in
+`tests/game/test_ground_view.gd` is touchy about these); `ROLL_HURRY` in `game/arena_view.gd`; `SPRAWL_HIPS`, `SPRAWL_BACK`, `SPRAWL_WIDE` and `SPRAWL_HOP` in `game/fighter_figure.gd`;
 `LEFT_BEHIND`, `HURRY` and `HOP_HEIGHT` in `game/fighter_motion.gd`; the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
 `STRUCK_BACK` in `game/rig/stuff_pair.gd`; how far a shot goes before it's decided in `TIMING` (`fall`) in
 `game/rig/takedown_pair.gd` and `game/rig/shot_pair.gd`; `STOP_EASE`, `CUT_EASE`, `STAND_SHIFT_SPEED`,

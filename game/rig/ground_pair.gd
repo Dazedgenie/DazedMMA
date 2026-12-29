@@ -206,8 +206,8 @@ static func strike(pair: Dictionary, action: String, letter: String, where: Stri
 		# A short upper arm needs the shoulder over the target, not a punch's distant posture.
 		match where:
 			"full_guard":
-				landed.a.lean = 62.0
-				landed.a.root[2] -= 0.16
+				landed.a.lean = 64.0
+				landed.a.root[2] -= 0.17
 			"mount":
 				landed.a.root[2] -= 0.10
 				landed.a.lean = 78.0
@@ -259,8 +259,8 @@ static func roll_path(from: Dictionary, from_frame: Transform3D, to: Dictionary,
 			key[0] = ClinchPair.swap(key[0])
 	var ends := TakedownPair.chain([[_short_leans(from), from_frame], [_short_leans(landing), to_frame]])
 	var angle := 45.0
-	var offset := 0.06
-	var rise := 0.18
+	var offset := 0.16
+	var rise := -0.05
 	match position:
 		"half_guard":
 			angle = -50.0

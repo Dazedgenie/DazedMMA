@@ -255,7 +255,13 @@ func test_punching_straight_out_of_a_sweep_hurries_the_roll_through_first() -> v
 	_doing(sim, 1, "ground_punch", "telegraph", 0.1)
 	_frames(view, 3)
 	assert_false(view._roll.is_empty(), "still rolling over (D605), not snapped on top")
-	_frames(view, int(ArenaView.ROLL_HURRY * 30.0))
+	_doing(sim, 1, "ground_punch", "active", 0.5)
+	var last: Array[Vector3] = [_head(view, 0), _head(view, 1)]
+	for n in int(ArenaView.ROLL_HURRY * 30.0):
+		_frames(view, 1)
+		for i in 2:
+			assert_lt(_head(view, i).distance_to(last[i]), 0.3, "nobody whipped round, even with the punch landing")
+			last[i] = _head(view, i)
 	assert_true(view._roll.is_empty(), "over in time for the punch")
 	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "and on top")
 

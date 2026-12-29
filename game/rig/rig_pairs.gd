@@ -65,14 +65,14 @@ static func double_leg() -> Dictionary:
 static func full_guard() -> Dictionary:
 	return {
 		"a": {
-			"root": [0, 0.5, 0.32], "lean": 28, "bend": [10, 0, 0], "head": [-6, 0],
+			"root": [0, 0.46, 0.27], "lean": 39, "bend": [14, 0, 0], "head": [-12, 0],
 			"hand_l": {"to": "b.belly", "off": [0.1, 0.0, -0.02], "pole": [-0.8, -0.6, 0.2]},
 			"hand_r": {"to": "b.belly", "off": [-0.12, 0.1, -0.02], "pole": [0.8, -0.6, 0.2]},
 			"foot_l": {"at": [-0.2, ANKLE, 0.82], "pole": [0, -0.3, -1], "flat": 0.0},
 			"foot_r": {"at": [0.2, ANKLE, 0.82], "pole": [0, -0.3, -1], "flat": 0.0},
 		},
 		"b": {
-			"root": [0, 0.25, 0.1], "turn": 180, "lean": -66, "bend": [-14, 0, 0], "head": [30, 0],
+			"root": [0, 0.16, 0.1], "turn": 180, "lean": -91, "bend": [10, 0, 0], "head": [26, 0],
 			"hand_l": {"to": "a.fore_r", "off": [0.0, -0.06, 0.0], "pole": [-1, 0.4, 0.2]},
 			"hand_r": {"to": "a.fore_l", "off": [0.0, -0.06, 0.0], "pole": [1, 0.4, 0.2]},
 			"foot_l": {"to": "a.lower_back", "off": [0.07, 0.0, 0.05], "pole": [-1, 0.3, -0.3]},
