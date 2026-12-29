@@ -1409,7 +1409,7 @@ Kyle picked "Yes, pose it on the rig" for the head post (`01` §47, D490), so it
   held chest to chest (`tests/game/test_clinch_pair.gd`).
 - **Swatting it off** is the rear hand slapping across at the posting arm, short and quick.
 
-## Stopped takedowns (D600–D604)
+## Stopped takedowns (D600–D605)
 
 Kyle, 2026-12-29: "Lets take a look at and improve the animations if possible. Stuffing takedowns in particular make
 things odd." Before this a takedown started tipping the other man over before the fight had decided it, so a stuffed
@@ -1462,7 +1462,10 @@ his feet shoot back onto their toes, then come back under him. On the feet, a pl
 `LEFT_BEHIND` behind steps faster (`HURRY`) and lands where he is now, and the one foot he's kicking off hops after him
 (`HOP_HEIGHT`) instead of dragging him into the splits.
 
-**To change:** `SPRAWL_HIPS`, `SPRAWL_BACK`, `SPRAWL_WIDE` and `SPRAWL_HOP` in `game/fighter_figure.gd`;
+**Punching out of a sweep** (D605). A man who sweeps and hits at once finishes the roll in `ROLL_HURRY` first; the
+punch used to cut it off and they swapped places in a few frames.
+
+**To change:** `ROLL_HURRY` in `game/arena_view.gd`; `SPRAWL_HIPS`, `SPRAWL_BACK`, `SPRAWL_WIDE` and `SPRAWL_HOP` in `game/fighter_figure.gd`;
 `LEFT_BEHIND`, `HURRY` and `HOP_HEIGHT` in `game/fighter_motion.gd`; the poses, `SECONDS` (real seconds from key to key for each stop), `KNEE_SHARE`, `KNEE_TOP` and
 `STRUCK_BACK` in `game/rig/stuff_pair.gd`; how far a shot goes before it's decided in `TIMING` (`fall`) in
 `game/rig/takedown_pair.gd` and `game/rig/shot_pair.gd`; `STOP_EASE`, `CUT_EASE`, `STAND_SHIFT_SPEED`,

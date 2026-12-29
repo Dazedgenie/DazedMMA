@@ -244,6 +244,21 @@ func test_getting_up_in_the_middle_of_a_sweep_keeps_the_man_who_won_it_on_top() 
 	assert_true(view._roll.is_empty(), "and the sweep isn't picked up again afterwards")
 
 
+func test_punching_straight_out_of_a_sweep_hurries_the_roll_through_first() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_won(view, sim, 1, "sweep", PositionLibrary.SUCCESS)
+	_frames(view, 10)
+	sim.fighters[1].clear_action()
+	_doing(sim, 1, "ground_punch", "telegraph", 0.1)
+	_frames(view, 3)
+	assert_false(view._roll.is_empty(), "still rolling over (D605), not snapped on top")
+	_frames(view, int(ArenaView.ROLL_HURRY * 30.0))
+	assert_true(view._roll.is_empty(), "over in time for the punch")
+	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "and on top")
+
+
 func test_pushed_in_off_the_fence_they_are_let_back_at_a_walk() -> void:
 	var fence: float = Octagon.APOTHEM
 	var setup: Array = _watched("full_guard", 0, Vector2(fence - 0.6, 0.0), Vector2(fence - 0.1, 0.0))

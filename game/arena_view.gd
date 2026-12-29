@@ -149,6 +149,8 @@ const OPEN_SHOTS: Array[String] = ["double_leg", "catch_kick_single", "follow_do
 const TAKEDOWNS: Array[String] = ["double_leg", "catch_kick_single", "outside_trip", "hip_throw", "guard_pull"]
 ## A sweep, a bridge or getting out from under the back (GroundPair.ROLLS) rolls them over in this many seconds.
 const ROLL_SECONDS: float = 1.85
+## When the man who came up on top is already hitting him, what's left of the roll takes this long (D605).
+const ROLL_HURRY: float = 0.3
 ## A ground strike is cocked over this share of its telegraph and wind-up and thrown over the rest (D289).
 const COCK_SHARE: float = 0.65
 ## Submissions from the rig (D366): a hold once locked in is posed by SubmissionPair, loose to tight as the danger
@@ -1132,6 +1134,10 @@ func _pose_ground(sim: FightSim, delta: float) -> bool:
 	if _roll.has("destination") or _roll_leg_settle > 0.0:
 		for fighter: FighterState in sim.fighters:
 			if fighter.phase in ["telegraph", "windup", "active"] and (GroundPair.STRIKES.has(fighter.action_id) or GroundPair.BOTTOM_STRIKES.has(fighter.action_id) or fighter.action_id == "up_kick"):
+				if fighter.phase != "active" and _roll.has("path") and int(_roll.from[2]) != top:
+					if not _roll.has("rate"):  # He's already hitting: the roll is hurried through first (D605).
+						_roll.rate = maxf(1.0, float(_roll.left) / ROLL_HURRY)
+					break
 				_roll = {}
 				_roll_leg_settle = 0.0
 				_clinch_shown = ""
@@ -1245,7 +1251,7 @@ func _pose_roll(now: Dictionary, top: int, delta: float) -> bool:
 	if not _roll.has("path"):
 		var to: Dictionary = ClinchPair.swap(now) if top != was_top else now
 		_roll.path = GroundPair.roll_path(from[0], from[1], to, _ground_frame, _roll.get("position", "full_guard"))
-	_roll.left = float(_roll.left) - delta
+	_roll.left = float(_roll.left) - delta * float(_roll.get("rate", 1.0))
 	var t: float = clampf(1.0 - float(_roll.left) / float(_roll.get("duration", ROLL_SECONDS)), 0.0, 1.0)
 	var x := lerpf(float(_roll.get("start_x", 0.0)), float(_roll.get("end_x", _roll.path.size() - 1)), smoothstep(0.0, 1.0, t))
 	_roll.x = x
