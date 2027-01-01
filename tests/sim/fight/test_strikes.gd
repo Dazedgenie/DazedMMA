@@ -199,7 +199,7 @@ func test_each_fighter_throws_the_new_strikes_in_their_profile() -> void:
 
 func test_the_muay_thai_fighter_elbows_in_the_clinch() -> void:
 	var in_clinch: int = 0
-	for n in 3:
+	for n in 6:  # About one a fight, and some fights have none.
 		var sim := FightSim.new(SEED + n, _roster.make_pair("muay_thai", "wrestler"), _actions)
 		var was_clinch: bool = false
 		while not sim.is_over():
