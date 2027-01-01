@@ -653,6 +653,10 @@ func ease_over(seconds: float) -> void:
 	_ease_left = seconds
 
 
+## True while his poses come from recorded motion (StandingMotion): see RECORDED_POP.
+var recorded: bool = false
+
+
 ## Call once a frame after posing the body: while easing (ease_over), each bone is shown part of the way from
 ## last frame's pose to the new one, arriving when the time is up.
 ##
@@ -667,8 +671,8 @@ func settle(delta: float, paired_motion: bool = false) -> void:
 		_ease_left = 0.0
 	if not paired_motion and _shown.size() == count and not _shown_world.is_empty() and delta > 0.0:
 		var moved: float = _furthest_move()
-		if moved > POP_SPEED * delta or _ease_left > 0.0:
-			_ease_left = maxf(_ease_left, minf(moved / EASE_SPEED, EASE_MAX))
+		if moved > (RECORDED_POP if recorded else POP_SPEED) * delta or _ease_left > 0.0:
+			_ease_left = maxf(_ease_left, minf(moved / (RECORDED_EASE if recorded else EASE_SPEED), EASE_MAX))
 		if _furthest_turn() > FLIP_TURN:  # An elbow or knee swinging right round its limb in a frame.
 			_ease_left = maxf(_ease_left, FLIP_EASE)
 	if _ease_left > 0.0 and _shown.size() == count:
@@ -1041,6 +1045,10 @@ const CANVAS_FLOOR: float = 0.03
 const POP_SPEED: float = 20.0
 ## How fast a jumped pose is eased in (m/s, the joint that moves furthest), taking at most EASE_MAX seconds.
 const EASE_SPEED: float = 5.0
+## The same while he's drawn from recorded motion (D611), which is already smooth: a real kick in a quick man's time
+## goes faster than the older ones, and easing it would show it late.
+const RECORDED_POP: float = 26.0
+const RECORDED_EASE: float = 16.0
 const EASE_MAX: float = 0.4
 ## The joints watched for a jump (and the hips they're measured from).
 const TRACKED: Array[String] = ["Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "LeftForeArm",

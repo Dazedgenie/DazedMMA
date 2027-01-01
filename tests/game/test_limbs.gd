@@ -26,6 +26,15 @@ func _foot(body: SkinnedBody, side: String) -> Vector3:
 	return body._world_at("LeftFoot" if side == "l" else "RightFoot")
 
 
+## These check the pieces' own poses on his feet, still used where a move has no recording (D611).
+func before_each() -> void:
+	FighterFigure.RECORDED = false
+
+
+func after_each() -> void:
+	FighterFigure.RECORDED = true
+
+
 func test_lifted_hips_sink_until_both_feet_on_the_canvas_reach() -> void:
 	var figure: FighterFigure = _figure()
 	var pose: Dictionary = figure.body_pose()

@@ -172,6 +172,7 @@ const SHORT_BY: float = 0.3
 ## alone gets as close as his strike's contact if that is closer (D360).
 const LUNGE_MAX: float = 0.75
 const LUNGE_CLOSEST: float = 0.85
+const GIVES_GROUND: float = 0.3
 
 ## A man was slammed into the fence (D287), `strength` 0–1: the fence rattles (StrikeSounds.play_rattle).
 signal fence_slammed(strength: float)
@@ -1838,11 +1839,11 @@ static func lunge_for(sim: FightSim, i: int, gap: float, fraction: float = 0.0) 
 	if not FighterFigure.AIMS.has(f.action_id) or not sim.actions.has(f.action_id):
 		return 0.0
 	var action: Dictionary = sim.actions.get_action(f.action_id)
-	var need: float = gap - float(FighterFigure.AIMS[f.action_id].contact)
+	var need: float = gap - StandingMotion.gap_for(f.action_id)
 	if not action.ranges.has(sim.band()):
 		need -= SHORT_BY
-	if need <= 0.0:
-		return 0.0
+	if need <= 0.0:  # Too near for it: he gives a little ground to throw it at its own length (D611).
+		need = maxf(need, -GIVES_GROUND) if FighterFigure.RECORDED else 0.0
 	var total: float = maxf(1.0, sim.phase_ticks(f, f.action_id, f.phase))
 	var progress: float = clampf((total - f.phase_ticks_left + fraction) / total, 0.0, 1.0)
 	var ease: float = 0.0
@@ -1880,7 +1881,7 @@ static func strike_spots(sim: FightSim, spots: Array[Vector2], knock: Array[floa
 static func _contact(sim: FightSim, i: int) -> float:
 	if sim.posting(i) and not FighterFigure.AIMS.has(sim.fighters[i].action_id):
 		return POST_GAP
-	return float(FighterFigure.AIMS.get(sim.fighters[i].action_id, {}).get("contact", 0.0))
+	return StandingMotion.gap_for(sim.fighters[i].action_id)
 
 
 ## The two move labels lean apart on screen when both are up, so they don't print over each other (D281).

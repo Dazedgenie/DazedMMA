@@ -44,6 +44,15 @@ func _bone(figure: FighterFigure, bone: String) -> Vector3:
 	return (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(SkinnedBody.PREFIX + bone))).origin
 
 
+## These check the pieces' own poses on his feet, still used where a move has no recording (D611).
+func before_each() -> void:
+	FighterFigure.RECORDED = false
+
+
+func after_each() -> void:
+	FighterFigure.RECORDED = true
+
+
 func test_the_fight_draws_the_body_and_hides_the_pieces_but_not_the_tell() -> void:
 	assert_ne(ArenaView.BODY, "", "the fight screen uses a body")
 	var figures: Array[FighterFigure] = _pair()

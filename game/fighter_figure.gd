@@ -344,10 +344,11 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 		_pose[key] = lerpf(float(_pose.get(key, target[key])), float(target[key]), k)
 	_apply_pose(f)
 	if body != null:
-		if RECORDED and StandingMotion.plays(sim, i):
+		body.recorded = RECORDED and StandingMotion.plays(sim, i)
+		if body.recorded:
 			if not standing.on:
 				body.ease_over(INTO_RECORDED)
-			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta))
+			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta))
 		else:
 			if standing.on:
 				body.ease_over(INTO_RECORDED)
@@ -1441,8 +1442,9 @@ func _limb_side(limb: String) -> Vector3:
 
 
 ## Where the move he's throwing aims, in the world, from the limb's root (shoulder or hip); Vector3.INF
-## when there's nothing to aim at (no opponent, or not an aimed strike, D281).
-func aim_point(action_id: String, root: Vector3) -> Vector3:
+## when there's nothing to aim at (no opponent, or not an aimed strike, D281). `feel_out`: a strike at the head
+## stops at his guard until the fight says how it went (_approach_head).
+func aim_point(action_id: String, root: Vector3, feel_out: bool = true) -> Vector3:
 	if opponent == null or not is_instance_valid(opponent) or not AIMS.has(action_id):
 		return Vector3.INF
 	var aim: Dictionary = AIMS[action_id]
@@ -1471,7 +1473,7 @@ func aim_point(action_id: String, root: Vector3) -> Vector3:
 		else:
 			through += MISS_REACH * float(_pose.get("through", 0.0))
 	var at: Vector3 = point + (-side * past + toward * through + Vector3.UP * 0.08) * _miss
-	if aim.point == "head" and opponent.body != null and not _stance.is_empty() and _outcome in ["", "missed"]:
+	if feel_out and aim.point == "head" and opponent.body != null and not _stance.is_empty() and _outcome in ["", "missed"]:
 		at = _approach_head(at)
 	return at
 
@@ -1500,7 +1502,7 @@ func protect_missed_head_strike() -> void:
 	if body == null or opponent == null or opponent.body == null or not AIMS.has(_outcome_action):
 		return
 	var aim: Dictionary = AIMS[_outcome_action]
-	if aim.point != "head" or not _outcome in ["", "missed"] or float(_pose.aim) < 0.01:
+	if (aim.point != "head" and not (standing.on and aim.point == "body")) or not _outcome in ["", "missed"] or float(_pose.aim) < 0.01:
 		return
 	var limb: String = aim.limb
 	var side: String = arm_letter(0 if limb.begins_with("lead") else 1)

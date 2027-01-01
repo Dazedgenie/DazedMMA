@@ -2,6 +2,15 @@ extends GutTest
 ## Motion is presentation only: support contacts, pause, and limb reach.
 
 
+## These check the pieces' own poses on his feet, still used where a move has no recording (D611).
+func before_each() -> void:
+	FighterFigure.RECORDED = false
+
+
+func after_each() -> void:
+	FighterFigure.RECORDED = true
+
+
 func test_a_step_keeps_the_other_foot_planted_and_pause_freezes_the_swing() -> void:
 	var motion := FighterMotion.new()
 	var goals: Array[Vector3] = [Vector3(-0.2, 0, -0.2), Vector3(0.2, 0, 0.2)]
