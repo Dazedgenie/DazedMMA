@@ -242,6 +242,8 @@ var _ground_shift := Vector2.ZERO
 var _ground_key: String = ""
 var _ground_frame := Transform3D.IDENTITY
 var _ground_far: float = -1.0
+## Seconds on the ground, for the recorded holds (D613).
+var _ground_clock: float = 0.0
 ## The last ground pose shown, [pair, frame, the man on top], and a roll under way ({from: that, left}).
 var _ground_last: Array = []
 var _roll: Dictionary = {}
@@ -910,6 +912,8 @@ func _pose_hold(sim: FightSim, delta: float) -> bool:
 				_hold_pose.frame, release.loose if opening else release.apart, smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0)))
 		for i in 2:
 			figures[i].body.follow(_clinch_rigs[i])
+		if _tap_time < TAP_SECONDS:
+			_pose_recorded_hold(100.0, _tap_time)
 		return true
 	if hold.is_empty() or _clinch_rigs.is_empty() or not SubmissionPair.HOLDS.has(String(hold.action_id)):
 		_hold_pose = {}
@@ -934,8 +938,19 @@ func _pose_hold(sim: FightSim, delta: float) -> bool:
 			figure.body.ease_over(PULL_EASE)
 	var at: Array = SubmissionPair.at_danger(_hold_pose.built, float(_hold_pose.danger))
 	FighterRig.pose_pair(_clinch_rigs[attacker], _clinch_rigs[1 - attacker], at[0], _hold_pose.frame, at[1], at[2])
-	for i in 2:
-		figures[i].body.follow(_clinch_rigs[i])
+	_ground_clock += delta
+	if not _pose_recorded_hold(float(_hold_pose.danger), -1.0):
+		for i in 2:
+			figures[i].body.follow(_clinch_rigs[i])
+	return true
+
+
+## The hold from its recording (D613), if it has one: `tap` seconds into tapping, or -1.
+func _pose_recorded_hold(danger: float, tap: float) -> bool:
+	var s: Dictionary = GroundMotion.sub(_hold_pose.built)
+	if s.is_empty():
+		return false
+	GroundMotion.pose_sub(_bodies_for(int(_hold_pose.attacker)), s, danger, _ground_clock, _hold_pose.frame, float(_hold_pose.get("far", -1.0)), tap)
 	return true
 
 
@@ -1145,14 +1160,16 @@ func _start_hold(sim: FightSim, hold: Dictionary) -> Dictionary:
 	var top: int = roles.find(PositionLibrary.TOP)
 	var built: Dictionary = SubmissionPair.build(String(hold.action_id), from, top == attacker)
 	var frame := Transform3D.IDENTITY
+	var far: float = -1.0
 	if String(built.frame) == "ground" and top >= 0 and GROUND_LAYOUTS.has(from):
 		var laid: Array = ground_frame(sim, top, from)
 		frame = laid[0]
+		far = laid[1]
 		built = SubmissionPair.build(String(hold.action_id), from, top == attacker, false, float(laid[1]))
 	else:
 		frame = hold_frame(attacker, String(built.frame) == "legs")
 	return {"action": String(hold.action_id), "attacker": attacker, "built": built, "frame": frame,
-		"danger": float(hold.danger), "pulled": false}
+		"danger": float(hold.danger), "pulled": false, "far": far}
 
 
 ## The frame a standing guillotine or a leg lock is drawn in (D366): on the canvas between the two, +Z toward the
@@ -1260,10 +1277,27 @@ func _pose_ground(sim: FightSim, delta: float) -> bool:
 			t = float(thrown_up[1])
 	FighterRig.pose_pair(_clinch_rigs[top], _clinch_rigs[1 - top], pair, _ground_frame, to, t)
 	_pose_up_kick(sim, top)
-	for i in 2:
-		figures[i].body.follow(_clinch_rigs[i])
+	_ground_clock += delta
+	if GroundMotion.holds(where) and under.action_id != "up_kick":  # From a recording (D613).
+		GroundMotion.pose_hold(_bodies_for(top), where, _ground_frame, _ground_far, _ground_clock, grips, posture, _ground_hit(sim, top))
+	else:
+		for i in 2:
+			figures[i].body.follow(_clinch_rigs[i])
 	_ground_last = [built.pair, _ground_frame, top]
 	return true
+
+
+## The ground strike being thrown, for GroundMotion.pose_hold: the man on top's, or the man underneath's; {} for none.
+func _ground_hit(sim: FightSim, top: int) -> Dictionary:
+	for by in 2:
+		var who: int = top if by == 0 else 1 - top
+		var f: FighterState = sim.fighters[who]
+		if (GroundMotion.STRIKES if by == 0 else GroundMotion.BOTTOM_STRIKES).has(f.action_id):
+			var thrown: Array = strike_blend(sim, f, driver.alpha())
+			if not thrown.is_empty():
+				return {"by": by, "action": f.action_id, "stage": int(thrown[0]), "share": float(thrown[1]),
+					"letter": figures[who].arm_letter(0 if FighterFigure.limb_for(f.action_id).begins_with("lead") else 1)}
+	return {}
 
 
 ## The referee has got to them after stopping it on the ground (D607): the punching is over.
@@ -1302,11 +1336,11 @@ func _pose_up_kick(sim: FightSim, top: int) -> void:
 func _start_ground_path(previous: String, where: String, pair: Dictionary) -> void:
 	if previous == "side_control" and where == "mount":
 		var path := GroundPair.mount_path(_ground_last, pair, _ground_frame)
-		_roll = {"from": _ground_last, "path": path, "left": 1.3, "duration": 1.3, "destination": _ground_key}
+		_roll = {"from": _ground_last, "path": path, "left": 1.3, "duration": 1.3, "destination": _ground_key, "position": previous}
 		return
 	if previous == "mount" and where == "back_control":
 		var path := GroundPair.back_take_path(_ground_last, pair, _ground_frame)
-		_roll = {"from": _ground_last, "path": path, "left": 1.5, "duration": 1.5, "destination": _ground_key}
+		_roll = {"from": _ground_last, "path": path, "left": 1.5, "duration": 1.5, "destination": _ground_key, "position": previous}
 		return
 	var guards: Array[String] = ["full_guard", "half_guard", "side_control"]
 	if previous not in guards or where not in guards:
@@ -1330,6 +1364,8 @@ func _start_ground_path(previous: String, where: String, pair: Dictionary) -> vo
 	var outside := absf(maxf(start, half) - maxf(end, half))
 	var inside := absf(minf(start, half) - minf(end, half))
 	var duration := maxf(0.02, inside / half * 1.4 + outside / (float(_roll.guard_keys.side_control) - half) * (0.95 if end > start else 1.25))
+	_roll.position = previous
+	_roll.erase("recorded")
 	_roll.start_x = start
 	_roll.end_x = end
 	_roll.duration = duration
@@ -1352,9 +1388,20 @@ func _pose_roll(now: Dictionary, top: int, delta: float) -> bool:
 	var x := lerpf(float(_roll.get("start_x", 0.0)), float(_roll.get("end_x", _roll.path.size() - 1)), smoothstep(0.0, 1.0, t))
 	_roll.x = x
 	TakedownPair.pose_along(_clinch_rigs[was_top], _clinch_rigs[1 - was_top], _roll.path, x)
-	for i in 2:
-		figures[i].body.follow(_clinch_rigs[i])
+	if not _roll.has("recorded"):
+		_roll.recorded = GroundMotion.roll(String(_roll.get("position", "")), _ground_key.get_slice(" ", 0), was_top != top)
+		if not _roll.recorded.is_empty():
+			for figure in figures:
+				figure.body.ease_over(GROUND_EASE)
+	if not _roll.recorded.is_empty():  # From a recording (D613).
+		GroundMotion.pose_roll(_bodies_for(was_top), _roll.recorded, t, from[1], _ground_frame, was_top != top, _ground_far)
+	else:
+		for i in 2:
+			figures[i].body.follow(_clinch_rigs[i])
 	if t >= 1.0:
+		if FighterFigure.RECORDED:
+			for figure in figures:
+				figure.body.ease_over(GROUND_EASE)
 		_roll = {}
 		_ground_last = [now, _ground_frame, top]
 	return true
