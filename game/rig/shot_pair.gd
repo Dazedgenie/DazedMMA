@@ -21,6 +21,7 @@ const BEHIND_FEET: float = 0.26
 const TIMING := {
 	"double_leg": {"entry": 2, "fall": 0.334, "land": 0.45, "thud": 0.7, "at": Vector2(0.0, -0.55)},
 	"catch_kick_single": {"entry": 1, "fall": 0.334, "land": 0.5, "thud": 0.75, "at": Vector2(0.0, -0.6)},
+	"foot_sweep": {"entry": 1, "fall": 0.1, "land": 0.45, "thud": 0.6, "at": Vector2(0.0, -0.3)},
 	"follow_down": {"entry": 1, "fall": 0.6, "land": 0.25, "thud": 0.5, "at": Vector2(0.0, 0.0)},
 }
 ## The double leg's level change: his hips this far down (metres) and this far forward of his stance.
@@ -48,6 +49,8 @@ static func keys(move: String, gap: float) -> Array[Dictionary]:
 			return [caught(), hopping(), dumped()]
 		"follow_down":
 			return [dive()]
+		"foot_sweep":  # Drawn from its recording (D612): the rig only marks where it's tried.
+			return [start(move, gap), start(move, gap)]
 	return []
 
 

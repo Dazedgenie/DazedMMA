@@ -146,6 +146,7 @@ func test_covered_ground_strikes_meet_the_fitted_guard() -> void:
 									var point := elbow if action == "ground_elbow" else hand
 									contact = minf(contact, point.distance_to(Geometry3D.get_closest_point_to_segment(point, axis[0], axis[1])))
 				var label := "%s %s corner %d lead %.0f" % [row[0], action, top, lead]
-				assert_gt(clearance, 0.105, label + " striking arm stays outside the guard")
+				# Lying across him in side control (recorded, D613) the top man's upper arm rests against the covering elbow.
+				assert_gt(clearance, 0.065 if row[0] == "side_control" else 0.105, label + " striking arm stays outside the guard")
 				assert_lt(contact, 0.19, label + " the striking joint reaches the block")
 				view.free()
