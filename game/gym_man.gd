@@ -11,6 +11,9 @@ const TICKS_A_SECOND: float = 10.0
 const SHOULDER: float = 1.42
 ## How far from his spot his limbs and a step can take him (m).
 const REACH: float = 1.5
+## The dumbbells he lifts: the grip and the two ends (metres), and how far past his wrist he holds them.
+const DUMBBELL := Vector3(0.14, 0.11, 0.07)
+const IN_HIS_FIST: float = 0.08
 const PHASES: Array[String] = ["telegraph", "windup", "active", "recovery"]
 ## What a man does at each kind of spot: [start tick, move] over DRILL_TICKS, then again.
 const DRILL_TICKS: int = 72
@@ -39,6 +42,7 @@ var hands_on_hips: bool = false
 var clock: float = 0.0
 var _sim: FightSim
 var _bounded: bool = false
+var _dumbbells: Array[Node3D] = []
 
 
 ## Puts `p_profile` at `at` (metres, on a floor `height` up) facing `p_toward`, running `p_drill` ("" to stand, "curl"
@@ -72,6 +76,7 @@ func step(delta: float) -> void:
 	if walker != null:
 		walker.pose = _standing_pose()
 		walker.advance(delta)
+		_hold_dumbbells()
 		return
 	if _sim == null:
 		return
@@ -113,6 +118,10 @@ func _stand(colour: Color, dressed: bool) -> void:
 	else:
 		walker.body.set_look(colour, look)
 	hands_on_hips = dressed
+	if drill == "curl":
+		for i in 2:
+			_dumbbells.append(_dumbbell())
+			add_child(_dumbbells[i])
 	walker.pose = _standing_pose()
 	walker.place(spot, toward)
 	for i in 3:
@@ -120,6 +129,41 @@ func _stand(colour: Color, dressed: bool) -> void:
 
 
 func _standing_pose() -> Dictionary:
+	var pose: Dictionary = _drawn_pose()
+	pose["hold"] = "press" if drill == "curl" else ("coach" if hands_on_hips else "stand")
+	return pose
+
+
+## A dumbbell across each fist while he lifts.
+func _hold_dumbbells() -> void:
+	for i in _dumbbells.size():
+		var side: String = "Left" if i == 0 else "Right"
+		var hand: Vector3 = walker.body._world_at(side + "Hand")
+		var along: Vector3 = (hand - walker.body._world_at(side + "ForeArm")).normalized()
+		_dumbbells[i].global_transform = Transform3D(walker.frame().basis, hand + along * IN_HIS_FIST)
+
+
+static func _dumbbell() -> Node3D:
+	var out := Node3D.new()
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("#26282d")
+	for x: float in [-1.0, 0.0, 1.0]:
+		var bar := CylinderMesh.new()
+		bar.radial_segments = 6 if x != 0.0 else 12
+		bar.top_radius = DUMBBELL.y / 2.0 if x != 0.0 else 0.016
+		bar.bottom_radius = bar.top_radius
+		bar.height = DUMBBELL.z if x != 0.0 else DUMBBELL.x
+		var shown := MeshInstance3D.new()
+		shown.mesh = bar
+		shown.material_override = paint
+		shown.rotation.z = PI / 2.0
+		shown.position.x = x * (DUMBBELL.x + DUMBBELL.z) / 2.0
+		out.add_child(shown)
+	return out
+
+
+## The older pose, drawn by hand.
+func _drawn_pose() -> Dictionary:
 	var breath: float = 0.006 * sin(clock * 0.35)
 	var root: Array = [0, FighterRig.PELVIS_HEIGHT - 0.02 + breath, 0.0]
 	var head: Array = [2.0 * sin(clock * 0.11), 8.0 * sin(clock * 0.07)]

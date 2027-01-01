@@ -374,7 +374,7 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 				_recorded_for = 0.0
 			_recorded_for += delta
 			body.recorded = _recorded_for > INTO_RECORDED * 2.0
-			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta))
+			body.follow_joints(SkinnedBody.lifted(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta), global_position.y))
 		else:
 			if standing.on:
 				body.ease_over(INTO_RECORDED)

@@ -35,6 +35,11 @@ var _feet: Array[Vector3] = []
 ## A step under way: {foot, from, to, t (0 to 1)}.
 var _step: Dictionary = {}
 var _placed: bool = false
+## Him from recordings (D618), for a pose that says what he's doing ("hold": WalkMotion.HOLDS, or "rise" for a man
+## getting up off the canvas, "share" of the way).
+var motion := WalkMotion.new()
+var _lies := Transform3D.IDENTITY
+var _rising: String = ""
 
 
 ## Builds his own body at `shoulder_height` (m) and the hidden rig that poses it. False if the body can't load.
@@ -69,6 +74,7 @@ func place(at: Vector2, toward: Vector2) -> void:
 		_feet.append(frame() * foot)
 	_step = {}
 	_placed = true
+	motion.clear()
 
 
 ## Where he should go, at `speed` (m/s), and what he looks at.
@@ -80,7 +86,7 @@ func go(at: Vector2, toward: Vector2, speed: float = 1.5) -> void:
 
 ## True once he's at his spot, turned to what he's looking at, with his feet under him.
 func arrived() -> bool:
-	if spot.distance_to(_want) > 0.01 or not _step.is_empty():
+	if spot.distance_to(_want) > 0.01 or (not _step.is_empty() and not _recorded()):
 		return false
 	return spot.distance_to(_look_at) <= 0.05 or absf(angle_difference(facing, facing_to(spot, _look_at))) < 0.05
 
@@ -100,14 +106,38 @@ func advance(delta: float) -> void:
 	if spot.distance_to(_look_at) > 0.05:
 		var turn: float = angle_difference(facing, facing_to(spot, _look_at))
 		facing += clampf(turn, -TURN_SPEED * delta, TURN_SPEED * delta)
-	_walk(velocity, delta)
 	var at: Transform3D = frame()
+	if _recorded():
+		_act(at, Vector3(velocity.x, 0.0, velocity.y), delta)
+		return
+	_rising = ""
+	_walk(velocity, delta)
 	var spec: Dictionary = _spec(at.affine_inverse())
 	rig.corner = "a"
 	rig.set_body(spec, at)
 	rig.set_limbs(spec, at, null)
 	rig.set_limbs(spec, at, null)  # Twice: hands on his own knees find them where the legs ended up.
 	body.follow(rig)
+
+
+## True while he's drawn from recordings.
+func _recorded() -> bool:
+	return FighterFigure.RECORDED and pose.has("hold")
+
+
+## Poses the body from the recording of what he's doing.
+func _act(at: Transform3D, velocity: Vector3, delta: float) -> void:
+	body.recorded = true
+	if String(pose.hold) == "rise":
+		if _rising == "":
+			var chest_up: bool = body.chest_ahead().y > -0.2
+			_rising = "rise_back" if chest_up else "rise_front"
+			_lies = DownMotion.up_from(_rising, body)
+			motion.clear()
+		DownMotion.pose_up(body, _rising, float(pose.share), _lies, at, false)
+		return
+	_rising = ""
+	body.follow_joints(SkinnedBody.lifted(motion.pose(body, at, velocity, pose, delta), global_position.y))
 
 
 ## The rig spec this frame, in his frame (`inverse` takes the world into it): `pose`, with world points for hands

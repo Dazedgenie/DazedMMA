@@ -280,10 +280,20 @@ func hips_at() -> Vector3:
 	return _world_at("Hips")
 
 
+## Which way his chest points: up when he's on his back.
+func chest_ahead() -> Vector3:
+	return -turn_of("Spine1").z
+
+
+## How a bone is turned from how he stands at rest facing -Z, in the world.
+func turn_of(bone: String) -> Basis:
+	var now: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(_ids[bone])
+	return now.basis.orthonormalized() * Transform3D(_rest_world[bone]).basis.orthonormalized().inverse()
+
+
 ## Which way his backside points (he faces the other way).
 func hips_back() -> Vector3:
-	var now: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(_ids["Hips"])
-	return (now.basis.orthonormalized() * Transform3D(_rest_world["Hips"]).basis.orthonormalized().inverse()).z
+	return turn_of("Hips").z
 
 
 static var _shader: Shader
@@ -477,6 +487,17 @@ func follow(rig: FighterRig) -> void:
 	pose.merge(rig.joints)
 	pose.merge(rig.joint_strikes)
 	follow_joints(pose)
+
+
+## The same joints on a floor `by` metres up (a ring or a mat in the gym): recordings are stood on the floor at 0.
+static func lifted(pose: Dictionary, by: float) -> Dictionary:
+	if absf(by) < 0.001:
+		return pose
+	var out: Dictionary = pose.duplicate()
+	for key: String in pose:
+		if pose[key] is Vector3:
+			out[key] = Vector3(pose[key]) + Vector3.UP * by
+	return out
 
 
 ## Poses the body from joints in the world (D284, D285): `pelvis_at` (the hip joints' middle); the turns of

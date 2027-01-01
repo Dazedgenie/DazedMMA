@@ -26,6 +26,8 @@ const RISES := {
 const UPS := {
 	"get_up": {"move": "up_from_back", "from": 1.0, "to": 5.0},
 	"stand_up": {"move": "up_from_front", "from": 2.35, "to": 4.3, "kneeling": true},
+	"rise_back": {"move": "up_from_back", "from": 0.9, "to": 5.0},
+	"rise_front": {"move": "up_from_front", "from": 1.85, "to": 4.3},
 	"scramble_up": {"move": "up_from_front", "from": 2.35, "to": 4.3, "kneeling": true},
 }
 

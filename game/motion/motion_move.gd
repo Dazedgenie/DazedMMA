@@ -16,6 +16,8 @@ static var _loaded := {}
 var fps: float = 30.0
 var pictures: int = 0
 var loops: bool = false
+## A walk on the spot: how far (metres, at the recorded size) once through it takes him.
+var stride: float = 0.0
 ## The recorded man's own sizes: hip height, ankle height, arm and leg.
 var size := {}
 ## For each man, each joint's track.
@@ -30,6 +32,7 @@ static func named(id: String) -> MotionMove:
 		move.pictures = int(got.pictures)
 		move.loops = bool(got.loop)
 		move.size = got.size
+		move.stride = float(got.get("stride", 0.0))
 		for man: Dictionary in got.men:
 			var tracks := {}
 			for key: String in PLACES:
