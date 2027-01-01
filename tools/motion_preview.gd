@@ -9,6 +9,11 @@ extends SceneTree
 ## clinch takedown by its move's name). --knockdown=n starts saving a second before the fight's nth knockdown
 ## (D370: plays the fight once to find it). --finish starts saving FINISH_LEAD s before the fight ends (D373, D374:
 ## the referee jumping in and the hold on the finish). Every pass plays on through the round breaks.
+## --stopped=<takedown>:<reason>[:n] starts saving STOPPED_LEAD s before the nth of those takedowns is stopped (D600:
+## reasons "defended", "sprawled on", "stopped" by a strike into it, "out of range"; "any" for either part). --zoom=
+## brings the camera in (1 as the fight screen has it, 0.6 close), --turn= takes it round them (degrees), --rate= plays
+## at that many fight seconds a second, --width= is the frames' width in pixels (960), --plain leaves out the words over and under the fighters,
+## --quick skips drawing the fight up to a few seconds before that.
 ## Encode with ffmpeg -framerate 24 -i build/motion/frame-%04d.png -c:v libx264 -pix_fmt yuv420p build/motion.mp4
 
 const FPS: int = 24
@@ -27,6 +32,17 @@ const KNOCKDOWN_LEAD: float = 1.0
 ## --finish: start saving FINISH_LEAD s before the fight ends (found the same way).
 var _finish: bool = false
 const FINISH_LEAD: float = 1.5
+## --stopped=: [takedown, reason, n], empty for none.
+var _stopped: PackedStringArray = []
+const STOPPED_LEAD: float = 1.2
+var _zoom: float = 1.0
+var _rate: float = 1.0
+var _width: int = 960
+var _plain: bool = false
+var _turn: float = 0.0
+## --quick poses only the last WARM_UP seconds before saving starts (the damage marks from before then are missing).
+var _quick: bool = false
+const WARM_UP: int = 8
 var _setup := {"red": "boxer", "blue": "kicker", "seed": 35003, "sound_volume": 0.0, "easy": true}
 
 
@@ -48,6 +64,20 @@ func _initialize() -> void:
 			_knockdown = int(arg.trim_prefix("--knockdown="))
 		if arg == "--finish":
 			_finish = true
+		if arg.begins_with("--stopped="):
+			_stopped = arg.trim_prefix("--stopped=").split(":")
+		if arg.begins_with("--zoom="):
+			_zoom = float(arg.trim_prefix("--zoom="))
+		if arg.begins_with("--width="):
+			_width = int(arg.trim_prefix("--width="))
+		if arg == "--quick":
+			_quick = true
+		if arg.begins_with("--turn="):
+			_turn = deg_to_rad(float(arg.trim_prefix("--turn=")))
+		if arg == "--plain":
+			_plain = true
+		if arg.begins_with("--rate="):
+			_rate = float(arg.trim_prefix("--rate="))
 		for key: String in ["red", "blue", "seed"]:
 			if arg.begins_with("--%s=" % key):
 				var value: String = arg.trim_prefix("--%s=" % key)
@@ -56,7 +86,7 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
-	root.size = Vector2i(960, 540)
+	root.size = Vector2i(_width, _width * 9 / 16)
 	if _knockdown > 0:
 		var at: float = _find_knockdown()
 		if at <= 0.0:
@@ -65,6 +95,16 @@ func _capture() -> void:
 			return
 		_from = maxf(0.0, at - KNOCKDOWN_LEAD)
 		print("Motion preview: knockdown %d at %.1f s" % [_knockdown, at])
+	if not _stopped.is_empty():
+		_knockdown = int(_stopped[2]) if _stopped.size() > 2 else 1
+		var at: float = _find_knockdown()
+		_knockdown = 0
+		if at <= 0.0:
+			push_error("Motion preview: no such takedown stopped in this fight")
+			quit(1)
+			return
+		_from = maxf(0.0, at - STOPPED_LEAD)
+		print("Motion preview: %s at %.1f s" % [":".join(_stopped), at])
 	if _finish:
 		_knockdown = 1 << 30  # No such knockdown: the find pass plays to the end.
 		var end: float = _find_knockdown()
@@ -78,14 +118,18 @@ func _capture() -> void:
 	main.set_process(false)
 	main.arena.set_process(false)
 	main.hud.visible = false
-	main.driver.normal_rate = 1.0
+	main.driver.normal_rate = _rate
 	main.driver.auto_slow = false
 	main.driver.flourishes = false
+	main.arena.view_zoom = _zoom
+	main.arena.view_turn = _turn
+	main.arena.backdrop = _plain
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	for frame in roundi(_from * FPS):  # Played, not saved.
 		main.driver.held = false  # On through the round breaks.
 		main.driver.advance(1.0 / FPS)
-		main.arena._process(1.0 / FPS)
+		if frame >= roundi(_from * FPS) - WARM_UP * FPS or not _quick:
+			main.arena._process(1.0 / FPS)
 	var locked: Array[int] = [0]
 	main.driver.sim.event_emitted.connect(func(event: FightEvent) -> void:
 		if event.type == FightEvent.SUBMISSION_LOCKED:
@@ -126,7 +170,16 @@ func _capture() -> void:
 	quit()
 
 
-## Seconds into the fight screen's playback (as --from counts them) of the nth knockdown, or -1.
+## Whether `event` is what the find pass is counting: a knockdown, or a takedown stopped the --stopped= way.
+func _wanted(event: FightEvent) -> bool:
+	if _stopped.is_empty():
+		return event.type == FightEvent.KNOCKDOWN
+	return event.type == FightEvent.GRAPPLE_STOPPED and _stopped[0] in ["any", String(event.data.get("action_id", ""))] \
+		and (TakedownPair.MOVES + ShotPair.MOVES).has(String(event.data.get("action_id", ""))) \
+		and (_stopped.size() < 2 or _stopped[1] in ["any", String(event.data.get("reason", ""))])
+
+
+## Seconds into the fight screen's playback (as --from counts them) of the nth knockdown (or takedown stopped), or -1.
 func _find_knockdown() -> float:
 	var main: Node3D = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
@@ -134,12 +187,12 @@ func _find_knockdown() -> float:
 	main.start_fight(_setup)
 	main.set_process(false)
 	main.arena.set_process(false)
-	main.driver.normal_rate = 1.0
+	main.driver.normal_rate = _rate
 	main.driver.auto_slow = false
 	main.driver.flourishes = false
 	var seen: Array[int] = [0]
 	main.driver.sim.event_emitted.connect(func(event: FightEvent) -> void:
-		if event.type == FightEvent.KNOCKDOWN:
+		if _wanted(event):
 			seen[0] += 1)
 	var frames: int = 0
 	while seen[0] < _knockdown and not main.driver.sim.is_over():

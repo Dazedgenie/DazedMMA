@@ -24,7 +24,10 @@ double leg shot from range). `--knockdown=n` starts saving a second before the f
 fight once to find it, then again; `--red=brawler --blue=boxer --seed=35004 --knockdown=1 --seconds=5` is a man dropped,
 down and back up). `--finish` starts saving 1.5 s before the fight ends (D373, D374: the referee jumping in and the
 hold on the finish; `--red=brawler --blue=boxer --seed=35004 --finish --seconds=5` is a stoppage on their feet,
-`--red=bjj --blue=boxer --seed=35002 --finish --seconds=6` a triangle). Every pass plays on through the round breaks.
+`--red=bjj --blue=boxer --seed=35002 --finish --seconds=6` a triangle). `--stopped=<takedown>:<reason>[:n]` starts just before the nth takedown stopped that way (D600: `defended`,
+`"sprawled on"`, `stopped` by a strike, `"out of range"`, or `any`), `--zoom=0.6` brings the camera in, `--turn=` takes
+it round them (degrees), `--rate=` plays that many fight seconds a second, `--width=` sets the frames' width, `--plain`
+leaves out the words and `--quick` skips drawing the fight before it. Every pass plays on through the round breaks.
 
     godot --script res://tools/visual_preview.gd -- --out=res://build/visual --720p
     godot --script res://tools/character_preview.gd -- --out=res://build/characters
@@ -82,7 +85,7 @@ under Godot's movie maker, which writes the frames:
 skinned body's limb goes wrong on the feet (D395, D396, `docs/13` §Limbs that stay put): knees and elbows swinging round,
 joints jumping, knees bent backwards, legs locked straight, feet that can't reach, anything through the canvas. It
 prints a count of each by what the fighter was doing, a total of each, and the worst frames with the `--from=` seconds
-to film them with `motion_preview.gd`. `--pairs=red:blue,...`, `--seed=`, `--fights=n`, `--seconds=` (0 the whole
+to film them with `motion_preview.gd`, and whole bodies sliding (*slid hips*, D602). `--pairs=red:blue,...`, `--seed=`, `--fights=n`, `--seconds=` (0 the whole
 fight), `--kind=` (list only that kind's worst frames), `--all` (every frame: the clinch, moves, the ground and a man down too, with a joint inside the other man
 counted). Headless:
 
@@ -101,12 +104,12 @@ skinned Tripo body (`game/bodies/tripo_fighter.glb`, D284; the fight screen draw
 `--clinch` writes the clinch poses built from grips instead (D286, `clinch-<name>.png`), the fence's too (D287: the
 drive, spinning off, turning him, breaking); `--takedowns` writes the clinch takedowns from the clinch to the canvas
 (D288, `takedown-<move>-<n>.png`, with the scramble and the sprawl); `--ground` writes the ground positions with their
-grips (D289, `ground-<name>.png`) and a sweep rolling them over in steps (`ground-sweep-<n>.png`); `--subs` writes each
+grips (D289, `ground-<name>.png`), each stopped by the referee (D607) and a sweep rolling them over in steps (`ground-sweep-<n>.png`); `--subs` writes each
 submission loose and tight and the man in it tapping (D366, `sub-<hold>_loose.png`, `sub-<hold>_tight.png`,
 `sub-<hold>-tap.png`); `--moves` writes the scrambles, the ways up and standing up (D368) and the shots from range
 and following him down (D369) key by key from the pose each starts in (`move-<move>-<x>.png`, the fence walk against
 the fence); `--knockdowns` writes one man's falls and getting up (D370, D371: stiff, crumple, liver, leg and down the
-fence) key by key and half way between (`knockdown-<kind>-<down|up>-<x>.png`):
+fence) key by key and half way between (`knockdown-<kind>-<down|up>-<x>.png`); `--stuffs` writes what stops a takedown (D600):
 
     godot --script res://tools/rig_preview.gd -- --out=res://build/rig --stills
     godot --script res://tools/rig_preview.gd -- --out=res://build/clinch --clinch --body
@@ -115,6 +118,7 @@ fence) key by key and half way between (`knockdown-<kind>-<down|up>-<x>.png`):
     godot --script res://tools/rig_preview.gd -- --out=res://build/subs --subs --body
     godot --script res://tools/rig_preview.gd -- --out=res://build/moves --moves --body
     godot --script res://tools/rig_preview.gd -- --out=res://build/knockdowns --knockdowns --body
+    godot --script res://tools/rig_preview.gd -- --out=res://build/stuffs --stuffs --body
 
 Headless runners and utilities. `run_sim.gd` runs one placeholder fight (a kicker against a boxer) with no scene tree
 and prints a summary; `--fights=N` runs N seeds and counts how they ended:

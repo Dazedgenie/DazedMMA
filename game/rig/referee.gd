@@ -16,6 +16,8 @@ const CLEAR_OF_MEN: float = 1.2
 const CLEAR_OF_FENCE: float = 0.55
 ## Stopping two men too close to get between: how far to the side of them (across the camera's view) he steps in.
 const SIDE_ON: float = 0.95
+## Waving it off over a man knocked out cold: this far to the side of his hips (D608).
+const OVER_OFF: float = 0.7
 ## Space for a walking stride beside a grounded fighter (metres on the canvas).
 const STOP_STRIDE_ROOM: float = 0.58
 ## Where round the two men he looks for his spot: this many angles, and how much moving his spot costs against
@@ -158,6 +160,16 @@ static func stop_spot(winner: Vector2, loser: Vector2, camera: Vector2) -> Vecto
 			side = -side
 		at = middle + side * SIDE_ON + view * 0.25
 	return inside(at)
+
+
+## Beside a man laid out on the canvas with the winner standing off (D608): next to his hips, on the side away from the
+## camera, not in his legs.
+static func over_spot(loser_hips: Vector2, loser_head: Vector2, camera: Vector2) -> Vector2:
+	var along: Vector2 = (loser_head - loser_hips).normalized()
+	var side := Vector2(-along.y, along.x)
+	if (loser_hips + side).distance_to(camera) < (loser_hips - side).distance_to(camera):
+		side = -side
+	return inside(loser_hips + side * OVER_OFF)
 
 
 ## Pick an approach beside grounded fighters. Include their extended legs when deciding

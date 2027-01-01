@@ -635,6 +635,13 @@ func ease_over(seconds: float) -> void:
 	_ease_left = seconds
 
 
+## The next pose is shown as it is, not eased from the last one (D602).
+func cut() -> void:
+	_ease_left = 0.0
+	_shown.clear()
+	_shown_world.clear()
+
+
 ## Call once a frame after posing the body: while easing (ease_over), each bone is shown part of the way from
 ## last frame's pose to the new one, arriving when the time is up.
 ##
@@ -894,6 +901,17 @@ func translate_pose(offset: Vector3) -> void:
 	_remember_shown()
 
 
+## Moves what was shown last frame by `offset`, leaving the pose alone (D602): the cage's push taken back off before
+## the next pose is eased from it, or he'd be eased from a spot the pose isn't in.
+func shift_shown(offset: Vector3) -> void:
+	if _shown.is_empty():
+		return
+	var id: int = _ids.Hips
+	_shown[id].origin += skeleton.global_transform.basis.inverse() * offset
+	for bone: String in _shown_world:
+		_shown_world[bone] = Vector3(_shown_world[bone]) + offset
+
+
 ## What's shown now, to ease the next pose from and to measure its jumps against.
 func _remember_shown() -> void:
 	var count: int = skeleton.get_bone_count()
@@ -976,7 +994,7 @@ func _keep_out() -> void:
 		var chain: Array[Vector3] = FighterMotion.solve_bones(root, to, middle - root.lerp(to, 0.5),
 			root.distance_to(middle), middle.distance_to(tip))
 		var bent_at: Vector3 = FighterRig.clear_of(root, chain[0], chain[1], avoid)
-		if moving_grips and (limb[4] == "arm" or chain[1].y > 0.13) and FighterRig.limb_clearance(root, bent_at, chain[1], avoid) < FighterRig.TRUNK_RADIUS - 0.001:
+		if (moving_grips or _ease_left > 0.0) and (limb[4] == "arm" or chain[1].y > 0.13) and FighterRig.limb_clearance(root, bent_at, chain[1], avoid) < FighterRig.TRUNK_RADIUS - 0.001:
 			var floor_y: float = FighterRig.HAND_FLOOR if limb[4] == "arm" else _at(end).y * FighterRig.FOOT_FLOOR
 			var routed := _route_released_limb(root, bent_at, chain[1], floor_y)
 			bent_at = routed[0]

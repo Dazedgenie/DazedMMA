@@ -62,6 +62,8 @@ func _arrange(where: String, top: int, lead: float) -> ArenaView:
 func test_short_strike_windup_and_recovery_keep_bone_lengths_and_return_to_the_hold() -> void:
 	for case: Array in [["full_guard", "ground_elbow", 0], ["half_guard", "bottom_elbow", 1], ["clinch", "elbow", 0], ["clinch", "knee", 1]]:
 		var view: ArenaView = _arrange(case[0], 0, -1.0)
+		view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+		view._process(1.0)
 		var sim: FightSim = view.driver.sim
 		var who: int = case[2]
 		var body: SkinnedBody = view.figures[who].body

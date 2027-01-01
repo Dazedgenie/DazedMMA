@@ -167,8 +167,8 @@ static func _guillotine_guard(tight: bool) -> Dictionary:
 	var pair: Dictionary = _flipped(ClinchPair.swap(RigPairs.full_guard()), 0.34)
 	var a: Dictionary = pair.a
 	var b: Dictionary = pair.b
-	a.root = [a.root[0], float(a.root[1]) + 0.04 * k, a.root[2]]
-	a.lean = float(a.lean) - 8 - 10 * k
+	a.root = [a.root[0], float(a.root[1]) + 0.03 + 0.03 * k, a.root[2]]
+	a.lean = float(a.lean) + 4 - 4 * k
 	a.bend = [-4 + 14 * k, 0, 0]
 	a.head = [30, 0]
 	a.hand_r = {"to": "b.chin", "off": [-0.08, -0.02, 0.0], "pole": [1, 0.4, -0.4]}
