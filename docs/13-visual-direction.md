@@ -1464,7 +1464,7 @@ his feet shoot back onto their toes, then come back under him. On the feet, a pl
 (`HOP_HEIGHT`) instead of dragging him into the splits.
 
 **Punching out of a sweep** (D605). A man who sweeps (or bridges, or gets out from under the back) and hits at once finishes
-the roll first, hurried to `ROLL_HURRY` (1.25 s); a punch that lands before it's over isn't drawn. The punch used to cut
+the roll first, hurried to `ROLL_HURRY` (1.35 s); a punch that lands before it's over isn't drawn. The punch used to cut
 it off and they swapped places in a few frames.
 
 **Down on the canvas in the full guard** (D605). The man underneath was posed half sat up on nothing, his shoulders

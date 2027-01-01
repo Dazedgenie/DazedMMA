@@ -156,7 +156,7 @@ const TAKEDOWNS: Array[String] = ["double_leg", "catch_kick_single", "outside_tr
 ## A sweep, a bridge or getting out from under the back (GroundPair.ROLLS) rolls them over in this many seconds.
 const ROLL_SECONDS: float = 1.85
 ## When the man who came up on top is already hitting him, what's left of the roll takes this long (D605).
-const ROLL_HURRY: float = 1.25
+const ROLL_HURRY: float = 1.35
 ## A ground strike is cocked over this share of its telegraph and wind-up and thrown over the rest (D289).
 const COCK_SHARE: float = 0.65
 ## Submissions from the rig (D366): a hold once locked in is posed by SubmissionPair, loose to tight as the danger
