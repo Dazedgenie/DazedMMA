@@ -8,6 +8,9 @@ extends RefCounted
 ## for the balance harness (#18) to tune.
 
 const DEFAULT_STAT: int = 50
+## The height and reach of a fighter whose profile gives none (D584).
+const DEFAULT_HEIGHT_CM: int = 178
+const DEFAULT_REACH_CM: int = 180
 ## Chance per free tick to lead with something (FighterAI.lead_rate): about one lead
 ## every 7 s, with combinations, counters and meeting advances on top.
 const DEFAULT_WORK_RATE: float = 0.015
@@ -81,8 +84,12 @@ var tells: Array = []
 var combos: Array[String] = []
 ## How much later (or sooner) he panics than his Composure says: Ice in the veins, Fragile (NERVE).
 var nerve: float = 0.0
-## The rest of the profile (docs/09 fighter@1): frame, stance, personality, gifts and
-## flaws. Kept for the world and saves; of the gifts and flaws the fight reads only NERVE's.
+## His height and reach, which count in a fight (docs/01 §52, D584, D585). A profile that gives none
+## is the same size as everyone else.
+var height_cm: int = DEFAULT_HEIGHT_CM
+var reach_cm: int = DEFAULT_REACH_CM
+## The rest of the profile (docs/09 fighter@1): stance, personality, gifts and flaws. Kept for the
+## world and saves; of the gifts and flaws the fight reads only NERVE's.
 var profile: Dictionary = {}
 
 ## Where they stand in the cage, in metres from the centre (Octagon).
@@ -286,6 +293,9 @@ static func from_profile(p: Dictionary) -> FighterState:
 	f.hunts = tend.get("hunts", {}).duplicate()
 	f.tells = p.get("tells", []).duplicate(true)
 	f.combos.assign(p.get("combos", []))
+	var frame: Dictionary = p.get("frame", {})
+	f.height_cm = int(frame.get("height_cm", DEFAULT_HEIGHT_CM))
+	f.reach_cm = int(frame.get("reach_cm", DEFAULT_REACH_CM))
 	f.profile = p
 	for trait_id: Variant in Array(p.get("gifts", [])) + Array(p.get("flaws", [])):
 		f.nerve += float(NERVE.get(trait_id, 0.0))

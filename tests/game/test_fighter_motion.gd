@@ -153,3 +153,32 @@ func test_the_fitted_support_foot_pivots_at_its_own_forefoot() -> void:
 				assert_lt(figure.body._world_at(bone).distance_to(wanted), 0.045, action + " pivots about its fitted forefoot")
 			assert_eq(supports, 1, action + " has one planted supporting foot")
 			assert_eq(figure.motion.swing, -1, action + " keeps the supporting foot down")
+
+
+func test_the_foot_he_kicks_off_hops_after_him_when_he_leaves_it_behind() -> void:
+	var motion := FighterMotion.new()
+	var goals: Array[Vector3] = [Vector3(0, 0, -0.2), Vector3(0, 0, 0.2)]
+	var one: Array[bool] = [true, false]
+	motion.update(goals, one, 1.0 / 30.0)
+	var furthest: float = 0.0
+	for n in 30:  # Carried half a metre along while the other leg is up (D604).
+		goals = [goals[0] + Vector3(0.02, 0, 0) if n < 25 else goals[0], goals[1]]
+		motion.update(goals, one, 1.0 / 30.0)
+		furthest = maxf(furthest, motion.feet[0].distance_to(goals[0]))
+		assert_lt(motion.feet[0].y, 0.05, "a low hop")
+	assert_lt(furthest, 0.45, "never into the splits")
+	assert_lt(motion.feet[0].distance_to(goals[0]), 0.26, "back under him")
+
+
+func test_a_man_rushing_forward_keeps_his_feet_under_him() -> void:
+	var motion := FighterMotion.new()
+	var goals: Array[Vector3] = [Vector3(0, 0, -0.2), Vector3(0, 0, 0.2)]
+	var both: Array[bool] = [true, true]
+	motion.update(goals, both, 1.0 / 30.0)
+	var furthest: float = 0.0
+	for n in 40:
+		goals = [goals[0] + Vector3(0.09, 0, 0), goals[1] + Vector3(0.09, 0, 0)]  # 2.7 m a second.
+		motion.update(goals, both, 1.0 / 30.0)
+		for i in 2:
+			furthest = maxf(furthest, motion.feet[i].distance_to(goals[i]))
+	assert_lt(furthest, 0.75)

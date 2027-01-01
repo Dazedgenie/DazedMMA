@@ -60,6 +60,14 @@ const STOPPABLE_PHASES: Array[String] = ["telegraph", "windup", "active"]
 ## Hitting someone mid-commitment (wind-up or recovery, docs/01 §5) is a counter.
 const COUNTER_PHASES: Array[String] = ["windup", "recovery"]
 const COUNTER_BONUS: float = 0.10
+## Reach and height on the feet (docs/01 §52, D584, D585), added to the odds per centimetre between the two,
+## each up to SIZE_CAP: a longer man lands more from long and mid range and a shorter one more inside; a
+## taller man's head is harder to reach (and his easier), and a shorter man gets in under him to shoot.
+const REACH_PER_CM: float = 0.005
+const REACH_INSIDE_PER_CM: float = 0.002
+const HEIGHT_HEAD_PER_CM: float = 0.001
+const HEIGHT_SHOT_PER_CM: float = 0.002
+const SIZE_CAP: float = 0.08
 const COUNTER_DAMAGE: float = 1.3
 ## Seeing it coming (D519, docs/01 §49): this much between the odds of a move the other man read in time and of one he
 ## didn't. A man of average Fight IQ reads just often enough for the two to come out even.
@@ -1840,7 +1848,26 @@ func odds_breakdown(i: int, id: String, ahead: int = 0) -> OddsBreakdown:
 	var f: FighterState = fighters[i]
 	if f.combo_step > 0 and f.combo_id != "" and f.action_id == id and action.category == "strike":
 		_combo_bonuses(i, action, b)
+	if situation.is_standing() and (action.category == "strike" or action.category == "takedown"):
+		_size_bonuses(i, action, b)
 	return b.settle()
+
+
+## What the two men's reach and height do for this strike or shot (D584, D585).
+func _size_bonuses(i: int, action: Dictionary, b: OddsBreakdown) -> void:
+	var longer: float = float(fighters[i].reach_cm - fighters[1 - i].reach_cm)
+	var taller: float = float(fighters[i].height_cm - fighters[1 - i].height_cm)
+	if action.category == "takedown":
+		_add_size(b, "height", -taller * HEIGHT_SHOT_PER_CM)
+		return
+	_add_size(b, "reach", -longer * REACH_INSIDE_PER_CM if band() == Octagon.BAND_POCKET else longer * REACH_PER_CM)
+	if action.strike.target == "head":
+		_add_size(b, "height", taller * HEIGHT_HEAD_PER_CM)
+
+
+static func _add_size(b: OddsBreakdown, bonus_name: String, value: float) -> void:
+	if value != 0.0:
+		b.add_bonus(bonus_name, clampf(value, -SIZE_CAP, SIZE_CAP))
 
 
 ## A move after the first of a combination (D133): it may change levels, and the opponent

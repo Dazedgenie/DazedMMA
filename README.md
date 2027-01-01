@@ -49,4 +49,7 @@ childhood vignettes come with the vertical slice (Phase 2).
 - [GUT](https://github.com/bitwes/Gut), the test framework (MIT licence, `addons/gut/`).
 - [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed), the display font (SIL Open Font License 1.1, `ui/fonts/OFL.txt`).
 - [DejaVu Sans](https://dejavu-fonts.github.io/), the fallback for symbols such as arrows (Bitstream Vera licence, `ui/fonts/DejaVu-LICENSE.txt`).
+- The fighters' standing moves are cut from recorded motion: [Booca All Sports](https://github.com/marcohildebrandmh-ops/booca-all-sports)
+  by Marco Hildebrand ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and the Carnegie Mellon University
+  Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu, funded by NSF EIA-0196217): `game/motion/CREDITS.md`.
 - The strike sounds are made in code; there are no recorded sounds.

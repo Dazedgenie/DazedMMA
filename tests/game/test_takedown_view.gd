@@ -111,8 +111,11 @@ func test_a_stuffed_shot_goes_back_to_the_clinch() -> void:
 	_doing(sim, 0, "double_leg", "active", 0.4)
 	_frames(view, 1)
 	_stopped(view, sim, 0, "double_leg", "defended")
-	assert_true(view._takedown.is_empty())
-	_frames(view, 1)
+	assert_eq(String(view._takedown.state), "stopped", "the stuff is shown first (D600)")
+	_frames(view, 6)
+	assert_gt(_pelvis(view, 1).distance_to(_pelvis(view, 0)), 0.8, "blue's hips are back out of his reach")
+	_frames(view, 24)
+	assert_true(view._takedown.is_empty(), "then tied up again")
 	assert_true(view.rig_clinch(sim), "the clinch from the rig again while he gets over it")
 	assert_false(view._clinch_last.is_empty())
 
@@ -129,8 +132,11 @@ func test_a_sprawl_puts_the_shooter_on_his_knees_under_it_until_his_move_is_over
 	assert_lt(_pelvis(view, 0).y, 0.5, "red down on his knees")
 	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "blue on top of him")
 	sim.fighters[0].clear_action()
-	_frames(view, 1)
-	assert_true(view._takedown.is_empty(), "back up when his move is over")
+	_frames(view, 8)
+	assert_eq(String(view._takedown.state), "stopped", "let up when his move is over")
+	assert_gt(_pelvis(view, 1).y, 0.7, "blue's feet are back under him first")
+	_frames(view, 24)
+	assert_true(view._takedown.is_empty(), "back in the clinch")
 
 
 func test_the_hip_throw_goes_feet_over_the_top_and_lands_him_beyond_the_thrower() -> void:
@@ -218,6 +224,8 @@ func test_either_corner_starts_throws_from_the_existing_clinch_pose() -> void:
 			var setup := _clinch()
 			var sim: FightSim = setup[0]
 			var view: ArenaView = setup[1]
+			view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+			view._process(1.0)
 			sim.set_grips([owner, owner])
 			_frames(view, 30)
 			var hips: Array[Vector3] = [_pelvis(view, 0), _pelvis(view, 1)]

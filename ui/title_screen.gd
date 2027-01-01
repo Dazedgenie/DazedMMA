@@ -13,6 +13,8 @@ signal load_pressed
 signal quick_fight_pressed
 signal quit_pressed
 
+## Who recorded the fighters' moves (D610).
+const MOTION_CREDIT := "Motion: Booca All Sports by Marco Hildebrand (CC BY 4.0),\nmocap.cs.cmu.edu. Cut and adapted."
 const BACKGROUND := Color(0.06, 0.07, 0.09)
 const RED_CORNER := Color("#ff6b6b")
 const TEXT := Color("#e9ecef")
@@ -105,6 +107,10 @@ func _init() -> void:
 	column.add_child(quick_note)
 	_quit = _add_button(column, "Quit", func() -> void: quit_pressed.emit())
 	_quit.visible = not OS.has_feature("web")
+	var credit := FightNightCard._label(13, DIM)  # The licence asks for it (D610, game/motion/CREDITS.md).
+	credit.name = "MotionCredit"
+	credit.text = MOTION_CREDIT
+	column.add_child(credit)
 
 
 ## The strip behind the menu: BACKGROUND, solid for the menu's width, then fading out to the right over the picture.

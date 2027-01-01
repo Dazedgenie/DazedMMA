@@ -4760,7 +4760,7 @@ but grapplers paid for every repeated shot), and 20 points with the average man'
 
 Tests: `tests/sim/fight/test_seen_coming.gd`.
 
-## 50. Styles that fight like themselves (D570–D579)
+## 50. Styles that fight like themselves (D570–D578)
 
 Kyle asked for research on each MMA discipline to make the fight AI better (2026-12-28; report:
 https://claude.ai/artifact/EqayG9mTGEg7Sbt2SwBHz9), then picked **styles that fight like themselves** as what it should
@@ -5004,3 +5004,39 @@ the jab and used less.
 **To change it:** `data/fighters/*.json` (`tendencies.actions`, `tendencies.hunts`, `style`, `techniques`, `combos`),
 `data/actions/body_block.json` and `body_jab.json`, and the constants named above in `sim/fight/fighter_ai.gd`. After
 changing moves, rebuild `data/ai/move_worth.json` (§48.3) and re-pin the golden fights (§2.2).
+
+## 52. Reach and height (D584–D586)
+The last change from the discipline research. Every fighter has a height and a reach, but until now a fight never read
+them. Kyle asked for them to count, with a clear but modest edge. An edge for left-handers is left for a change of its
+own (Kyle's pick).
+
+### 52.1 What counts
+Added to the chance to land, per centimetre of difference between the two men. It applies only on the feet, at range:
+nothing changes in the clinch or on the ground.
+
+| | Who gains | Per cm | Constant |
+|---|---|---|---|
+| Reach, from long and mid range | the longer man, with every strike (the other loses the same) | 0.5% | `REACH_PER_CM` |
+| Reach, in the pocket | the shorter man, with every strike | 0.2% | `REACH_INSIDE_PER_CM` |
+| Height, strikes to the head | the taller man, who is also harder to hit there | 0.1% | `HEIGHT_HEAD_PER_CM` |
+| Height, takedowns shot from range | the shorter man | 0.2% | `HEIGHT_SHOT_PER_CM` |
+
+Each is capped at 8% (`SIZE_CAP`). A fighter whose file gives no frame counts as 178 cm with a 180 cm reach.
+
+### 52.2 What it's worth
+The same fighter in both corners, one made bigger than the other, over eight styles (960 fights, so about ±3 points):
+
+| The bigger man has | He wins |
+|---|---|
+| 10 cm more reach | 56% |
+| 10 cm more reach and 10 cm more height | 60% |
+
+Counter-strikers gain the most (about 76% with the reach alone): their fights are long, at range and go to the judges,
+so a small edge on every punch adds up. Wrestlers and jiu-jitsu fighters gain almost nothing.
+
+### 52.3 Tried and left out
+Having the longer man also stand further off. Whoever wanted more room was the one backing away, so he was cut off
+and lost: the longer man won only 35%.
+
+**To change it:** the five constants above in `sim/fight/fight_sim.gd`. A change alters fights, so re-pin the golden
+fights (§2.2).

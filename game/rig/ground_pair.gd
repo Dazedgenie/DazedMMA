@@ -51,6 +51,23 @@ const STRIKE_LEAN: float = 14.0
 const COCKED := [0.16, 0.06, 0.1]
 
 
+## The stopped poses (D607): what changes from each position held, the man on top "a" kneeling up, "b" lying there.
+const STOPPED := {
+	"full_guard": {"a": {"lean": 4, "bend": [6, 0, 0], "head": [-14, 0]},
+		"b": {"hand_l": {"at": [0.46, 0.06, -0.3], "pole": [1, 0, 0.3]}, "hand_r": {"to": "b.head", "off": [0.0, 0.0, -0.12], "pole": [-1, -0.2, 0.0]},
+			"foot_l": {"at": [0.36, ANKLE, 0.6], "pole": [0.4, 0.4, -1]}, "foot_r": {"at": [-0.36, ANKLE, 0.6], "pole": [-0.4, 0.4, -1]}, "root": [0.0, 0.14, 0.0], "lean": 270, "bend": [-4, 0, 0], "head": [14, 0]}},
+	"half_guard": {"a": {"root": [-0.1, 0.46, 0.12], "lean": 6, "bend": [6, 0, 0], "head": [-14, 0]},
+		"b": {"hand_l": {"at": [0.46, 0.06, -0.3], "pole": [1, 0, 0.3]}, "hand_r": {"to": "b.head", "off": [0.0, 0.0, -0.12], "pole": [-1, -0.2, 0.0]}}},
+	"side_control": {"a": {"root": [-0.62, 0.48, -0.26], "lean": 6, "bend": [6, 0, 0], "head": [-14, 0]},
+		"b": {"hand_r": {"to": "b.head", "off": [0.0, 0.0, -0.12], "pole": [-1, -0.2, 0.0]}}},
+	"mount": {"a": {"root": [0.0, 0.46, 0.0], "lean": 2, "bend": [6, 0, 0], "head": [-14, 0]},
+		"b": {"hand_l": {"at": [0.46, 0.06, -0.3], "pole": [1, 0, 0.3]}, "hand_r": {"to": "b.head", "off": [0.0, 0.0, -0.12], "pole": [-1, -0.2, 0.0]}}},
+	"crucifix": {"a": {"root": [-0.62, 0.48, -0.46], "turn": 270, "lean": 6, "bend": [6, 0, 0], "head": [-14, 0],
+			"foot_l": {"at": [-0.98, ANKLE, -0.66], "pole": [0, -0.3, -1], "flat": 0.0}, "foot_r": {"at": [-1.0, ANKLE, -0.24], "pole": [0, -0.3, -1], "flat": 0.0}},
+		"b": {"hand_r": {"to": "b.head", "off": [0.0, 0.0, -0.12], "pole": [-1, -0.2, 0.0]}}},
+}
+
+
 ## The pair pose for one moment on the ground in `where` (POSITIONS):
 ## `grips` (ArenaView.ground_grips_now): {wrists: how many of the top man's wrists the man underneath holds (0–2),
 ## collar: he holds the collar tie, underhook: he has the half-guard underhook, crossface: the top man took it
@@ -107,6 +124,20 @@ static func build(where: String, grips: Dictionary = {}, posture: bool = false, 
 	if far > 0.0 and SIDE_POSITIONS.has(where):
 		pair = ClinchPair.mirror(pair)
 	return {"pair": pair, "kind": where}
+
+
+## The fight stopped on the ground (D607): the man on top lets go and kneels up off him with his hands on his thighs, as
+## the referee takes him off; the man underneath lies there, one hand over his face. `far` as in build.
+static func stopped(where: String, far: float = -1.0) -> Dictionary:
+	if not STOPPED.has(where):
+		return {}
+	var pair: Dictionary = base(where).duplicate(true)
+	pair.a.merge((STOPPED[where].a as Dictionary).duplicate(true), true)
+	pair.b.merge((STOPPED[where].b as Dictionary).duplicate(true), true)
+	for side: String in ["l", "r"]:
+		var out: float = -1.0 if side == "l" else 1.0
+		pair.a["hand_" + side] = {"to": "a.thigh_" + side, "off": [0.0, 0.06, -0.06], "pole": [out, -0.2, 0.4]}
+	return ClinchPair.mirror(pair) if far > 0.0 and SIDE_POSITIONS.has(where) else pair
 
 
 ## Each position held with no grips, the man on top "a".
@@ -175,8 +206,8 @@ static func strike(pair: Dictionary, action: String, letter: String, where: Stri
 		# A short upper arm needs the shoulder over the target, not a punch's distant posture.
 		match where:
 			"full_guard":
-				landed.a.lean = 62.0
-				landed.a.root[2] -= 0.16
+				landed.a.lean = 64.0
+				landed.a.root[2] -= 0.17
 			"mount":
 				landed.a.root[2] -= 0.10
 				landed.a.lean = 78.0
@@ -228,8 +259,8 @@ static func roll_path(from: Dictionary, from_frame: Transform3D, to: Dictionary,
 			key[0] = ClinchPair.swap(key[0])
 	var ends := TakedownPair.chain([[_short_leans(from), from_frame], [_short_leans(landing), to_frame]])
 	var angle := 45.0
-	var offset := 0.06
-	var rise := 0.18
+	var offset := 0.16
+	var rise := -0.05
 	match position:
 		"half_guard":
 			angle = -50.0

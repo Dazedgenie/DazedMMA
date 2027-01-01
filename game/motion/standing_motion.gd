@@ -151,7 +151,7 @@ func pose(figure: FighterFigure, sim: FightSim, i: int, fraction: float, delta: 
 	_walk(stand.origin, delta)
 	var out: Dictionary = MotionTakes.pose_for(body, _stance(f, figure, i), stand)
 	_lean(body, out, stand, _stance_pulls(f, figure), true)
-	_follow_move(sim, f, fraction, delta)
+	_follow_move(sim, f, fraction, delta, figure.stopped >= 0.0)
 	if not _leaving.is_empty():
 		out = _play(body, out, stand, _leaving, Vector3.INF, {})
 	var reach := {}
@@ -215,14 +215,14 @@ func _walk(at: Vector3, delta: float) -> void:
 	_travel = _travel.lerp(going, 1.0 - exp(-12.0 * delta))
 
 
-## Keeps up with the move the fight has him in: how far through its recording he is and how much of it shows.
-func _follow_move(sim: FightSim, f: FighterState, fraction: float, delta: float) -> void:
+## Keeps up with the move the fight has him in (none once it's `over`): how far through its recording he is and how much of it shows.
+func _follow_move(sim: FightSim, f: FighterState, fraction: float, delta: float, over: bool) -> void:
 	if not _leaving.is_empty():
 		_leaving.time += delta
 		_leaving.share = float(_leaving.share) - delta / FADE
 		if float(_leaving.share) <= 0.0:
 			_leaving = {}
-	var id: String = f.action_id if MOVES.has(f.action_id) else ""
+	var id: String = f.action_id if MOVES.has(f.action_id) and not over else ""
 	var done: float = 0.0
 	if id != "":
 		var into: float = clampf(sim.phase_ticks(f, id, f.phase) - f.phase_ticks_left + fraction, 0.0, maxf(1.0, sim.phase_ticks(f, id, f.phase)))
@@ -436,7 +436,12 @@ func _hurt(sim: FightSim, f: FighterState, figure: FighterFigure, i: int, delta:
 		want.arm_lead = 0.3
 		want.arm_rear = 0.3
 		want.lean = float(want.lean) + 0.2
-	var k: float = 1.0 - exp(-REACT_SPEED * delta)
+	if figure.stopped >= 0.0:  # The fight's been stopped on the feet (D606).
+		var rest: Dictionary = FighterFigure._rest_pose()
+		var ends: Dictionary = FighterFigure.stopped_pose(figure.stopped_winner, figure.stopped)
+		for key: String in ["arm_lead", "arm_rear", "lean", "hip_y"]:
+			want[key] = float(ends[key]) - float(rest[key])
+	var k: float = 1.0 - exp(-(REACT_SPEED if figure.stopped < 0.0 else FighterFigure.STOPPED_SPEED) * delta)
 	for key: String in want:
 		_added[key] = lerpf(float(_added.get(key, 0.0)), want[key], k)
 	return _added

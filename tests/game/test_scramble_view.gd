@@ -86,6 +86,7 @@ func test_a_takedown_that_half_works_carries_on_into_the_scramble_where_it_left_
 	var setup: Array = _watched("standing", 0, Vector2(0.4, 0.6), Vector2(-0.4, 0.6))
 	var sim: FightSim = setup[0]
 	var view: ArenaView = setup[1]
+	view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
 	_doing(sim, 0, "double_leg", "active", 0.5)
 	_frames(view, 1)
 	assert_eq(String(view._takedown.get("move", "")), "double_leg", "the shot from range")
@@ -192,10 +193,137 @@ func test_a_stopped_get_up_goes_back_into_the_guard() -> void:
 	_doing(sim, 1, "get_up", "active", 0.5)
 	_frames(view, 1)
 	assert_false(view._takedown.is_empty())
+	var was: Vector3 = _pelvis(view, 1)
 	_stopped(view, sim, 1, "get_up", "defended")
 	_frames(view, 1)
+	assert_eq(String(view._takedown.state), "hauled", "pulled back down (D603)")
+	assert_lt(was.distance_to(_pelvis(view, 1)), 0.1, "from where he'd got to")
+	_frames(view, 24)
 	assert_true(view._takedown.is_empty())
 	assert_true(view.rig_ground(sim), "the guard from the rig while he gets over it")
+	assert_lt(_head(view, 1).y, 0.6, "on his back again")
+
+
+func test_pulled_down_off_the_fence_he_lies_with_his_head_to_it() -> void:
+	var fence: float = Octagon.APOTHEM
+	var setup: Array = _watched("full_guard", 0, Vector2(fence - 1.0, 0.0), Vector2(fence - 0.4, 0.0))
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	assert_gt(_head(view, 1).x, _pelvis(view, 1).x + 0.2, "taken down there too: his head to the fence")
+	_doing(sim, 1, "get_up", "active", 0.99)
+	_frames(view, 1)
+	var was: Vector3 = _head(view, 1)
+	_stopped(view, sim, 1, "get_up", "defended")
+	for n in 24:
+		_frames(view, 1)
+		assert_lt(was.distance_to(_head(view, 1)), 0.25, "frame %d: he isn't spun round" % n)
+		was = _head(view, 1)
+	assert_true(view._takedown.is_empty())
+	assert_lt(_head(view, 1).y, 0.6, "down")
+	assert_gt(_head(view, 1).x, _pelvis(view, 1).x + 0.2, "his head still to the fence")
+	assert_lt(_head(view, 1).x, fence, "inside it")
+
+
+func test_getting_up_in_the_middle_of_a_sweep_keeps_the_man_who_won_it_on_top() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_won(view, sim, 1, "sweep", PositionLibrary.SUCCESS)
+	assert_eq(sim.situation.roles.find(PositionLibrary.TOP), 1, "swept: the man underneath comes up on top")
+	_frames(view, 50)  # Nearly over: he's up on top.
+	assert_false(view._roll.is_empty(), "the sweep still finishing")
+	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "on top")
+	var was: Array[Vector3] = [_hips(view, 0), _hips(view, 1)]
+	sim.fighters[1].clear_action()
+	_doing(sim, 0, "get_up", "telegraph", 0.1)
+	for n in 8:
+		_frames(view, 1)
+		assert_eq(int(view._takedown.a), 1, "the man on top is still on top")
+		for i in 2:
+			assert_lt(was[i].distance_to(_hips(view, i)), 0.2, "frame %d: no one is swapped round" % n)
+			was[i] = _hips(view, i)
+	assert_true(view._roll.is_empty(), "and the sweep isn't picked up again afterwards")
+
+
+func test_punching_straight_out_of_a_sweep_hurries_the_roll_through_first() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_won(view, sim, 1, "sweep", PositionLibrary.SUCCESS)
+	_frames(view, 10)
+	sim.fighters[1].clear_action()
+	_doing(sim, 1, "ground_punch", "telegraph", 0.1)
+	_frames(view, 3)
+	assert_false(view._roll.is_empty(), "still rolling over (D605), not snapped on top")
+	_doing(sim, 1, "ground_punch", "active", 0.5)
+	var last: Array[Vector3] = [_head(view, 0), _head(view, 1)]
+	for n in int(ArenaView.ROLL_HURRY * 30.0):
+		_frames(view, 1)
+		for i in 2:
+			assert_lt(_head(view, i).distance_to(last[i]), 0.3, "nobody whipped round, even with the punch landing")
+			last[i] = _head(view, i)
+	assert_true(view._roll.is_empty(), "over in time for the punch")
+	assert_gt(_pelvis(view, 1).y, _pelvis(view, 0).y, "and on top")
+
+
+func test_pushed_in_off_the_fence_they_are_let_back_at_a_walk() -> void:
+	var fence: float = Octagon.APOTHEM
+	var setup: Array = _watched("full_guard", 0, Vector2(fence - 0.6, 0.0), Vector2(fence - 0.1, 0.0))
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	var start: float = view._cage_held.x - 0.3  # Pushed further in than they need now.
+	view._cage_held = Vector2(start, 0.0)
+	_frames(view, 1)
+	var held: float = view._cage_held.x
+	assert_almost_eq(held, start + ArenaView.CAGE_LET_BACK / 30.0, 0.01)
+	_frames(view, 1)
+	assert_gt(view._cage_held.x, held, "back toward the wire a little at a time")
+
+
+func test_getting_up_the_moment_he_lands_is_drawn_from_the_rig() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	view._ground_last = []  # The landing has only just ended.
+	view._ground_key = ""
+	_doing(sim, 1, "get_up", "telegraph", 0.1)
+	_frames(view, 1)
+	assert_eq(String(view._takedown.get("action", "")), "get_up")
+
+
+func test_up_somewhere_else_they_walk_and_circle_back_to_where_the_fight_has_them() -> void:
+	var setup: Array = _watched("full_guard")
+	var sim: FightSim = setup[0]
+	var view: ArenaView = setup[1]
+	_doing(sim, 1, "get_up", "active", 0.99)
+	_frames(view, 1)
+	_won(view, sim, 1, "get_up", PositionLibrary.SUCCESS)
+	sim.fighters[0].pos = Vector2(-1.6, 0.0)  # On the other side of him, a metre away.
+	sim.fighters[1].pos = Vector2(-0.6, 0.0)
+	view.driver._snap()
+	var closest: float = INF
+	for n in 90:
+		var was: Array[Vector3] = [_hips(view, 0), _hips(view, 1)]
+		_frames(view, 1)
+		if view._takedown.is_empty():
+			closest = minf(closest, _hips(view, 0).distance_to(_hips(view, 1)))
+			for i in 2:
+				assert_lt(was[i].distance_to(_hips(view, i)), 0.27, "frame %d: no one slides" % n)  # The fight at 2x, as it plays.
+	assert_gt(closest, 0.4, "round each other, not through")
+	assert_almost_eq(view._stand_turn, 0.0, 0.001)
+	assert_eq(view._stand_shift, Vector2.ZERO, "back where the fight has them")
+
+
+func test_the_two_drawn_after_getting_up_keep_their_distance() -> void:
+	var spots: Array[Vector2] = [Vector2(1, 0), Vector2(0, 0)]
+	var drawn: Array[Vector2] = ArenaView.stood_up(spots, Vector2(0.5, 0.2), PI)
+	assert_almost_eq(drawn[0].distance_to(drawn[1]), 1.0, 0.001)
+	assert_almost_eq(drawn[0].x, 0.5, 0.001, "on the other's side, moved over")
+	assert_eq(ArenaView.stood_up(spots, Vector2.ZERO, 0.0), spots)
+
+
+func _hips(view: ArenaView, i: int) -> Vector3:
+	return view.figures[i].body.hips_at()
 
 
 func test_standing_up_from_the_top_leaves_him_down() -> void:
@@ -248,8 +376,10 @@ func test_a_sprawl_on_a_shot_from_range_puts_him_on_his_knees() -> void:
 	assert_eq(String(view._takedown.state), "sprawl")
 	assert_lt(_pelvis(view, 0).y, 0.5, "red down on his knees")
 	sim.fighters[0].clear_action()
-	_frames(view, 1)
-	assert_true(view._takedown.is_empty(), "back up when his move is over")
+	_frames(view, 8)
+	assert_eq(String(view._takedown.state), "stopped", "let up when his move is over (D600)")
+	_frames(view, 24)
+	assert_true(view._takedown.is_empty(), "both back in their stances")
 
 
 func test_the_catch_kick_single_holds_the_leg_he_kicked_with() -> void:

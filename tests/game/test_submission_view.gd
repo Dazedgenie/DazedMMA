@@ -45,6 +45,8 @@ func test_a_hold_is_posed_from_the_rig_where_it_was_locked_from() -> void:
 	var setup: Array = _watched("mount")
 	var sim: FightSim = setup[0]
 	var view: ArenaView = setup[1]
+	view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+	view._process(1.0)
 	var mount: Transform3D = view._ground_frame
 	_lock(sim, 0, "armbar")
 	_frames(view, 2)
