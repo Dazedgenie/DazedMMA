@@ -455,6 +455,12 @@ func pose_trunk(pose: Dictionary) -> void:
 	_follow_trunk(pose, pose.pelvis_at, skeleton.global_transform.affine_inverse())
 
 
+## Tips his neck, head and all, by `angle` round the world `axis`: the last touch after settle, not eased from (D614).
+func tip_neck(axis: Vector3, angle: float) -> void:
+	var neck: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(_ids["Neck"])
+	_set_world("Neck", Transform3D(Basis(axis, angle) * neck.basis, neck.origin), skeleton.global_transform.affine_inverse())
+
+
 ## Poses the body as `rig` stands now (call after FighterRig.pose_pair).
 func follow(rig: FighterRig) -> void:
 	var pose := {}
@@ -986,6 +992,8 @@ func _level_buried_toes() -> void:
 ## The other man's trunk, the line from his hips to his chest in the world (set each frame before settle; empty
 ## when there's no one to keep out of). Used to route complete limb segments around it (D397, D425).
 var avoid: Array[Vector3] = []
+## How much of the other man's trunk radius a recorded leg may be inside before it's turned out of him.
+const RECORDED_GRAZE: float = 0.7
 var moving_grips: bool = false
 
 
@@ -1009,7 +1017,9 @@ func _keep_out() -> void:
 		var root: Vector3 = _world_at(upper)
 		var middle: Vector3 = _world_at(lower)
 		var tip: Vector3 = _world_at(end)
-		if FighterRig.limb_clearance(root, middle, tip, avoid) >= FighterRig.TRUNK_RADIUS:
+		# A recorded guard's legs (D613) lie close round him: turning a knee that only grazes him would fling it across.
+		var room: float = RECORDED_GRAZE if recorded and limb[4] != "arm" else 1.0
+		if FighterRig.limb_clearance(root, middle, tip, avoid) >= FighterRig.TRUNK_RADIUS * room:
 			continue
 		var tip_turn: Basis = (skeleton.global_transform.basis * skeleton.get_bone_global_pose(_ids[end]).basis).orthonormalized()
 		var to: Vector3 = FighterRig.out_of(tip, avoid[0], avoid[1])

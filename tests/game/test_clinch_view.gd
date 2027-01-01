@@ -12,6 +12,15 @@ func before_all() -> void:
 	_roster = FighterLibrary.load_dir()
 
 
+## These check the rig's own clinch, still used where a move has no recording (D614).
+func before_each() -> void:
+	FighterFigure.RECORDED = false
+
+
+func after_each() -> void:
+	FighterFigure.RECORDED = true
+
+
 ## A watched clinch with `grips`, both men idle.
 func _clinch(grips: Array[int]) -> Array:
 	var sim := FightSim.new(3, _roster.make_pair("wrestler", "kicker"), _actions)

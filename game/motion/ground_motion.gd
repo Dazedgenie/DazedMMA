@@ -20,7 +20,7 @@ const HOLDS := {
 ## How fast a hold is gone over, in the recording's seconds a second.
 const HOLD_RATE: float = 0.35
 ## Breathing and shifting his weight while they hold it: degrees of lean, the man on top's and the other's, and how fast.
-const BREATH: Array[float] = [2.2, 1.2]
+const BREATH: Array[float] = [2.2, 1.8]
 const BREATH_SPEED: float = 2.3
 ## The moves from one position to the next, by "before>after" and, when the man underneath comes up on top, "!": the
 ## recording, its seconds, and which of its men is on top before.
@@ -30,7 +30,6 @@ const ROLLS := {
 	"full_guard>side_control!": {"move": "scissor_sweep", "from": 0.8, "to": 3.3, "top": 1},
 	"mount>full_guard!": {"move": "bridge", "from": 0.7, "to": 2.7, "top": 1},
 	"full_guard>side_control": {"move": "guard_pass", "from": 1.5, "to": 3.5, "top": 0, "ends": "side_control"},
-	"half_guard>side_control": {"move": "guard_pass", "from": 2.1, "to": 3.5, "top": 0, "ends": "side_control"},
 }
 ## The submissions, by SubmissionPair's TAPS key: the recording, its seconds loose and tight, which of its men has the
 ## hold, and for one on the ground which is underneath.
@@ -50,24 +49,27 @@ const SUB_ROCK_SPEED: float = 1.9
 ## The ground punch, the man on top's right hand from the guard: seconds it starts, is cocked and lands, and a calm
 ## moment to measure the swing from, so it can be thrown from any position.
 const SWING := {"move": "ground_punches", "calm": 3.3, "from": 0.35, "cocked": 0.95, "lands": 1.25}
-## Where each strike lands ("head" or "belly") and with what; `soft`: how much of the swing's wind-up it has.
+## Where each strike lands (POINTS) and with what; `soft`: how much of the swing's wind-up it has.
 const STRIKES := {
-	"ground_punch": {"to": "head", "soft": 1.0},
-	"hammerfist": {"to": "head", "soft": 1.0},
-	"posture_bomb": {"to": "head", "soft": 1.0, "sit": 14.0},
+	"ground_punch": {"to": "face", "soft": 1.0},
+	"hammerfist": {"to": "face", "soft": 1.0},
+	"posture_bomb": {"to": "face", "soft": 1.0, "sit": 14.0},
 	"ground_body_punch": {"to": "belly", "soft": 0.7},
-	"ground_elbow": {"to": "head", "soft": 0.6, "elbow": true},
+	"ground_elbow": {"to": "face", "soft": 0.6, "elbow": true},
 }
 const BOTTOM_STRIKES := {
-	"bottom_punch": {"to": "head"},
-	"bottom_elbow": {"to": "head", "elbow": true},
+	"bottom_punch": {"to": "face"},
+	"bottom_elbow": {"to": "face", "elbow": true},
 }
 ## From the middle of what's hit to the wrist or the elbow hitting it (metres).
-const FIST_OFF := {"head": 0.2, "belly": 0.14}
-const ELBOW_OFF: float = 0.12
+const FIST_OFF := {"face": 0.13, "belly": 0.14}
+const FIST_ON_GLOVE: float = 0.16
+const ELBOW_OFF: float = 0.07
 ## The most a man leans further in to reach what he's hitting (degrees), and the steps it's found in.
-const REACH_MOST: float = 54.0
+const REACH_MOST: float = 66.0
 const REACH_STEP: float = 6.0
+## How far apart the middles of their heads stay (metres).
+const HEADS_APART: float = 0.27
 ## Posturing up, and a collar tie pulling him down, degrees off or onto his lean.
 const POSTURE: float = 16.0
 const COLLAR: float = 24.0
@@ -75,6 +77,7 @@ const COLLAR: float = 24.0
 ## Points on a man to hold: [joint or "pelvis", his part it turns with, offset].
 const POINTS := {
 	"head": ["Head", "head", Vector3(0, 0.1, -0.02)],
+	"face": ["Head", "head", Vector3(0, 0.07, -0.08)],
 	"nape": ["Neck", "neck", Vector3(0, 0.07, 0.08)],
 	"neck": ["Neck", "neck", Vector3(0, 0.05, -0.05)],
 	"sternum": ["Neck", "chest", Vector3(0, -0.2, -0.14)],
@@ -126,6 +129,7 @@ static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transfor
 	var flipped: bool = SIDED.has(String(h.move)) and far < 0.0
 	var stand: Transform3D = room(move, 1 - int(h.top), h.from, frame, grown, flipped)
 	var men: Array[Dictionary] = both(move, h.top, time, stand, grown, flipped)
+	plant(men, both(move, h.top, h.from, stand, grown, flipped))
 	if h.has("chin"):
 		_chin(men[0], h.chin)
 	for i in 2:  # Together it's the whole weight shifting, so the two drift apart a little in time.
@@ -134,11 +138,12 @@ static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transfor
 		_lean(men[0], COLLAR, 0.3)
 	elif up:
 		_lean(men[0], -POSTURE, 0.0)
+	part_heads(bodies, men)
 	var struck: bool = not hit.is_empty()
 	var striker: int = int(hit.by) if struck else 0
 	bodies[1 - striker].follow_joints(men[1 - striker])
 	if struck and striker == 0:
-		_swing(bodies, men, hit)
+		_swing(bodies, men, hit, bool(grips.get("cover", false)))
 	elif struck:
 		_hit_up(bodies, men, hit)
 	else:
@@ -164,6 +169,7 @@ static func pose_roll(bodies: Array[SkinnedBody], r: Dictionary, t: float, from:
 	var men: Array[Dictionary] = both(move, top, time, stand, grown, flipped)
 	if HOLDS.has(r.get("ends", "")) and HOLDS[r.ends].has("chin"):
 		_chin(men[0], float(HOLDS[r.ends].chin) * smoothstep(0.6, 1.0, t))
+	part_heads(bodies, men)
 	for i in 2:
 		bodies[i].follow_joints(men[i])
 
@@ -205,7 +211,7 @@ static func pose_sub(bodies: Array[SkinnedBody], s: Dictionary, danger: float, c
 
 ## Ground and pound: the recorded swing put on the trunk and the striking arm of the man on top from wherever he is,
 ## landing on the man underneath.
-static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dictionary) -> void:
+static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dictionary, covered: bool) -> void:
 	var cut: Dictionary = STRIKES.get(hit.action, STRIKES.ground_punch)
 	var side: String = hit.letter
 	var share: float = hit.share
@@ -220,7 +226,7 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 			lands = 0.0
 		1:
 			time = lerpf(lerpf(SWING.from, SWING.cocked, cut.soft), SWING.lands, share)
-			lands = smoothstep(0.35, 1.0, share)
+			lands = share if bool(cut.get("elbow", false)) else smoothstep(0.0, 1.0, share)
 		_:
 			weight = 1.0 - share
 			lands = 1.0 - smoothstep(0.0, 0.6, share)
@@ -240,9 +246,14 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 		_lean(p, -float(cut.sit) * weight * (1.0 - lands), 0.0)
 	var target: Vector3 = point(bodies[1], men[1], cut.to)
 	var elbow: bool = bool(cut.get("elbow", false))
+	if covered and String(cut.to) == "face":  # Into the gloves over his face, the far one, so the arm goes over the near one.
+		var gloves: Array[Vector3] = [_cover(bodies[1], men[1], "l"), _cover(bodies[1], men[1], "r")]
+		var from: Vector3 = bodies[0].joint_at("LeftArm" if side == "l" else "RightArm")
+		target = gloves[0] if gloves[0].distance_to(from) > gloves[1].distance_to(from) else gloves[1]
 	var own: Dictionary = bodies[0].measure()
 	var arm: float = float(own.upper_arm) + float(own.forearm)
-	_lean_to(bodies[0], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + float(FIST_OFF[cut.to]), lands)
+	var off_it: float = FIST_ON_GLOVE if covered else float(FIST_OFF[cut.to])
+	_lean_to(bodies[0], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + off_it, lands)
 	var joint: String = "LeftArm" if side == "l" else "RightArm"
 	var shoulder: Vector3 = bodies[0].joint_at(joint)
 	var longer: float = arm / float(move.size.arm)
@@ -253,9 +264,9 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 	p["shoulder_" + side] = shoulder
 	if elbow:
 		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * ELBOW_OFF,
-			"fold": Basis(p.chest) * Vector3(0.0, 0.5, -0.6), "weight": lands, "shoulder_reach": true}
+			"fold": (shoulder - target).normalized() + Basis(p.chest) * Vector3(-0.5 if side == "r" else 0.5, 0.4, 0.0), "weight": lands, "shoulder_reach": true}
 	else:
-		var there: Vector3 = target + (shoulder - target).normalized() * float(FIST_OFF[cut.to])
+		var there: Vector3 = target + (shoulder - target).normalized() * off_it
 		p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(there, lands)
 	men[0] = p
 	bodies[0].follow_joints(p)
@@ -277,10 +288,10 @@ static func _hit_up(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dic
 			lands = 1.0 - share
 	var elbow: bool = bool(BOTTOM_STRIKES[hit.action].get("elbow", false))
 	var p: Dictionary = men[1].duplicate()
-	var target: Vector3 = point(bodies[0], men[0], "head")
+	var target: Vector3 = point(bodies[0], men[0], "face")
 	var own: Dictionary = bodies[1].measure()
 	var arm: float = float(own.upper_arm) + float(own.forearm)
-	_lean_to(bodies[1], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + float(FIST_OFF.head), lands)
+	_lean_to(bodies[1], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + float(FIST_OFF.face), lands)
 	var shoulder: Vector3 = bodies[1].joint_at("LeftArm" if side == "l" else "RightArm")
 	var across: float = -1.0 if side == "l" else 1.0
 	var by_face: Vector3 = point(bodies[1], p, "head") + Basis(p.head) * Vector3(0.14 * across, -0.04, -0.16)
@@ -289,9 +300,9 @@ static func _hit_up(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dic
 	p["shoulder_" + side] = shoulder
 	if elbow:
 		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * ELBOW_OFF,
-			"fold": Basis(p.chest) * Vector3(-0.5 * across, 0.2, -0.3), "weight": lands, "shoulder_reach": true}
+			"fold": (shoulder - target).normalized() + Basis(p.chest) * Vector3(-0.5 * across, 0.4, 0.0), "weight": lands, "shoulder_reach": true}
 	else:
-		p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(target + (shoulder - target).normalized() * float(FIST_OFF.head), lands)
+		p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(target + (shoulder - target).normalized() * float(FIST_OFF.face), lands)
 	men[1] = p
 	bodies[1].follow_joints(p)
 
@@ -302,8 +313,7 @@ static func _grip(bodies: Array[SkinnedBody], men: Array[Dictionary], where: Str
 	var wrists: int = int(grips.get("wrists", 0))
 	if bool(grips.get("cover", false)):
 		for side: String in ["l", "r"]:
-			var out: float = -1.0 if side == "l" else 1.0
-			wants[side] = point(bodies[1], men[1], "head") + Basis(men[1].head) * Vector3(0.08 * out, 0.0, -0.17)
+			wants[side] = _cover(bodies[1], men[1], side)
 	elif where == "full_guard" and bool(grips.get("collar", false)):
 		for side: String in ["l", "r"]:
 			wants[side] = point(bodies[0], men[0], "nape") + Basis(men[0].neck) * Vector3(0.05 if side == "l" else -0.05, 0.0, 0.03)
@@ -323,7 +333,14 @@ static func _grip(bodies: Array[SkinnedBody], men: Array[Dictionary], where: Str
 		if not hit.is_empty() and int(hit.by) == 1 and String(hit.letter) == side:
 			continue
 		var out: Vector3 = Basis(men[1].chest) * Vector3(-1.0 if side == "l" else 1.0, -0.6, 0.0)
+		if where == "side_control" and side == "r":  # The elbow on the top man's side stays tucked to his own ribs, off his arm.
+			out = Basis(men[1].chest) * Vector3(0.0, -1.0, -0.2)
 		_reach(bodies[1], men[1], side, wants[side], out)
+
+
+## Where his `side` glove is when he covers up: in front of his face.
+static func _cover(body: SkinnedBody, p: Dictionary, side: String) -> Vector3:
+	return point(body, p, "head") + Basis(p.head) * Vector3(-0.08 if side == "l" else 0.08, 0.0, -0.17)
 
 
 ## Puts a hand at `at`, its elbow bending toward `out`, leaving the rest of him as he is.
@@ -341,6 +358,34 @@ static func _reach(body: SkinnedBody, p: Dictionary, side: String, at: Vector3, 
 ## Leans him forward (degrees, back when negative) from the hips, `share` of it in the pelvis.
 static func _lean(p: Dictionary, degrees: float, share: float) -> void:
 	_tip(p, Basis(p.pelvis).x.normalized(), -deg_to_rad(degrees), share)
+
+
+## Keeps their feet where they are in `still`, the same pair at the start of the hold.
+static func plant(men: Array[Dictionary], still: Array[Dictionary]) -> void:
+	for i in 2:
+		for key: String in ["ankle_l", "ankle_r", "foot_l", "foot_r"]:
+			men[i][key] = still[i][key]
+
+
+## Tips their heads apart, neck and head together, when they're nearer than two heads can be.
+static func part_heads(bodies: Array[SkinnedBody], men: Array[Dictionary]) -> void:
+	for again in 4:
+		for i in 2:
+			bodies[i].pose_trunk(men[i])
+		var between: Vector3 = point(bodies[0], men[0], "head") - point(bodies[1], men[1], "head")
+		var short: float = HEADS_APART - between.length()
+		if short <= 0.002:
+			return
+		var along: Vector3 = between.normalized() if between.length() > 0.01 else Basis(men[0].chest).x
+		for i in 2:
+			var toward: Vector3 = along if i == 0 else -along
+			var up: Vector3 = point(bodies[i], men[i], "head") - bodies[i].joint_at("Neck")
+			var axis: Vector3 = up.cross(toward)
+			if axis.length() < 0.01:
+				continue
+			var angle: float = minf(short * 0.5 / 0.2, 0.4)
+			for part: String in ["neck", "head"]:
+				men[i][part] = Basis(axis.normalized(), angle) * Basis(men[i][part])
 
 
 ## Lifts his chin (degrees).
