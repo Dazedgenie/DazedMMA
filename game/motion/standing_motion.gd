@@ -95,6 +95,23 @@ const REACT_SPEED: float = 35.0
 ## Faster than this (metres a second) he was put somewhere else, not walking.
 const MOVED: float = 5.0
 
+## Worn out and hurt (D616), 0 to 1 over these: what's left of his tank, and how hurt a leg is that hasn't given out yet
+## (a leg that has is a full limp, D144).
+const GASSED := Vector2(0.42, 0.08)
+const SORE := Vector2(0.45, 1.1)
+## Gassed right out: his hands come down (radians), his head and chest sink, and his chest heaves this often (a second).
+const GASSED_HANDS: float = 0.85
+const GASSED_FOLD: float = 0.22
+const GASSED_NOD: float = 0.12
+const GASSED_HEAVE: float = 0.07
+const GASSED_BREATHS: float = 0.85
+## A full limp: his weight goes this share of the way over the good foot, he leans over it (radians), the hurt heel stays
+## up (radians), and he drops this far (metres) whenever the hurt leg has to carry him.
+const LIMP_OVER: float = 0.3
+const LIMP_LEAN: float = 0.09
+const LIMP_HEEL: float = 0.34
+const LIMP_DIP: float = 0.06
+
 const SECONDS: float = 1.0 / FightClock.TICKS_PER_SECOND
 
 var feet := FootPlant.new()
@@ -112,6 +129,9 @@ var _leaving := {}
 var _target := Vector3.INF
 ## What's added to the stance now, eased: FighterFigure's own pose keys.
 var _added := {}
+## How much he's limping on each leg, and how far the hurt one has dropped him, both eased.
+var _limps := {"l": 0.0, "r": 0.0}
+var _dropped: float = 0.0
 
 
 ## True if fighter i is drawn from here right now.
@@ -167,6 +187,7 @@ func pose(figure: FighterFigure, sim: FightSim, i: int, fraction: float, delta: 
 	var free: Array[String] = []
 	for side: String in reach.get("free", []):
 		free.append(_side(side, southpaw))
+	_limp(f, body, out, stand, free, real)
 	var down: float = feet.settle(body, out, delta, _travel, free)
 	for side: String in ["l", "r"]:
 		for joint: String in ["shoulder_", "elbow_", "wrist_"]:
@@ -450,6 +471,12 @@ func _hurt(sim: FightSim, f: FighterState, figure: FighterFigure, i: int, delta:
 		want.arm_lead = 0.3
 		want.arm_rear = 0.3
 		want.lean = float(want.lean) + 0.2
+	else:
+		var spent: float = gassed(f) * (1.0 - 0.7 * float(_now.get("share", 0.0)))
+		want.arm_lead = float(want.arm_lead) - GASSED_HANDS * spent
+		want.arm_rear = float(want.arm_rear) - GASSED_HANDS * 0.7 * spent
+		want.nod = float(want.nod) + GASSED_NOD * spent
+		want.lean = float(want.lean) - (GASSED_FOLD + GASSED_HEAVE * sin(_clock * TAU * GASSED_BREATHS)) * spent
 	if figure.stopped >= 0.0:  # The fight's been stopped on the feet (D606).
 		var rest: Dictionary = FighterFigure._rest_pose()
 		var ends: Dictionary = FighterFigure.stopped_pose(figure.stopped_winner, figure.stopped)
@@ -461,6 +488,35 @@ func _hurt(sim: FightSim, f: FighterState, figure: FighterFigure, i: int, delta:
 	for key: String in want:
 		_added[key] = lerpf(float(_added.get(key, 0.0)), want[key], k)
 	return _added
+
+
+## How gassed he looks, and how sore that leg (FighterState.LEFT_LEG or RIGHT_LEG) makes him walk: 0 to 1.
+static func gassed(f: FighterState) -> float:
+	return smoothstep(GASSED.x, GASSED.y, f.stamina_fraction())
+
+
+static func sore(f: FighterState, leg: int) -> float:
+	return 1.0 if f.limping == leg else smoothstep(SORE.x, SORE.y, f.leg_hurt(leg))
+
+
+## A hurt leg (D616): he stands over the other one with its heel up, and drops when it has to carry him. A leg that's
+## kicking, or the one he kicks off, does what the kick needs.
+func _limp(f: FighterState, body: SkinnedBody, out: Dictionary, stand: Transform3D, free: Array[String], delta: float) -> void:
+	var k: float = 1.0 - exp(-6.0 * delta)
+	var worst: String = "l" if sore(f, FighterState.LEFT_LEG) >= sore(f, FighterState.RIGHT_LEG) else "r"
+	for side: String in ["l", "r"]:
+		var want: float = sore(f, FighterState.LEFT_LEG if side == "l" else FighterState.RIGHT_LEG) if side == worst and free.is_empty() else 0.0
+		_limps[side] = lerpf(_limps[side], want, k)
+	var hurt: float = _limps[worst]
+	var good: String = "r" if worst == "l" else "l"
+	_dropped = lerpf(_dropped, LIMP_DIP * hurt if feet.stepping(good) else 0.0, 1.0 - exp(-18.0 * delta))
+	if hurt < 0.01:
+		return
+	var over: Vector3 = (Vector3(out["ankle_" + good]) - Vector3(out["ankle_" + worst])) * Vector3(1, 0, 1)
+	var across: float = signf(over.dot(stand.basis.x))
+	out.pelvis_at = Vector3(out.pelvis_at) + over * 0.5 * LIMP_OVER * hurt
+	_lean(body, out, stand, {"sway": LIMP_LEAN * hurt * across, "hip_y": -_dropped}, false)
+	out["foot_" + worst] = Basis(out["foot_" + worst]) * Basis(Vector3.RIGHT, -LIMP_HEEL * hurt)
 
 
 ## Adds to pose `out`, in the pieces' own pose keys (radians and metres; lean back and arms up are more): hip_y, lean,

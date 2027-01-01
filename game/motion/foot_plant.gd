@@ -42,6 +42,11 @@ func clear() -> void:
 	_from.clear()
 
 
+## True while that foot ("l" or "r") is off the canvas in a step.
+func stepping(side: String) -> bool:
+	return _from.has(side)
+
+
 ## Changes the feet, knees and hips of `pose` so he stands on the canvas. Returns how far his hips came down. `travel`
 ## is how he's moving round the cage (metres a second): the foot on that side steps first and the other comes after.
 ## A leg in `free` is kicking, or up: it goes where the motion has it.

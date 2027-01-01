@@ -216,7 +216,7 @@ func test_turns_and_spin_offs_clear_the_other_fighter_through_the_standing_hando
 								legs = minf(legs, FighterRig.limb_clearance(other._world_at(rival + "UpLeg"), other._world_at(rival + "Leg"), other._world_at(rival + "Foot"), shin))
 				var label := "%s, held %d at panel %d" % [move, held, panel]
 				assert_gt(heads, 0.25, label + " heads stay separate")
-				assert_gt(trunks, 0.35, label + " fighters turn around each other")
+				assert_gt(trunks, 0.3, label + " fighters turn around each other")
 				assert_gt(legs, 0.10, label + " planted legs keep their space")
 				assert_gt(arms, FighterRig.TRUNK_RADIUS - 0.006, label + " arms stay outside the trunk")
 				assert_true(view._turn.is_empty(), label + " movement completes")

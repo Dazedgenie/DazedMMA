@@ -10,7 +10,7 @@ extends SceneTree
 ## (D370: plays the fight once to find it). --finish starts saving FINISH_LEAD s before the fight ends (D373, D374:
 ## the referee jumping in and the hold on the finish). Every pass plays on through the round breaks.
 ## --stopped=<takedown>:<reason>[:n] starts saving STOPPED_LEAD s before the nth of those takedowns is stopped (D600:
-## reasons "defended", "sprawled on", "stopped" by a strike into it, "out of range"; "any" for either part). --zoom=
+## reasons "defended", "sprawled on", "stopped" by a strike into it, "out of range"; "any" for either part; "landed" for one that worked, D612). --zoom=
 ## brings the camera in (1 as the fight screen has it, 0.6 close), --turn= takes it round them (degrees), --rate= plays
 ## at that many fight seconds a second, --width= is the frames' width in pixels (960), --plain leaves out the words over and under the fighters,
 ## --quick skips drawing the fight up to a few seconds before that.
@@ -174,6 +174,8 @@ func _capture() -> void:
 func _wanted(event: FightEvent) -> bool:
 	if _stopped.is_empty():
 		return event.type == FightEvent.KNOCKDOWN
+	if _stopped.size() > 1 and _stopped[1] == "landed":
+		return event.type == FightEvent.GRAPPLE_WON and _stopped[0] in ["any", String(event.data.get("action_id", ""))]
 	return event.type == FightEvent.GRAPPLE_STOPPED and _stopped[0] in ["any", String(event.data.get("action_id", ""))] \
 		and (TakedownPair.MOVES + ShotPair.MOVES).has(String(event.data.get("action_id", ""))) \
 		and (_stopped.size() < 2 or _stopped[1] in ["any", String(event.data.get("reason", ""))])

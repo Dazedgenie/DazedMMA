@@ -208,9 +208,10 @@ func test_triangle_holds_keep_the_forearms_and_shins_outside_the_skull() -> void
 						var near := Geometry3D.get_closest_point_to_segment(skull, attacker._world_at(limb[segment]), attacker._world_at(limb[segment + 1]))
 						least = minf(least, near.distance_to(skull))
 				hands = maxf(hands, attacker._world_at("LeftHand").distance_to(attacker._world_at("RightHand")))
-			assert_gt(least, 0.13, action + " keeps the skull separate from the controlling limbs")
+			var recorded: bool = not under and FighterFigure.RECORDED  # A real head-and-arm hold (D617): cheek on his arm, one hand on the trapped arm.
+			assert_gt(least, 0.1 if recorded else 0.13, action + " keeps the skull separate from the controlling limbs")
 			assert_gt(heads, 0.21, action + " keeps the two heads separate")
-			if not under:
+			if not under and not recorded:
 				assert_lt(hands, 0.17, "the head-and-arm grip closes throughout the squeeze")
 
 
