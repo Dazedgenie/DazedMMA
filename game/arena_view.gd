@@ -94,6 +94,8 @@ const TURN_SLAM: float = 0.7
 ## and from the landing to today's figures over LAND_EASE. Near the fence each pose along the way is moved in
 ## to keep FENCE_SPOTS on both men FENCE_GAP metres inside it.
 const TAKEDOWN_EASE: float = 0.15
+## Into and out of a recorded takedown (D612).
+const RECORDED_EASE: float = 0.2
 const STUFF_EASE: float = 0.3
 ## Kept down (D603): seconds each part of the way back down takes (to sitting, then flat), and how far in from the
 ## fence walk's frame his hips lie once he's slid down it (metres).
@@ -1495,19 +1497,66 @@ func _pose_takedown(sim: FightSim, delta: float) -> bool:
 	TakedownPair.pose_along(_clinch_rigs[a], _clinch_rigs[1 - a], path, float(_takedown.x))
 	if _takedown.get("move", "") == "stand_up":
 		_pose_up_kick(sim, a)
-	for i in 2:
-		figures[i].body.follow(_clinch_rigs[i])
+	if not _pose_recorded(sim, f, not is_same(path, _takedown.path)):
+		for i in 2:
+			figures[i].body.follow(_clinch_rigs[i])
 	if String(_takedown.state) == "landing" and float(_takedown.x) >= last:
 		if float(_takedown.thud) > 0.0:
 			takedown_landed.emit(float(_takedown.thud))
 		if bool(_takedown.get("scramble", false)):  # Half worked: the scramble carries on from where it left them.
 			_scramble_last = [ScramblePair.kneeling(), Transform3D((_takedown.path as Array)[0][1]), a]
-		_end_takedown(LAND_EASE)
+		_end_takedown(float(_takedown.recorded.cut.settle) if _takedown.get("drawn", "") == "landing" else LAND_EASE)
 	elif String(_takedown.state) == "stopped" and float(_takedown.x) >= last:
 		_leave_stopped(CLINCH_EASE)
 	elif String(_takedown.state) == "hauled" and float(_takedown.x) >= last:
 		_back_on_the_ground(LAND_EASE)
 	return true
+
+
+## The takedown from its recording (D612, PairMotion) where it has one: the attempt, the landing and the sprawl on it.
+## Returns false when the bodies take the rig's poses instead (one being `struck` is the rig's), easing from one to the other.
+func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
+	var r: Dictionary = _takedown.get("recorded", {})
+	var state: String = String(_takedown.state)
+	var draws: String = state if not r.is_empty() and not struck and state in ["attempt", "landing", "sprawl"] \
+		and not bool(_takedown.get("scramble", false)) else ""
+	if draws != String(_takedown.get("drawn", "")):
+		if not (draws == "landing" and _takedown.get("drawn", "") == "attempt"):
+			for figure in figures:
+				figure.body.ease_over(RECORDED_EASE)
+			_takedown.drawn_for = 0.0
+		_takedown.drawn = draws
+	if draws == "":
+		return false
+	var by: int = int(_takedown.by)
+	if draws == "sprawl":
+		var sprawling: Array[SkinnedBody] = _bodies_for(1 - by)
+		if not _takedown.has("sprawl_room"):
+			var z: Vector3 = Transform3D(r.room).basis.z
+			_takedown.sprawl_room = PairMotion.sprawl_room(sprawling, Basis(-Vector3.UP.cross(z), Vector3.UP, -z))
+		PairMotion.pose_sprawl(sprawling, SPRAWL_SECONDS - float(_takedown.left), _takedown.sprawl_room)
+		return true
+	var tried: float = 0.0
+	if draws == "attempt":
+		var before: float = sim.phase_ticks(f, f.action_id, "telegraph") + sim.phase_ticks(f, f.action_id, "windup")
+		var total: float = maxf(1.0, sim.phase_ticks(f, f.action_id, f.phase))
+		var done: float = clampf(total - f.phase_ticks_left + driver.alpha(), 0.0, total)
+		match f.phase:
+			"telegraph":
+				tried = done / maxf(1.0, before)
+			"windup":
+				tried = (sim.phase_ticks(f, f.action_id, "telegraph") + done) / maxf(1.0, before)
+			"active":
+				tried = 1.0 + done / total
+		_takedown.tried = tried
+	var landing: float = clampf(1.0 - float(_takedown.left) / float(_takedown.seconds), 0.0, 1.0) if draws == "landing" else -1.0
+	PairMotion.pose(r, _bodies_for(by), tried, landing, (_takedown.path as Array)[(_takedown.path as Array).size() - 1][1])
+	return true
+
+
+## Both bodies, fighter `first`'s first.
+func _bodies_for(first: int) -> Array[SkinnedBody]:
+	return [figures[first].body, figures[1 - first].body]
 
 
 ## A way up that didn't work (D603): hauled back down through sitting to the position he was getting up from. Off the
@@ -1714,10 +1763,11 @@ func _start_takedown(sim: FightSim) -> bool:
 		var start: Array = ClinchPair.for_actor(_clinch_last, by == 1)
 		var lying: Array = landing_turn(sim, by, f.action_id)
 		var path: Array = TakedownPair.path(f.action_id, start, lying[0], lying[1])
+		var recorded: Dictionary = PairMotion.start(f.action_id, _bodies_for(by), path, true, figures[by].lead > 0.0)
 		_keep_off_fence(path, by)
 		_takedown = {"by": by, "a": by, "action": f.action_id, "path": path, "x": 0.0, "state": "attempt",
 			"thud": TakedownPair.TIMING[f.action_id].thud, "timing": TakedownPair.TIMING[f.action_id],
-			"where": PositionLibrary.CLINCH, "ends": "ground", "start": start, "frame": start[1],
+			"where": PositionLibrary.CLINCH, "ends": "ground", "start": start, "frame": start[1], "recorded": recorded,
 			"mirror": TakedownPair.mirrored(f.action_id, start[1], lying[0], lying[1])}
 		for figure in figures:
 			figure.body.ease_over(ease)
@@ -1737,6 +1787,8 @@ func _start_move(sim: FightSim) -> bool:
 		var move: Dictionary = _move_for(sim, by)
 		if move.is_empty():
 			continue
+		if String(move.where) != PositionLibrary.CLINCH and sim.situation.is_standing():
+			move.recorded = PairMotion.start(String(move.move), _bodies_for(by), move.path, false, figures[by].lead > 0.0)
 		if String(move.move) != "get_up_fence":  # Up the fence leans on it; the rest are kept inside it.
 			_keep_off_fence(move.path, int(move.a))
 		_takedown = move
@@ -2084,6 +2136,8 @@ func _land(result: String) -> void:
 	td.state = "landing"
 	td.from = td.x
 	td.seconds = float(timing.land)
+	if not (td.get("recorded", {}) as Dictionary).is_empty() and not bool(td.get("scramble", false)):
+		td.seconds = float(td.recorded.cut.land)
 	td.left = td.seconds
 
 
