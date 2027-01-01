@@ -289,10 +289,13 @@ func _check_landing(action: String, who: int, lead: float) -> void:
 	var label := "%s corner %d lead %s" % [action, who, lead]
 	# A man thrown over a hip goes over it cheek to cheek, his legs against the thrower's (the recording, D612).
 	var thrown: bool = action == "hip_throw" and FighterFigure.RECORDED
+	# Pulling guard he sits down between the other man's feet, his own feet against his hips and thighs (D617).
+	var pulled: bool = action == "guard_pull" and FighterFigure.RECORDED
 	assert_gt(heads, 0.15 if thrown else 0.215, label + " keeps the heads separate")
 	assert_gt(trunks, 0.20, label + " keeps the trunks separate")
-	assert_gt(limbs, FighterRig.TRUNK_RADIUS - 0.005, label + " routes limbs around the torso")
-	assert_gt(legs, 0.065 if thrown else 0.115, label + " keeps both leg chains on their own routes")
+	assert_gt(limbs, FighterRig.TRUNK_RADIUS - (0.04 if pulled else 0.005), label + " routes limbs around the torso")
+	if not pulled:
+		assert_gt(legs, 0.065 if thrown else 0.115, label + " keeps both leg chains on their own routes")
 	assert_lt(largest_step, 0.25, label + " has continuous hand travel")
 
 

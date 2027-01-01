@@ -3,8 +3,7 @@ extends RefCounted
 ## The ground from recordings (D613): the positions held, the moves from one to the next, ground and pound and the
 ## submissions, each from a recorded pair (MotionMove) instead of the rig's poses. The fight screen still works the rig's
 ## poses out, which is where the two are, how long a move takes and what it goes back to; what has a recording is drawn
-## over them. What has none (half guard, the crucifix, the guillotine, the arm-triangle, the heel hook, the armbar from
-## the guard) stays on the rig. Presentation only.
+## over them. What has none (half guard, the crucifix, the guillotine, the heel hook, the armbar from the guard) stays on the rig. Presentation only.
 ##
 ## A recording is laid out with the man underneath's head toward its +Z and his hips at its middle; the ground frame
 ## (ArenaView.ground_frame) has his feet toward +Z, so a recording stands in it turned round.
@@ -37,11 +36,15 @@ const SUBS := {
 	"triangle": {"move": "triangle", "loose": 0.4, "tight": 2.6, "by": 0, "bottom": 0},
 	"armbar_mount": {"move": "armbar", "loose": 0.4, "tight": 2.9, "by": 0, "bottom": 1},
 	"rear_naked_choke": {"move": "rear_choke", "loose": 0.4, "tight": 2.6, "by": 0, "bottom": 1},
+	"arm_triangle": {"move": "side_hold", "loose": 0.5, "tight": 3.0, "by": 0, "bottom": 1},
+	"arm_triangle_mount": {"move": "side_hold", "loose": 0.5, "tight": 3.0, "by": 0, "bottom": 1},
 	"ankle_lock": {"move": "ankle_lock", "loose": 0.3, "tight": 2.7, "by": 0},
 	"kneebar": {"move": "kneebar", "loose": 0.3, "tight": 2.7, "by": 0},
 }
 ## The moves where the man on top is beside the other, on the recording's own side: turned over for the other (`far`).
 const SIDED: Array[String] = ["guard_pass", "armbar"]
+## The same, recorded with him on the other side.
+const SIDED_FAR: Array[String] = ["side_hold"]
 ## The struggle for a hold: how far either side of where it's got to it rocks (seconds of the recording), and how fast.
 const SUB_ROCK: float = 0.12
 const SUB_ROCK_SPEED: float = 1.9
@@ -102,6 +105,10 @@ static func sub(built: Dictionary) -> Dictionary:
 	return SUBS.get(String(built.get("tap", "")), {}) if FighterFigure.RECORDED else {}
 
 
+static func _turned_over(move: String, far: float) -> bool:
+	return (SIDED.has(move) and far < 0.0) or (SIDED_FAR.has(move) and far > 0.0)
+
+
 ## Where a recording stands so its man `who` has his hips over `frame`'s middle at `time`, turned round to lie along it.
 static func room(move: MotionMove, who: int, time: float, frame: Transform3D, grown: float, flipped: bool) -> Transform3D:
 	var way: Basis = frame.basis.orthonormalized() * Basis(Vector3.UP, PI)
@@ -126,7 +133,7 @@ static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transfor
 	var grown: float = move.grown(bodies)
 	var long: float = float(h.to) - float(h.from)
 	var time: float = float(h.from) + pingpong(clock * HOLD_RATE, long)
-	var flipped: bool = SIDED.has(String(h.move)) and far < 0.0
+	var flipped: bool = _turned_over(h.move, far)
 	var stand: Transform3D = room(move, 1 - int(h.top), h.from, frame, grown, flipped)
 	var men: Array[Dictionary] = both(move, h.top, time, stand, grown, flipped)
 	plant(men, both(move, h.top, h.from, stand, grown, flipped))
@@ -157,7 +164,7 @@ static func pose_roll(bodies: Array[SkinnedBody], r: Dictionary, t: float, from:
 	var move: MotionMove = MotionMove.named(r.move)
 	var grown: float = move.grown(bodies)
 	var top: int = r.top
-	var flipped: bool = SIDED.has(String(r.move)) and far < 0.0
+	var flipped: bool = _turned_over(r.move, far)
 	var starts: Transform3D = room(move, 1 - top, r.from, from, grown, flipped)
 	var ends: Transform3D = room(move, top if turned else 1 - top, r.to, to, grown, flipped)
 	var time: float = lerpf(r.from, r.to, t)
@@ -180,7 +187,7 @@ static func pose_sub(bodies: Array[SkinnedBody], s: Dictionary, danger: float, c
 	var move: MotionMove = MotionMove.named(s.move)
 	var grown: float = move.grown(bodies)
 	var by: int = s.by
-	var flipped: bool = SIDED.has(String(s.move)) and far < 0.0
+	var flipped: bool = _turned_over(s.move, far)
 	var time: float = lerpf(s.loose, s.tight, clampf(danger / 100.0, 0.0, 1.0))
 	if tap < 0.0:
 		time += sin(clock * SUB_ROCK_SPEED) * SUB_ROCK

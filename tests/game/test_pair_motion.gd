@@ -40,7 +40,7 @@ func test_he_lands_where_the_fight_says_he_lies() -> void:
 			var r: Dictionary = PairMotion.start(id, bodies, path, path[0][1], false, southpaw)
 			var lands: Transform3D = path[1][1]
 			PairMotion.pose(r, bodies, 2.0, 1.0, lands)
-			var hips: Vector3 = bodies[1].hips_at()
+			var hips: Vector3 = bodies[int(PairMotion.MOVES[id].floor)].hips_at()
 			assert_lt(Vector2(hips.x - lands.origin.x, hips.z - lands.origin.z).length(), 0.15, "%s %s" % [id, southpaw])
 			assert_lt(hips.y, 0.35, id + " down")
 
@@ -56,4 +56,4 @@ func test_from_the_open_the_other_man_stays_where_he_stood_until_he_is_grabbed()
 
 
 func test_a_move_with_no_recording_is_left_to_the_rig() -> void:
-	assert_true(PairMotion.start("guard_pull", _bodies(), _path(), Transform3D.IDENTITY, true).is_empty())
+	assert_true(PairMotion.start("scramble", _bodies(), _path(), Transform3D.IDENTITY, true).is_empty())

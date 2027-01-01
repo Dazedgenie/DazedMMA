@@ -19,6 +19,8 @@ const MOVES := {
 	"foot_sweep": {"move": "foot_sweep", "from": 0.45, "tied": 0.45, "grip": 0.72, "stuck": 0.9, "down": 1.4, "land": 0.45, "settle": 0.6, "floor": 1},
 	"catch_kick_single": {"move": "single_leg", "from": 1.3, "tied": 1.3, "grip": 1.6, "stuck": 2.1, "down": 1.64, "land": 0.5, "settle": 0.4, "floor": 1,
 		"then": {"move": "leg_lift", "from": 1.16}},
+	# The judo throw onto his own back, as far as sitting down under the other man with his feet in his hips.
+	"guard_pull": {"move": "stomach_throw", "from": 0.1, "tied": 0.1, "grip": 0.62, "stuck": 0.76, "down": 1.05, "land": 0.45, "settle": 0.55, "floor": 0},
 	"leg_lift": {"move": "leg_lift", "from": 0.33, "tied": 0.6, "grip": 0.9, "stuck": 1.06, "down": 1.64, "land": 0.6, "settle": 0.45, "floor": 1},
 }
 ## The moves with more than one recording, out in the open: which one he does differs from time to time.
@@ -82,7 +84,10 @@ static func pose(r: Dictionary, bodies: Array[SkinnedBody], tried: float, landin
 	var room: Transform3D = r.room if landing < 0.0 else r.falls
 	if landing > 0.0:  # Turned on the way down to lie the way the fight has him lying.
 		var hips: Vector3 = _hips(move, int(m.floor), m.down, r.southpaw) * grown
-		var end := Transform3D(lands.basis.orthonormalized(), lands.origin - lands.basis.orthonormalized() * hips)
+		var way: Basis = lands.basis.orthonormalized()
+		if int(m.floor) == 0:  # The man doing it lies with his feet the other way.
+			way = way * Basis(Vector3.UP, PI)
+		var end := Transform3D(way, lands.origin - way * hips)
 		room = room.interpolate_with(end, smoothstep(0.0, 1.0, landing))
 	for i in 2:
 		var p: Dictionary = move.pose(i, time, room, grown)
