@@ -1544,8 +1544,8 @@ and in `game/motion/CREDITS.md`; Booca's licence (CC BY 4.0) asks for that, so k
 **Drawn from recordings** (`game/motion/standing_motion.gd`, `StandingMotion`): the three stances (`STANCES`), walking and
 circling, every standing strike, the feint, the kick check, slip, lean back, shoulder roll, high guard, cover-up, body
 block and swatting a post off. Being hit, rocked, winded by a liver shot, posted on, or stopped (D606) is added on top.
-**Still drawn the older way:** the clinch and its strikes, takedowns, the ground, submissions, knockdowns, clinch entries,
-sprawls, and strikes at a man who's down. `FighterFigure` still poses its unseen pieces every frame; those moves, the
+**Still drawn the older way:** knockdowns, clinch entries, getting up, scrambles, strikes at a man who's down, and the
+grappling listed under "Recorded grappling". `FighterFigure` still poses its unseen pieces every frame; those moves, the
 labels and the aims read them.
 
 **How a strike is thrown.** Each row of `StandingMotion.MOVES` says which recording, where in it he begins, lands and is
@@ -1571,6 +1571,33 @@ prints how near it lands. `tools/step_preview.gd` films footwork, `tools/move_pr
 `tests/game/test_standing_motion.gd`.
 
 **Known**: a shooter's shorts gape at the back when he folds; quick hooks one after another can skip both feet up to 6 cm.
+
+## Recorded grappling (D612, D613, D614)
+The second half of the redo: each of these is two real men recorded together (`x` and `x_b` in Booca All Sports), so both
+bodies move the way they did against each other. The fight is unchanged; the older rig still works out the timing, the
+spot on the canvas and the grips, and the recording is put on the two bodies over it.
+
+| File | What it draws |
+|---|---|
+| `game/motion/pair_motion.gd` (`PairMotion`, D612) | Double leg (two versions), hip throw, outside trip, foot sweep, catch-kick single, sprawl |
+| `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, ankle lock, kneebar |
+| `game/motion/clinch_motion.gd` (`ClinchMotion`, D614) | Tied up, body lock, collar tie, the fence, the drive to it and the turn on it; knee, elbow, short punches |
+
+**Still drawn the older way** (no recording in the pack): half guard, crucifix, guard pull, guillotine, heel hook,
+arm-triangle, armbar from guard, taking mount or the back, escaping the back, scrambles, getting up, knockdowns.
+
+**Numbers to change**
+- Which part of a recording is used: `HOLDS`, `ROLLS`, `SUBS`, `STRIKES` and `DRIVE` at the top of each file, in seconds.
+- `HOLD_RATE`, `BREATH` and `BREATH_SPEED`: how much two men holding each other work and breathe.
+- `REACH_MOST`: how far a man leans to land on the ground. `HEADS_APART`: the closest two heads are drawn.
+- A covered punch stops on the gloves (`FIST_ON_GLOVE`), an open one on the face (`FIST_OFF`).
+- `ON_WIRE`, `WIRE_RISE`: how near the fence the held man's hips are. `ArenaView.TURN_SECONDS`: how long a turn takes.
+- `SkinnedBody.RECORDED_GRAZE`: how far into the other man's trunk a recorded leg may lie before it's moved out. Recorded
+  guards lie close round him, and moving a grazing knee out threw it across to the other side.
+
+**To look at it**: `tools/motion_preview.gd` with `--move=`, `--hold=` or `--from=`, and `--old` to compare.
+`tools/limb_check.gd -- --all` counts bad frames over whole fights; on three fights it found about as many as the older
+animations, mostly the throw letting go and fast hammerfists.
 
 ## Review and verification
 

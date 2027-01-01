@@ -226,7 +226,7 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 			lands = 0.0
 		1:
 			time = lerpf(lerpf(SWING.from, SWING.cocked, cut.soft), SWING.lands, share)
-			lands = share if bool(cut.get("elbow", false)) else smoothstep(0.0, 1.0, share)
+			lands = share
 		_:
 			weight = 1.0 - share
 			lands = 1.0 - smoothstep(0.0, 0.6, share)
