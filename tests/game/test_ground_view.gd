@@ -53,6 +53,8 @@ func test_every_ground_position_is_posed_from_the_rig_where_today_s_figures_lay_
 		var setup: Array = _ground(where)
 		var sim: FightSim = setup[0]
 		var view: ArenaView = setup[1]
+		view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+		view._process(1.0)
 		assert_true(view.rig_ground(sim), where)
 		var built: Dictionary = GroundPair.build(where, ArenaView.ground_grips_now(sim, 0), false, view._ground_far)
 		var root: Array = built.pair.a.root
@@ -302,6 +304,8 @@ func test_ground_reversals_roll_around_the_old_riders_hips() -> void:
 				var setup := _ground(move[0], top)
 				var sim: FightSim = setup[0]
 				var view: ArenaView = setup[1]
+				view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+				view._process(1.0)
 				var anchor := view.figures[top].body.hips_at()
 				view._on_event(FightEvent.new(sim.now, 1 - top, FightEvent.GRAPPLE_WON, 1 - top, {"action_id": move[2], "result": PositionLibrary.SUCCESS}))
 				_put(sim, move[1], 1 - top)

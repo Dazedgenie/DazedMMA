@@ -100,6 +100,17 @@ func test_the_man_underneath_lies_on_his_back_with_the_top_man_over_him() -> voi
 	assert_lt(_rigs[0].point("chest").z, _rigs[1].point("chest").z, "the back: he sits behind him")
 
 
+func test_the_man_in_the_full_guard_has_his_back_on_the_canvas() -> void:
+	var poses: Dictionary = _poses()
+	for key: String in poses:
+		if not key.begins_with("full_guard"):
+			continue
+		FighterRig.pose_pair(_rigs[0], _rigs[1], poses[key], Transform3D.IDENTITY)
+		for side in FighterRig.SIDES:
+			assert_lt(_rigs[1].joints["shoulder_" + side].y, 0.25, key + ": his shoulders are down, not propped up in the air (D605)")
+		assert_lt(_rigs[1].bones["pelvis"].global_position.y, 0.25, key + ": his hips are down")
+
+
 func test_the_far_side_puts_the_top_man_on_the_other_side_of_him() -> void:
 	for where: String in GroundPair.SIDE_POSITIONS:
 		FighterRig.pose_pair(_rigs[0], _rigs[1], GroundPair.build(where, {}, false, -1.0).pair, Transform3D.IDENTITY)

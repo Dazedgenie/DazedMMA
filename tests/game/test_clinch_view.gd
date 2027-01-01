@@ -71,6 +71,8 @@ func test_a_knee_from_the_clinch_keeps_the_hold_and_lifts_only_the_knee() -> voi
 	var setup: Array = _clinch([0, 0])
 	var sim: FightSim = setup[0]
 	var view: ArenaView = setup[1]
+	view.stirring = false  # The pose held exactly, not breathing and working in it (D609).
+	view._process(1.0)
 	var red: FighterFigure = view.figures[0]
 	var hips: Vector3 = _bone(red, "Hips")
 	var hands: Vector3 = _bone(red, "LeftHand")

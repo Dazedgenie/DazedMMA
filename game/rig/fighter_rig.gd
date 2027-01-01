@@ -92,6 +92,11 @@ var bones := {}
 var joints := {}
 
 
+## Added to every pose while two men are tied up (D609, Stir): both bodies shifted as one, and his chest breathing (deg).
+var stir_together := Transform3D.IDENTITY
+var stir_chest: float = 0.0
+
+
 func _init(p_colour: Color = Color.WHITE) -> void:
 	colour = p_colour
 	_build()
@@ -117,9 +122,9 @@ func set_body(spec: Dictionary, frame: Transform3D) -> void:
 	var basis := Basis.from_euler(Vector3(deg_to_rad(-float(spec.get("lean", 0.0))),
 		deg_to_rad(float(spec.get("turn", 0.0))), deg_to_rad(float(spec.get("roll", 0.0)))), EULER_ORDER_YXZ)
 	var pelvis: Node3D = bones.pelvis
-	pelvis.global_transform = frame * Transform3D(basis, root)
+	pelvis.global_transform = frame * stir_together * Transform3D(basis, root)
 	var bend: Vector3 = _vec(spec.get("bend", [0, 0, 0]))
-	bones.waist.rotation = Vector3(deg_to_rad(-bend.x), deg_to_rad(bend.y), deg_to_rad(bend.z))
+	bones.waist.rotation = Vector3(deg_to_rad(-bend.x - stir_chest), deg_to_rad(bend.y), deg_to_rad(bend.z))
 	var head: Vector3 = _vec(spec.get("head", [0, 0, 0]))
 	bones.neck.rotation = Vector3(deg_to_rad(-head.x) * 0.4, deg_to_rad(head.y) * 0.4, 0)
 	bones.head.rotation = Vector3(deg_to_rad(-head.x) * 0.6, deg_to_rad(head.y) * 0.6, 0)
@@ -167,6 +172,8 @@ func _joint_aim(from: Dictionary, to: Dictionary, blending: bool, t: float, key:
 	var target: Vector3 = target_for({"to": want.joint_to, "off": want.get("joint_off", [0, 0, 0])}, key, frame, other)
 	if a > 0.0 and b > 0.0:
 		target = target.lerp(target_for({"to": to.joint_to, "off": to.get("joint_off", [0, 0, 0])}, key, frame, other), t)
+	if want.has("joint_top"):  # No higher than this above his own hips: a thigh folded past level tears his shorts.
+		target.y = minf(target.y, bones.pelvis.global_position.y + float(want.joint_top))
 	var side: float = -1.0 if key.ends_with("_l") else 1.0
 	var fold: Vector3 = bones.pelvis.global_basis * Vector3(0, -0.65, 1)
 	if key.begins_with("hand"):
@@ -177,7 +184,12 @@ func _joint_aim(from: Dictionary, to: Dictionary, blending: bool, t: float, key:
 ## Where a hand or foot target `want` points, in the world. {"to": "b.back", "off": [x, y, z]} is a named
 ## point on a body (a = red, the pair's first man; b = blue) offset in that bone's frame; {"at": [x, y, z]} is a point in
 ## the pair frame; empty is the limb's resting place (hands up in a guard, feet under the hips).
+## "mix" is a second target like these it's moved `mix_weight` of the way to (D601: a punch thrown from a grip).
 func target_for(want: Dictionary, key: String, frame: Transform3D, other: FighterRig) -> Vector3:
+	if want.has("mix"):
+		var base: Dictionary = want.duplicate()
+		base.erase("mix")
+		return target_for(base, key, frame, other).lerp(target_for(want.mix, key, frame, other), float(want.mix_weight))
 	if want.has("at"):  # Feet are placed for the standard ankle height; a fitted body's ankle may sit higher.
 		return frame * (_vec(want.at) + (Vector3(0, ankle_up - ANKLE_UP, 0) if key.begins_with("foot") else Vector3.ZERO))
 	if want.has("to"):

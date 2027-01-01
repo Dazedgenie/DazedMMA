@@ -55,8 +55,8 @@ func test_every_move_has_its_keys() -> void:
 	for move: String in ShotPair.MOVES:
 		assert_gt(ShotPair.keys(move, 1.2).size(), 0, move)
 		assert_true(ShotPair.TIMING.has(move), move)
-	assert_eq(ShotPair.keys("double_leg", 1.2).size(), int(ShotPair.TIMING.double_leg.entry) + 1,
-		"from range: the level change and the step in, then the drive")
+	assert_eq(ShotPair.keys("double_leg", 1.2).size(), int(ShotPair.TIMING.double_leg.entry) + 2,
+		"from range: the level change and the step in, then the fight for it (D600) and the drive")
 
 
 func test_every_hand_and_foot_gets_to_its_place() -> void:
