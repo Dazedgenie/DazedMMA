@@ -1,12 +1,14 @@
 extends SceneTree
 ## Films a recorded move (D610, MotionMove) as it is, on the game's fighters in the cage: for choosing which to use and
 ## where to cut them. Needs a display.
-##   godot --path . --script res://tools/move_preview.gd -- --move=double_leg --out=res://build/move [--turn=60] [--from=0]
+##   godot --path . --script res://tools/move_preview.gd -- --move=double_leg --out=res://build/move [--turn=60] [--from=0] [--every=4] [--small]
 
 var _move := "double_leg"
 var _out := "res://build/move"
 var _turn: float = 0.0
 var _from: float = 0.0
+var _every: int = 1
+var _small := false
 
 
 func _initialize() -> void:
@@ -19,11 +21,15 @@ func _initialize() -> void:
 			_turn = float(arg.trim_prefix("--turn="))
 		elif arg.begins_with("--from="):
 			_from = float(arg.trim_prefix("--from="))
+		elif arg.begins_with("--every="):
+			_every = int(arg.trim_prefix("--every="))
+		elif arg == "--small":
+			_small = true
 	_capture.call_deferred()
 
 
 func _capture() -> void:
-	root.size = Vector2i(960, 720)
+	root.size = Vector2i(960, 720) / (2 if _small else 1)
 	RenderingServer.render_loop_enabled = false  # Only the pictures that are saved are drawn.
 	var main: Node3D = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
@@ -60,7 +66,7 @@ func _capture() -> void:
 	frame.origin = -(frame.basis * middle)
 	RenderingServer.render_loop_enabled = true
 	for n in move.pictures:
-		if float(n) / move.fps < _from:
+		if float(n) / move.fps < _from or n % _every != 0:
 			continue
 		move.put_on(bodies, float(n) / move.fps, frame)
 		await process_frame

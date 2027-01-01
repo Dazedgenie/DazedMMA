@@ -275,6 +275,11 @@ var opponent: FighterFigure
 var body: SkinnedBody
 ## His look on the body (FighterLook, D364); {} for the body's own.
 var look: Dictionary = {}
+## Him on his feet, drawn from recorded motion (D611); the pieces still pose for what it doesn't play.
+var standing := StandingMotion.new()
+## Off: every move drawn the older way, from the pieces (for comparing; tools' --old).
+static var RECORDED := not OS.get_cmdline_user_args().has("--old")
+const INTO_RECORDED: float = 0.15
 ## How high the pieces' ankle sits over the sole (the foot is drawn 0.065 below and the ball 0.032 up).
 const BODY_ANKLE_UP: float = 0.097
 ## Which way the overhead labels lean so the two don't overlap (-1 left, 0 centred, +1 right on screen).
@@ -339,7 +344,15 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 		_pose[key] = lerpf(float(_pose.get(key, target[key])), float(target[key]), k)
 	_apply_pose(f)
 	if body != null:
-		body.follow_joints(body_pose())
+		if RECORDED and StandingMotion.plays(sim, i):
+			if not standing.on:
+				body.ease_over(INTO_RECORDED)
+			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta))
+		else:
+			if standing.on:
+				body.ease_over(INTO_RECORDED)
+			standing.stop()
+			body.follow_joints(body_pose())
 	_show_overhead(sim, i, delta)
 	_place_overhead()
 
@@ -1375,6 +1388,16 @@ func _grip_bend(arm: int) -> Vector3:
 
 ## Where on him a strike to `point` (head, body, legs or calf) lands, in the world (D281).
 func strike_point(point: String) -> Vector3:
+	if standing.on and body != null:  # Where his body really is (D611).
+		var lead_leg: String = "Left" if arm_letter(0) == "l" else "Right"
+		match point:
+			"head":
+				return body.joint_at("Head") + Vector3.DOWN * 0.03
+			"legs":
+				return body.joint_at(lead_leg + "UpLeg").lerp(body.joint_at(lead_leg + "Leg"), 0.75)
+			"calf":
+				return body.joint_at(lead_leg + "Leg").lerp(body.joint_at(lead_leg + "Foot"), 0.4)
+		return body.joint_at("Spine1")
 	match point:
 		"head":
 			return _head.global_position

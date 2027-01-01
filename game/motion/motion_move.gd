@@ -102,8 +102,8 @@ func fit_arms(body: SkinnedBody, p: Dictionary, scale: float) -> void:
 ## A strike of a man on his own, thrown from the stance he's in (`stance`, joints in the world): his trunk, and the arms
 ## in `arms` ("l", "r"), do what they did in the recording at `time`, `share` of the way; his hips and feet go as far
 ## from where they stand as the recorded man's went from where he stood at `begin`. So one recording serves every stance,
-## and his feet stay where they are planted.
-func from_stance(body: SkinnedBody, stance: Dictionary, stand: Transform3D, time: float, begin: float, share: float, arms: Array[String]) -> Dictionary:
+## and his feet stay where they are planted. A leg in `legs` is thrown like an arm: as it was from his hip.
+func from_stance(body: SkinnedBody, stance: Dictionary, stand: Transform3D, time: float, begin: float, share: float, arms: Array[String], legs: Array[String] = []) -> Dictionary:
 	var scale: float = grown([body])
 	var now: Dictionary = pose(0, time, stand, scale)
 	var was: Dictionary = pose(0, begin, stand, scale)
@@ -125,6 +125,16 @@ func from_stance(body: SkinnedBody, stance: Dictionary, stand: Transform3D, time
 		var hip: Vector3 = body.joint_at(long + "UpLeg")
 		var went: Vector3 = Vector3(now["ankle_" + side]) - Vector3(was["ankle_" + side])
 		out["ankle_" + side] = Vector3(stance["ankle_" + side]) + went * share
+		if legs.has(side):
+			var leg: float = (float(own.thigh) + float(own.shin)) / (float(size.leg) * scale)
+			var held: Vector3 = Vector3(stance["ankle_" + side]) - hip
+			var thrown: Vector3 = (Vector3(now["ankle_" + side]) - Vector3(now["hip_" + side])) * leg
+			out["ankle_" + side] = hip + held.lerp(thrown, share)
+			out["foot_" + side] = Basis(Quaternion(Basis(stance["foot_" + side])).slerp(Quaternion(Basis(now["foot_" + side])), share))
+			out["hip_" + side] = hip
+			out["knee_" + side] = hip + (Vector3(stance["knee_" + side]) - Vector3(stance["hip_" + side])).lerp(
+				(Vector3(now["knee_" + side]) - Vector3(now["hip_" + side])) * leg, share)
+			continue
 		var turned := Basis(now["foot_" + side]) * Basis(was["foot_" + side]).inverse()
 		out["foot_" + side] = Basis(Quaternion.IDENTITY.slerp(Quaternion(turned), share)) * Basis(stance["foot_" + side])
 		var ahead: Vector3 = Basis(out["foot_" + side]) * Vector3.FORWARD * Vector3(1, 0, 1) + Basis(out.pelvis) * Vector3.FORWARD

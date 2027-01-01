@@ -34,6 +34,22 @@ MOVES = {
     "jab_cross_low_kick": {"clip": "kb_kombi"},
     "bag_hooks": {"clip": "r101bf_haken"},
     "roundhouse": {"clip": "mt_rundtritt"},
+    "uppercut": {"clip": "aufwaertshaken"},
+    "liver_hook": {"clip": "leberhaken"},
+    "body_punches": {"clip": "bx_koerper"},
+    "uppercuts": {"clip": "bx_aufwaerts"},
+    "high_cover": {"clip": "bx_deckung"},
+    "parry": {"clip": "bx_parade"},
+    "weave": {"clip": "pendeln"},
+    "slip_counter": {"clip": "bx_konter"},
+    "superman": {"clip": "mm_superman"},
+    "elbow": {"clip": "mt_ellbogen"},
+    "straight_knee": {"clip": "mt_knie"},
+    "low_kick": {"clip": "mt_lowkick"},
+    "teep": {"clip": "mt_teep"},
+    "push_kick": {"clip": "mu_teep"},
+    "shin_block": {"clip": "mt_block"},
+    "high_kick": {"clip": "kb_highkick"},
 }
 
 

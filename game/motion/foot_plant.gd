@@ -27,6 +27,8 @@ const IN_THE_AIR: float = 0.07
 ## How straight a leg may be, hip to ankle over its length, and how far up on the ball of his foot he may go (radians).
 const REACH: float = 0.985
 const HEEL_MAX: float = 0.85
+## His hips come down at most this far (metres) for a foot; further, and the foot is dragged after him.
+const SINK_MAX: float = 0.11
 
 ## For each side: where its ball stands, and while it steps, where it left from and how long ago.
 var _at := {}
@@ -42,16 +44,25 @@ func clear() -> void:
 
 ## Changes the feet, knees and hips of `pose` so he stands on the canvas. Returns how far his hips came down. `travel`
 ## is how he's moving round the cage (metres a second): the foot on that side steps first and the other comes after.
-func settle(body: SkinnedBody, pose: Dictionary, delta: float, travel: Vector3 = Vector3.ZERO) -> float:
+## A leg in `free` is kicking, or up: it goes where the motion has it.
+func settle(body: SkinnedBody, pose: Dictionary, delta: float, travel: Vector3 = Vector3.ZERO, free: Array[String] = []) -> float:
 	var order: Array[String] = ["l", "r"]
 	if (Vector3(pose.ankle_r) - Vector3(pose.ankle_l)).dot(travel) > 0.0:
 		order = ["r", "l"]
 	for side: String in order:
+		if free.has(side):
+			_at.erase(side)
+			_from.erase(side)
+			continue
 		_place(body, pose, side, delta, travel if travel.length() > STILL else Vector3.ZERO)
 	body.pose_trunk(pose)
 	var down: float = 0.0
 	for side: String in ["l", "r"]:
-		down = maxf(down, _stretch(body, pose, side))
+		var need: float = _stretch(body, pose, side)
+		if need > SINK_MAX:
+			_drag(body, pose, side)
+			need = minf(_stretch(body, pose, side), SINK_MAX)
+		down = maxf(down, need)
 	pose.pelvis_at = Vector3(pose.pelvis_at) + Vector3.DOWN * down
 	return down
 
@@ -110,6 +121,21 @@ func _stretch(body: SkinnedBody, pose: Dictionary, side: String) -> float:
 	var gap: Vector3 = hip - Vector3(pose["ankle_" + side])
 	var across: float = minf(Vector2(gap.x, gap.z).length(), reach - 0.01)
 	return maxf(0.0, gap.y - sqrt(reach * reach - across * across))
+
+
+## Slides the foot toward him until its leg reaches with his hips SINK_MAX lower.
+func _drag(body: SkinnedBody, pose: Dictionary, side: String) -> void:
+	var hip: Vector3 = body.joint_at(_long(side) + "UpLeg") + Vector3.DOWN * SINK_MAX
+	var own: Dictionary = body.measure()
+	var reach: float = (float(own.thigh) + float(own.shin)) * REACH
+	var ankle: Vector3 = pose["ankle_" + side]
+	var out: Vector3 = (ankle - hip) * Vector3(1, 0, 1)
+	var far: float = sqrt(maxf(0.0, reach * reach - pow(hip.y - ankle.y, 2.0)))
+	if out.length() <= far:
+		return
+	var pull: Vector3 = out.normalized() * (far - out.length())
+	_at[side] = Vector3(_at[side]) + pull
+	pose["ankle_" + side] = ankle + pull
 
 
 func _set_foot(body: SkinnedBody, pose: Dictionary, side: String, yaw: float, heel: float) -> void:
