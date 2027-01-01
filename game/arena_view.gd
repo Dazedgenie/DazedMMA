@@ -1521,10 +1521,9 @@ func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
 	var draws: String = state if not r.is_empty() and not struck and state in ["attempt", "landing", "sprawl"] \
 		and not bool(_takedown.get("scramble", false)) else ""
 	if draws != String(_takedown.get("drawn", "")):
-		if not (draws == "landing" and _takedown.get("drawn", "") == "attempt"):
+		if not (draws == "landing" and _takedown.get("drawn", "") == "attempt") or r.has("fall"):
 			for figure in figures:
 				figure.body.ease_over(RECORDED_EASE)
-			_takedown.drawn_for = 0.0
 		_takedown.drawn = draws
 	if draws == "":
 		return false
@@ -1762,8 +1761,9 @@ func _start_takedown(sim: FightSim) -> bool:
 			ease = CLINCH_EASE
 		var start: Array = ClinchPair.for_actor(_clinch_last, by == 1)
 		var lying: Array = landing_turn(sim, by, f.action_id)
+		var tied_at: Transform3D = start[1]  # Before the throw's path turns it into the landing's axes.
 		var path: Array = TakedownPair.path(f.action_id, start, lying[0], lying[1])
-		var recorded: Dictionary = PairMotion.start(f.action_id, _bodies_for(by), path, true, figures[by].lead > 0.0)
+		var recorded: Dictionary = PairMotion.start(f.action_id, _bodies_for(by), path, tied_at, true, figures[by].lead > 0.0)
 		_keep_off_fence(path, by)
 		_takedown = {"by": by, "a": by, "action": f.action_id, "path": path, "x": 0.0, "state": "attempt",
 			"thud": TakedownPair.TIMING[f.action_id].thud, "timing": TakedownPair.TIMING[f.action_id],
@@ -1788,7 +1788,10 @@ func _start_move(sim: FightSim) -> bool:
 		if move.is_empty():
 			continue
 		if String(move.where) != PositionLibrary.CLINCH and sim.situation.is_standing():
-			move.recorded = PairMotion.start(String(move.move), _bodies_for(by), move.path, false, figures[by].lead > 0.0)
+			var other_way: bool = figures[by].lead > 0.0
+			if String(move.move) == "catch_kick_single":
+				other_way = _kicking_leg(sim, 1 - by) != PairMotion.CAUGHT_LEG
+			move.recorded = PairMotion.start(String(move.move), _bodies_for(by), move.path, move.path[0][1], false, other_way, sim.now % 2 == 0)
 		if String(move.move) != "get_up_fence":  # Up the fence leans on it; the rest are kept inside it.
 			_keep_off_fence(move.path, int(move.a))
 		_takedown = move
@@ -1837,7 +1840,7 @@ func _move_for(sim: FightSim, by: int) -> Dictionary:
 		keys_in = [[lying_now[0], lying_now[1]]]
 		for key: Dictionary in ScramblePair.keys(move):
 			keys_in.append([key, frame])
-	elif sim.situation.is_standing() and OPEN_SHOTS.has(action):
+	elif sim.situation.is_standing() and (OPEN_SHOTS.has(action) or (action == "foot_sweep" and FighterFigure.RECORDED)):
 		var other: int = 1 - by
 		if action == "follow_down" and not sim.fighters[other].is_down():
 			return {}

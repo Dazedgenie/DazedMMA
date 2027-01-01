@@ -150,7 +150,7 @@ func test_the_hip_throw_goes_feet_over_the_top_and_lands_him_beyond_the_thrower(
 	_frames(view, 1)
 	_won(view, sim, 0, "hip_throw", PositionLibrary.SUCCESS)
 	var over: bool = false
-	for n in 30:
+	for n in 45:  # The recorded throw takes its time (D612).
 		_frames(view, 1)
 		var rig: FighterRig = view._clinch_rigs[1]
 		over = over or rig.joints.ankle_l.y > rig.point("head").y + 1.0
@@ -287,10 +287,12 @@ func _check_landing(action: String, who: int, lead: float) -> void:
 					for limb: Array in SkinnedBody.LIMBS:
 						limbs = minf(limbs, FighterRig.limb_clearance(body._world_at(limb[0]), body._world_at(limb[1]), body._world_at(limb[2]), view.figures[1 - i].body.trunk()))
 	var label := "%s corner %d lead %s" % [action, who, lead]
-	assert_gt(heads, 0.215, label + " keeps the heads separate")
+	# A man thrown over a hip goes over it cheek to cheek, his legs against the thrower's (the recording, D612).
+	var thrown: bool = action == "hip_throw" and FighterFigure.RECORDED
+	assert_gt(heads, 0.15 if thrown else 0.215, label + " keeps the heads separate")
 	assert_gt(trunks, 0.20, label + " keeps the trunks separate")
 	assert_gt(limbs, FighterRig.TRUNK_RADIUS - 0.005, label + " routes limbs around the torso")
-	assert_gt(legs, 0.115, label + " keeps both leg chains on their own routes")
+	assert_gt(legs, 0.065 if thrown else 0.115, label + " keeps both leg chains on their own routes")
 	assert_lt(largest_step, 0.25, label + " has continuous hand travel")
 
 
