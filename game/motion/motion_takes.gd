@@ -63,6 +63,11 @@ static func between(a: PackedFloat32Array, b: PackedFloat32Array, share: float) 
 ## Puts `body` in picture `p`, standing at `stand` (its ground point, facing its -Z). `fist_to` moves a fist ("l" or
 ## "r") by that much in the world, for a punch that has to land on a man of another height.
 static func put_on(body: SkinnedBody, p: PackedFloat32Array, stand: Transform3D, fist_to: Dictionary = {}) -> void:
+	body.follow_joints(pose_for(body, p, stand, fist_to))
+
+
+## The same picture as joints in the world (SkinnedBody.follow_joints), for a strike to be thrown from (MotionMove).
+static func pose_for(body: SkinnedBody, p: PackedFloat32Array, stand: Transform3D, fist_to: Dictionary = {}) -> Dictionary:
 	var size: Dictionary = body.measure()
 	var hips_rest: Transform3D = body.rest_of("Hips")
 	var hips: float = hips_rest.origin.y
@@ -98,7 +103,7 @@ static func put_on(body: SkinnedBody, p: PackedFloat32Array, stand: Transform3D,
 		# Knees go the way between the hips and the toes.
 		var ahead: Vector3 = (way * foot * Vector3.FORWARD * Vector3(1, 0, 1)).normalized() + Basis(pose.pelvis) * Vector3.FORWARD
 		pose["knee_" + side] = Vector3(pose["hip_" + side]).lerp(pose["ankle_" + side], 0.5) + ahead * 0.15
-	body.follow_joints(pose)
+	return pose
 
 
 static func _turn(p: PackedFloat32Array, i: int) -> Quaternion:

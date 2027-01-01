@@ -6,13 +6,19 @@ extends SceneTree
 
 const FPS: int = 30
 const GUARD := "guard2"
+## Each strike's recording (MotionMove), from when to when in it and the moment it lands (seconds), and the arm.
+const CUTS := {
+	"jab": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.77, "end": 1.1, "arm": "l"},
+	"cross": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "arm": "r"},
+	"hook": {"move": "jab_cross_hook", "begin": 1.2, "hit": 1.47, "end": 1.9, "arm": "l", "knuckles": 0.17, "beside": 0.13, "low": 0.05, "body": 1.0},
+}
 ## Seconds to go from the stance into a strike, and back into it after.
 const INTO: float = 0.1
 const BACK: float = 0.25
-## For how long after it lands he goes on as recorded (seconds): a hook would turn his back on the other man.
-const TAIL := {"jab": 0.5, "hook": 0.34}
 ## From the wrist to the front of the glove, and a little way into his chin (metres).
 const KNUCKLES: float = 0.2
+## How near his head's middle a wrist may come after it lands.
+const ROUND_HEAD: float = 0.22
 
 var _out := "res://build/takes"
 var _strike := "jab"
@@ -75,6 +81,7 @@ func _throw(sim: FightSim) -> void:
 	var f: FighterState = sim.fighters[0]
 	var per: int = FPS / FightClock.TICKS_PER_SECOND
 	_start_at = _frame
+	_aim = Vector3.ZERO
 	_hit_at = _frame + per * (sim.phase_ticks(f, _strike, "telegraph") + sim.phase_ticks(f, _strike, "windup"))
 	for phase: String in ["telegraph", "windup", "active", "recovery"]:
 		var ticks: int = maxi(1, sim.phase_ticks(f, _strike, phase))
@@ -105,36 +112,66 @@ func _frames(sim: FightSim, count: int) -> void:
 func _pose_red() -> void:
 	var red: FighterFigure = _main.arena.figures[0]
 	var blue: FighterFigure = _main.arena.figures[1]
-	# The other man stands as recorded too, and only leaves it to take the punch as today's animation has him.
-	var other := Transform3D(Basis.looking_at(((red.global_position - blue.global_position) * Vector3(1, 0, 1)).normalized()), blue.global_position * Vector3(1, 0, 1))
-	MotionTakes.put_on(blue.body, MotionTakes.picture("guard3", float(_frame)), other)
-	var toward: Vector3 = (blue.global_position - red.global_position) * Vector3(1, 0, 1)
-	var stand := Transform3D(Basis.looking_at(toward.normalized()), red.global_position * Vector3(1, 0, 1))
-	var aim := {}
-	var p: PackedFloat32Array = MotionTakes.picture(GUARD, float(_frame))
-	var take: Dictionary = MotionTakes.take(_strike)
+	# The other man stands as recorded too.
+	var toward: Vector3 = ((blue.global_position - red.global_position) * Vector3(1, 0, 1)).normalized()
+	var other: Dictionary = MotionTakes.pose_for(blue.body, MotionTakes.picture("guard3", float(_frame)),
+		Transform3D(Basis.looking_at(-toward), blue.global_position * Vector3(1, 0, 1)))
+	# His head goes with the punch: back from a straight one, round from a hook.
+	var hurt: float = float(_frame - _hit_at) / FPS
+	if hurt >= 0.0 and hurt < 0.6:
+		var knocked: float = smoothstep(0.0, 0.06, hurt + 0.02) * (1.0 - smoothstep(0.1, 0.6, hurt))
+		var turn := Basis(toward.cross(Vector3.UP), -0.42 * knocked)
+		if _strike == "hook":
+			turn = Basis(Vector3.UP, 0.75 * knocked) * Basis(toward, 0.2 * knocked)
+		for part: Array in [["chest", 0.25], ["neck", 0.6], ["head", 1.0]]:
+			other[part[0]] = Basis(Quaternion.IDENTITY.slerp(Quaternion(turn), part[1])) * Basis(other[part[0]])
+	blue.body.follow_joints(other)
+	var stand := Transform3D(Basis.looking_at(toward), red.global_position * Vector3(1, 0, 1))
+	var pose: Dictionary = MotionTakes.pose_for(red.body, MotionTakes.picture(GUARD, float(_frame)), stand)
+	var cut: Dictionary = CUTS[_strike]
+	var move: MotionMove = MotionMove.named(cut.move)
+	var side: String = cut.arm
 	var since: float = float(_frame - _hit_at) / FPS  # seconds after it lands
-	var length: float = (float((take.rows as Array).size()) - 1.0 - float(take.hit)) / MotionTakes.fps
-	length = minf(length, float(TAIL.get(_strike, 1.0)))
-	if _frame >= _start_at and since < length:
-		var at: float = float(take.hit) + since * MotionTakes.fps
-		if since < 0.0:  # However long the fight gives the swing, the fist lands on its own picture.
-			at = lerpf(maxf(0.0, float(take.drawn) - 4.0), float(take.hit), float(_frame - _start_at) / maxf(1.0, _hit_at - _start_at))
-		var share: float = minf(smoothstep(0.0, INTO, float(_frame - _start_at + 1) / FPS), smoothstep(0.0, BACK, length - since))
-		p = MotionTakes.between(p, MotionTakes.picture(_strike, at), share)
-		if _step == 0.0:  # How far he has to step in for the recorded fist to reach the chin.
-			MotionTakes.put_on(red.body, MotionTakes.picture(_strike, float(take.hit)), stand)
-			var fist: Vector3 = red.body.joint_at("LeftHand" if _strike == "jab" else "RightHand")
-			var ahead: Vector3 = toward.normalized()
-			var chin: Vector3 = blue.body.joint_at("Head") + Vector3.DOWN * 0.05 - ahead * KNUCKLES
-			_step = (chin - fist).dot(ahead)
-			_aim = chin - fist - ahead * _step
-			print("%s: steps in %.2f, the fist up %.2f and across %.2f" % [_strike, _step, _aim.y, _aim.dot(stand.basis.x)])
-		stand.origin += toward.normalized() * _step * share
-		# The fist is only led to the chin round the moment it lands.
-		var near: float = smoothstep(0.0, 1.0, 1.0 + since / maxf(0.05, float(_hit_at - _start_at) / FPS)) if since < 0.0 else 1.0 - smoothstep(0.08, 0.3, since)
-		aim["l" if _strike == "jab" else "r"] = _aim * near
-	MotionTakes.put_on(red.body, p, stand, aim)
+	var tail: float = float(cut.end) - float(cut.hit)
+	if _frame < _start_at or since >= tail:
+		red.body.follow_joints(pose)
+		return
+	# However long the fight gives the swing, the fist lands on its own picture.
+	var time: float = float(cut.hit) + since
+	if since < 0.0:
+		time = lerpf(cut.begin, cut.hit, float(_frame - _start_at) / maxf(1.0, _hit_at - _start_at))
+	var share: float = minf(smoothstep(0.0, INTO, float(_frame - _start_at + 1) / FPS), smoothstep(0.0, BACK, tail - since))
+	var arms: Array[String] = [side]
+	# How much of the distance his hips go in by; the arm makes up the rest. A hook stays bent, so his body goes all of it.
+	var lean: float = float(cut.get("body", 0.6))
+	if _aim == Vector3.ZERO:  # How far the fist is from his chin as it lands: he steps in by that, and lifts it the rest.
+		red.body.follow_joints(move.from_stance(red.body, pose, stand, cut.hit, cut.begin, 1.0, arms))
+		var fist: Vector3 = red.body.joint_at("LeftHand" if side == "l" else "RightHand")
+		var chin: Vector3 = blue.body.joint_at("Head") + Vector3.DOWN * (0.05 + float(cut.get("low", 0.0))) - toward * float(cut.get("knuckles", KNUCKLES)) \
+			- stand.basis.x * float(cut.get("beside", 0.0))
+		_step = (chin - fist).dot(toward)
+		_aim = chin - fist - toward * _step
+		print("%s: steps in %.2f, the fist up %.2f and across %.2f" % [_strike, _step, _aim.y, _aim.dot(stand.basis.x)])
+	pose.pelvis_at = Vector3(pose.pelvis_at) + toward * _step * lean * share
+	# A taller man's chin: he rises into it off his legs, and the arm finds the rest.
+	var rise: float = clampf(_aim.y * 0.35, 0.0, 0.1)
+	pose.pelvis_at = Vector3(pose.pelvis_at) + Vector3.UP * rise * share
+	# His front foot steps for the distance; the back one drives from where it is.
+	pose.ankle_l = Vector3(pose.ankle_l) + toward * _step * share + Vector3.UP * 0.05 * sin(PI * share) * float(absf(_step) > 0.05)
+	pose = move.from_stance(red.body, pose, stand, time, cut.begin, share, arms)
+	var near: float = smoothstep(0.0, 1.0, 1.0 + since * FPS / maxf(1.0, _hit_at - _start_at)) if since < 0.0 else 1.0 - smoothstep(0.08, 0.3, since)
+	pose["wrist_" + side] = Vector3(pose["wrist_" + side]) + (_aim - Vector3.UP * rise + toward * _step * (1.0 - lean)) * near
+	pose["elbow_" + side] = Vector3(pose["elbow_" + side]) + _aim * near * 0.5
+	# Once it has landed the fist goes round the front of his face, not through it.
+	if since > 0.0:
+		var head: Vector3 = blue.body.joint_at("Head") + Vector3.UP * 0.04
+		var off: Vector3 = Vector3(pose["wrist_" + side]) - head - toward * 0.06
+		if off.length() < ROUND_HEAD:
+			pose["wrist_" + side] = head + toward * 0.06 + (off - toward * 0.1).normalized() * ROUND_HEAD
+	red.body.follow_joints(pose)
+	if absf(since) < 0.14:
+		var at: Vector3 = red.body.joint_at("LeftHand" if side == "l" else "RightHand") - blue.body.joint_at("Head")
+		print("  %.2f s: wrist from his head, ahead %.2f up %.2f across %.2f" % [since, at.dot(toward), at.y, at.dot(stand.basis.x)])
 
 
 ## From their side, near enough to see what the limbs do.
