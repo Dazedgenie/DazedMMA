@@ -155,6 +155,8 @@ const OPEN_SHOTS: Array[String] = ["double_leg", "catch_kick_single", "follow_do
 const TAKEDOWNS: Array[String] = ["double_leg", "catch_kick_single", "outside_trip", "hip_throw", "guard_pull"]
 ## A sweep, a bridge or getting out from under the back (GroundPair.ROLLS) rolls them over in this many seconds.
 const ROLL_SECONDS: float = 1.85
+## Changing to a ground position beside the one they're in takes this long (D619).
+const SHIFT_SECONDS: float = 0.9
 ## When the man who came up on top is already hitting him, what's left of the roll takes this long (D605).
 const ROLL_HURRY: float = 1.35
 ## A ground strike is cocked over this share of its telegraph and wind-up and thrown over the rest (D289).
@@ -714,7 +716,7 @@ func _settle_bodies(delta: float, ground_top: int = -1) -> void:
 		figures[i].body.moving_grips = not _takedown.is_empty() or not _roll.is_empty() or not _turn.is_empty() or _clinch_shown == TAKEDOWN_ENDED
 		figures[i].body.avoid = other.trunk() if other != null else ([] as Array[Vector3])
 		figures[i].body.settle(delta, rolling)
-	if rolling:
+	if rolling and not bool(_roll.get("turned_out", false)):
 		# The paired path carries their hips. A planted-foot adjustment must not
 		# sink one fighter through the other during the exchange.
 		for i in 2:
@@ -1329,10 +1331,16 @@ func _pose_ground(sim: FightSim, delta: float) -> bool:
 			pair = stage_up[int(thrown_up[0])]
 			to = stage_up[int(thrown_up[0]) + 1]
 			t = float(thrown_up[1])
+	var recorded: bool = GroundMotion.holds(where)
+	if GroundMotion.RIGGED.has(where) and recorded:  # Its strikes come from a recording, over the position held.
+		pair = built.pair
+		to = {}
 	FighterRig.pose_pair(_clinch_rigs[top], _clinch_rigs[1 - top], pair, _ground_frame, to, t)
-	_pose_up_kick(sim, top)
-	if GroundMotion.holds(where) and under.action_id != "up_kick":  # From a recording (D613).
-		GroundMotion.pose_hold(_bodies_for(top), where, _ground_frame, _ground_far, _held_clock(), grips, posture, _ground_hit(sim, top))
+	if not recorded:
+		_pose_up_kick(sim, top)
+	if recorded:  # From a recording (D613, D619).
+		var rigs: Array[FighterRig] = [_clinch_rigs[top], _clinch_rigs[1 - top]]
+		GroundMotion.pose_hold(_bodies_for(top), where, _ground_frame, _ground_far, _held_clock(), grips, posture, _ground_hit(sim, top), rigs)
 	else:
 		for i in 2:
 			figures[i].body.follow(_clinch_rigs[i])
@@ -1350,7 +1358,7 @@ func _ground_hit(sim: FightSim, top: int) -> Dictionary:
 	for by in 2:
 		var who: int = top if by == 0 else 1 - top
 		var f: FighterState = sim.fighters[who]
-		if (GroundMotion.STRIKES if by == 0 else GroundMotion.BOTTOM_STRIKES).has(f.action_id):
+		if (GroundMotion.STRIKES if by == 0 else GroundMotion.BOTTOM_STRIKES).has(f.action_id) or GroundMotion.LEG_STRIKES.get(f.action_id, -1) == by:
 			var thrown: Array = strike_blend(sim, f, driver.alpha())
 			if not thrown.is_empty():
 				return {"by": by, "action": f.action_id, "stage": int(thrown[0]), "share": float(thrown[1]),
@@ -1396,12 +1404,15 @@ func _start_ground_path(previous: String, where: String, pair: Dictionary) -> vo
 		var path := GroundPair.mount_path(_ground_last, pair, _ground_frame)
 		_roll = {"from": _ground_last, "path": path, "left": 1.3, "duration": 1.3, "destination": _ground_key, "position": previous}
 		return
-	if previous == "mount" and where == "back_control":
+	if where == "back_control":
 		var path := GroundPair.back_take_path(_ground_last, pair, _ground_frame)
 		_roll = {"from": _ground_last, "path": path, "left": 1.5, "duration": 1.5, "destination": _ground_key, "position": previous}
 		return
 	var guards: Array[String] = ["full_guard", "half_guard", "side_control"]
-	if previous not in guards or where not in guards:
+	if previous not in guards or where not in guards:  # In and out of the crucifix, and anything else with no path of its own.
+		if FighterFigure.RECORDED:
+			var path: Array = TakedownPair.chain([[_ground_last[0], _ground_last[1]], [pair, _ground_frame]])
+			_roll = {"from": _ground_last, "path": path, "left": SHIFT_SECONDS, "duration": SHIFT_SECONDS, "destination": _ground_key, "position": previous}
 		return
 	if not _roll.has("guard_keys"):
 		var holds := {}
@@ -1453,6 +1464,18 @@ func _pose_roll(now: Dictionary, top: int, delta: float) -> bool:
 				figure.body.ease_over(GROUND_EASE)
 	if not _roll.recorded.is_empty():  # From a recording (D613).
 		GroundMotion.pose_roll(_bodies_for(was_top), _roll.recorded, t, from[1], _ground_frame, was_top != top, _ground_far)
+	elif FighterFigure.RECORDED:  # Nobody recorded it: from one recorded hold to the next along the rig's path (D619).
+		var rigs: Array[FighterRig] = [_clinch_rigs[was_top], _clinch_rigs[1 - was_top]]
+		var before: String = _roll.get("position", "")
+		var after: String = _ground_key.get_slice(" ", 0)
+		if before == "back_control" and was_top != top and GroundMotion.HOLDS.has(after):
+			_roll.turned_out = true
+			GroundMotion.pose_turn_out(_bodies_for(was_top), after, t, from[1], _ground_frame, _ground_far, _held_clock())
+		elif after == "back_control" and before != "mount" and was_top == top:
+			TakedownPair.pose_along(rigs[0], rigs[1], _roll.path, 0.0)
+			GroundMotion.pose_take_back(_bodies_for(top), rigs, before, t, from[1], _ground_frame, _ground_far, _held_clock())
+		else:
+			GroundMotion.pose_between(_bodies_for(was_top), rigs, before, after, t, from[1], _ground_frame, was_top != top, _ground_far, _held_clock())
 	else:
 		for i in 2:
 			figures[i].body.follow(_clinch_rigs[i])

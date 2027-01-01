@@ -363,3 +363,59 @@ func test_ground_reversals_roll_around_the_old_riders_hips() -> void:
 				for i in 2:
 					assert_lt(view.figures[i].body._world_at("LeftFoot").distance_to(feet[i * 2]), 0.08 if move[2] == "sweep" else 0.03, label + " left hook reaches the ordinary hold")
 					assert_lt(view.figures[i].body._world_at("RightFoot").distance_to(feet[i * 2 + 1]), 0.08 if move[2] == "sweep" else 0.03, label + " right hook reaches the ordinary hold")
+
+
+func test_the_positions_nobody_recorded_still_breathe_and_take_recorded_punches() -> void:
+	for where: String in GroundMotion.RIGGED:
+		var setup: Array = _ground(where)
+		var sim: FightSim = setup[0]
+		var view: ArenaView = setup[1]
+		var moved: float = 0.0
+		var was: Vector3 = view.figures[0].body._world_at("Neck")
+		for n in 30:
+			_frames(view, 1)
+			moved = maxf(moved, view.figures[0].body._world_at("Neck").distance_to(was))
+		assert_between(moved, 0.005, 0.15, where + ": the man on top breathes and works")
+		_doing(sim, 0, "ground_punch", "active", 1.0)
+		_frames(view, 12)
+		var hand: String = "RightHand" if view.figures[0].arm_letter(1) == "r" else "LeftHand"
+		assert_lt(view.figures[0].body._world_at(hand).distance_to(view.figures[1].body._world_at("Head")), 0.35, where + ": his punch lands")
+
+
+func test_a_knee_from_side_control_and_a_kick_up_from_the_guard_reach_his_head() -> void:
+	for strike: Array in [["side_control", "ground_knee", 0, "Leg"], ["full_guard", "up_kick", 1, "Foot"]]:
+		var setup: Array = _ground(strike[0])
+		var sim: FightSim = setup[0]
+		var view: ArenaView = setup[1]
+		var by: int = strike[2]
+		var resting: float = _nearest(view, by, strike[3])
+		_doing(sim, by, strike[1], "active", 1.0)
+		_frames(view, 12)
+		var landed: float = _nearest(view, by, strike[3])
+		assert_lt(landed, 0.34, String(strike[1]) + " gets there")
+		assert_lt(landed, resting - 0.1, String(strike[1]) + " came from further off")
+
+
+## How near either of fighter `by`'s `bone`s is to the other man's head.
+func _nearest(view: ArenaView, by: int, bone: String) -> float:
+	var head: Vector3 = view.figures[1 - by].body._world_at("Head")
+	return minf(view.figures[by].body._world_at("Left" + bone).distance_to(head), view.figures[by].body._world_at("Right" + bone).distance_to(head))
+
+
+func test_taking_his_back_from_the_crucifix_goes_round_him_and_ends_behind_him() -> void:
+	for top in 2:
+		var setup: Array = _ground("crucifix", top)
+		var sim: FightSim = setup[0]
+		var view: ArenaView = setup[1]
+		_put(sim, "back_control", top)
+		var step: float = 0.0
+		var was: Vector3 = view.figures[top].body.hips_at()
+		for n in 120:
+			_frames(view, 1, 1.0 / 60.0)
+			step = maxf(step, view.figures[top].body.hips_at().distance_to(was))
+			was = view.figures[top].body.hips_at()
+		assert_lt(step, 0.08, "he moves there, he doesn't jump")
+		assert_true(view._roll.is_empty(), "over")
+		var front: SkinnedBody = view.figures[1 - top].body
+		var behind: Vector3 = (view.figures[top].body._world_at("Neck") - front._world_at("Neck")) * Vector3(1, 0, 1)
+		assert_lt(behind.dot(front.chest_ahead()), 0.0, "behind him")

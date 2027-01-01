@@ -1544,8 +1544,8 @@ and in `game/motion/CREDITS.md`; Booca's licence (CC BY 4.0) asks for that, so k
 **Drawn from recordings** (`game/motion/standing_motion.gd`, `StandingMotion`): the three stances (`STANCES`), walking and
 circling, every standing strike, the feint, the kick check, slip, lean back, shoulder roll, high guard, cover-up, body
 block and swatting a post off. Being hit, rocked, winded by a liver shot, posted on, or stopped (D606) is added on top.
-**Still drawn the older way:** clinch entries, strikes at a man who's down, and the grappling listed under "Recorded
-grappling". `FighterFigure` still poses its unseen pieces every frame; those moves, the
+Soccer kicks and stomps came after (D619). **Still drawn the older way:** clinch entries and the grappling listed under
+"Recorded grappling". `FighterFigure` still poses its unseen pieces every frame; those moves, the
 labels and the aims read them.
 
 **How a strike is thrown.** Each row of `StandingMotion.MOVES` says which recording, where in it he begins, lands and is
@@ -1583,9 +1583,9 @@ spot on the canvas and the grips, and the recording is put on the two bodies ove
 | `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, arm-triangle (D617, a judo head-and-arm hold), ankle lock, kneebar |
 | `game/motion/clinch_motion.gd` (`ClinchMotion`, D614) | Tied up, body lock, collar tie, the fence, the drive to it and the turn on it; knee, elbow, short punches |
 
-**Still drawn the older way** (no recording in the pack): half guard, crucifix, guillotine, heel hook, armbar from
-guard, taking mount or the back, escaping the back, the scramble on the knees, walking up the
-fence, going down it.
+**Still drawn the older way** (no recording in the pack): guillotine, heel hook, armbar from guard, the scramble on the
+knees, walking up the fence, going down it, spinning off it, following him down and most stopped shots. Half guard, the crucifix and the
+moves between positions are part recorded (D619, "What nobody recorded").
 
 **Numbers to change**
 - Which part of a recording is used: `HOLDS`, `ROLLS`, `SUBS`, `STRIKES` and `DRIVE` at the top of each file, in seconds.
@@ -1622,6 +1622,46 @@ how long are the fight's, as before.
 
 **To look at it**: `tools/motion_preview.gd -- --knockdown=1`, `--move=get_up`, and `tools/step_preview.gd --
 --gassed` or `--limp=left`. Tests: `tests/game/test_down_motion.gd`.
+
+## Everybody else from recordings (D618)
+`game/motion/walk_motion.gd` (`WalkMotion`) draws one man who isn't fighting from Carnegie Mellon recordings: walking and
+jogging at the speed he's really going, and the things he does standing still (`HOLDS`). When, where and why are as they
+were.
+- **The referee** (`game/rig/referee.gd`): walks round them, stands with his hands on his hips, crouches over them on the
+  ground, and waves it off.
+- **Before, between and after the fight** (`game/rig/walker.gd`, `game/rig/ceremony.gd`): walking in, touching gloves,
+  sitting down on the stool and getting up, the coach on a knee, the cutman at his face, the winner's arms up, the beaten
+  man getting up off the canvas, the hand raised. He turns round before he sits.
+- **The gym** (`game/gym_man.gd`): standing about, shadow boxing, the bag, and a man pressing dumbbells. Men sparring in a
+  raised ring or cage stand on its floor (they had sunk to the knees in D611; `SkinnedBody.lifted`).
+
+**Numbers to change**: `WalkMotion.HOLDS` (which recording, which seconds), `settle_in` and `out_seconds` (how long he
+takes into and out of one), `RAISED` and `STRAIGHT` (how straight his legs are), `Ceremony.SEAT_AHEAD`, `SEAT_HIPS`,
+`SITS_AT`, `RISE_SECONDS`.
+
+**To look at it**: `tools/moment_preview.gd`, `tools/gym_preview.gd`. Tests: `tests/game/test_walk_motion.gd`,
+`test_ceremony.gd`, `test_referee.gd`.
+
+## What nobody recorded (D619)
+Some positions and moves aren't in either set of recordings. They're made from the nearest thing that is.
+- **Half guard and the crucifix** (`GroundMotion.RIGGED`): held the way the rig holds them, grips and all. The breathing,
+  the shifting about and every punch and elbow are the recorded ones.
+- **From one position to the next** with no recording of it (`pose_between`): leaves from the recorded position, follows
+  the rig's path, which takes the legs round each other, and arrives in the next recorded position. Going in and out of
+  the crucifix takes `SHIFT_SECONDS`.
+- **Taking his back** from beside him (`pose_take_back`): he comes round behind the man's head as the man sits up.
+- **Out from under the back** (`pose_turn_out`): the man in front scoots forward, turns round inside the other's legs and
+  ends up on top in his guard. Before, both rolled over in the air.
+- **A soccer kick** is a recorded ball kick; **a stomp** is the recorded knee with the foot brought down. Both go for his
+  head, wherever it's lying, and the kicker steps in for it. Before, they kicked the air in front of him.
+- **A knee from side control** and **a kick up from the guard** (`_leg_strike`) land on his head. The knee wasn't drawn at
+  all once side control was recorded (D613).
+
+**Numbers to change** (`game/motion/ground_motion.gd`): `LEAVES`, `ARRIVES`, `BACK_ROOM`, `HOOKS_OPEN`, `SCOOTS`, `FEET_TUCK`,
+`LIFTED_OVER`, `KNEE_BACK`, `KNEE_OFF`, `HEEL_OFF`, `KICKED_UP`; the kick and the stomp are rows of `StandingMotion.MOVES`.
+
+**To look at it**: `tools/motion_preview.gd -- --red=judoka --blue=boxer --seed=35001 --from=803` (out from under the back),
+and `--red=brawler --seed=35001 --ruleset=pride --from=436` (a soccer kick). Tests: `tests/game/test_ground_view.gd`.
 
 ## Review and verification
 

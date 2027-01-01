@@ -72,6 +72,8 @@ const AIMS := {
 	"head_kick": { "limb": "rear_leg", "point": "head", "contact": 0.9, "across": 0.14, "bend": "round" },
 	"leg_kick": { "limb": "rear_leg", "point": "legs", "contact": 0.95, "across": 0.1, "bend": "round" },
 	"calf_kick": { "limb": "rear_leg", "point": "calf", "contact": 0.95, "across": 0.08, "bend": "round" },
+	"soccer_kick": { "limb": "rear_leg", "point": "head", "contact": 1.0, "across": 0.0, "bend": "up", "down": true },
+	"stomp": { "limb": "rear_leg", "point": "head", "contact": 0.7, "across": 0.0, "bend": "up", "down": true },
 }
 ## How far a glove or shin stops short of the point's centre (the head, ribs or thigh is that thick).
 const STANDOFF := { "head": 0.15, "body": 0.2, "legs": 0.1, "calf": 0.08 }
@@ -1480,6 +1482,8 @@ func aim_point(action_id: String, root: Vector3, feel_out: bool = true) -> Vecto
 	var aim: Dictionary = AIMS[action_id]
 	var side: Vector3 = _limb_side(String(aim.limb))
 	var point: Vector3 = opponent.strike_point(String(aim.point)) + side * float(aim.across)
+	if bool(aim.get("down", false)) and opponent.body != null:  # Kicked while he's down (D619): his head, wherever it's lying.
+		point = opponent.body.joint_at("Head")
 	point.y -= float(aim.get("drop", 0.0))
 	var approach: Vector3 = point - root
 	approach.y *= 0.3  # Stop short of him mostly along the ground, not down through his head.

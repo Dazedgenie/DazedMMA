@@ -42,6 +42,7 @@ MOVES = {
     "tend": {"clip": "22_09", "span": [0.1, 4.5], "stands": 0.2},
     "arms_up": {"clip": "41_10", "span": [14.3, 16.7], "stands": 14.3},
     "wave_off": {"clip": "14_24", "span": [12.0, 15.0], "stands": 13.0},
+    "punt": {"clip": "11_01", "span": [2.7, 4.6], "stands": 1.5},  # A ball kicked: the kick at a downed man's head (D619).
     "overhead_press": {"clip": "79_93", "span": [0.9, 9.3], "stands": 1.0},
 }
 

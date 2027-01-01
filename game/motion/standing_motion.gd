@@ -16,7 +16,7 @@ extends RefCounted
 ## while the fight has it active, and `rewind`: he comes out of it the way he went in. `add`: what it adds to the
 ## recording (_lean's keys). `cover`: how far his gloves come up to his temples. `gap`: how far apart (metres) the two
 ## men stand when it lands as it was recorded (ArenaView.lunge_for). `straight`: a miss goes on past
-## him, not short of him. `arc`: how high (metres) his fist loops on its way.
+## him, not short of him. `arc`: how high (metres) his fist loops, or his foot comes up, on its way.
 const MOVES := {
 	"jab": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.77, "end": 1.1, "gap": 1.15, "arm": "l", "straight": true},
 	"cross": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "gap": 1.12, "arm": "r", "straight": true},
@@ -33,6 +33,8 @@ const MOVES := {
 	"body_kick": {"move": "roundhouse", "begin": 0.2, "hit": 0.94, "end": 1.6, "gap": 1.35, "leg": "r", "arms": ["l", "r"], "short": -0.14},
 	"head_kick": {"move": "high_kick", "begin": 0.35, "hit": 0.87, "end": 1.6, "gap": 1.35, "leg": "r", "arms": ["l", "r"], "short": -0.08},
 	"teep": {"move": "push_kick", "begin": 0.28, "hit": 0.82, "end": 1.4, "gap": 1.2, "leg": "r", "arms": ["l", "r"], "short": 0.0},
+	"soccer_kick": {"move": "punt", "begin": 0.5, "hit": 0.86, "end": 1.5, "gap": 1.15, "leg": "r", "arms": ["l", "r"]},
+	"stomp": {"move": "straight_knee", "begin": 0.4, "hit": 1.02, "end": 1.7, "gap": 0.7, "leg": "r", "arms": ["l", "r"], "arc": 0.5},
 	"feint": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.64, "end": 0.9, "arms": ["l"], "rewind": true, "add": {"hip_y": -0.05, "lean": -0.06}},
 	"check_kick": {"move": "shin_block", "begin": 0.6, "hit": 0.98, "end": 1.5, "arms": ["l", "r"], "legs": ["l"], "hold": true},
 	"slip": {"move": "weave", "begin": 0.28, "hit": 0.66, "end": 1.0, "arms": ["l", "r"], "hold": true, "rewind": true, "add": {"sway": -0.24, "lean": -0.08}},
@@ -370,9 +372,13 @@ func _play(body: SkinnedBody, out: Dictionary, stand: Transform3D, m: Dictionary
 		_lean(body, out, stand, add, false)
 	if cut.has("arc"):
 		var loop: float = sin(PI * clampf((float(m.time) - float(cut.begin)) / (float(cut.hit) - float(cut.begin)), 0.0, 1.0)) * float(cut.arc) * share
-		var wide: Vector3 = stand.basis.x * (-0.6 if cut.arm == "l" else 0.6)
-		out["wrist_" + String(cut.arm)] = Vector3(out["wrist_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
-		out["elbow_" + String(cut.arm)] = Vector3(out["elbow_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
+		if cut.has("leg"):
+			out["ankle_" + String(cut.leg)] = Vector3(out["ankle_" + String(cut.leg)]) + Vector3.UP * loop
+			out["knee_" + String(cut.leg)] = Vector3(out["knee_" + String(cut.leg)]) + (Vector3.UP - stand.basis.z) * loop * 0.6
+		else:
+			var wide: Vector3 = stand.basis.x * (-0.6 if cut.arm == "l" else 0.6)
+			out["wrist_" + String(cut.arm)] = Vector3(out["wrist_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
+			out["elbow_" + String(cut.arm)] = Vector3(out["elbow_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
 	if cut.has("cover"):
 		_cover(body, out, stand, float(cut.cover) * share)
 	return out

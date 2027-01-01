@@ -3,7 +3,9 @@ extends RefCounted
 ## The ground from recordings (D613): the positions held, the moves from one to the next, ground and pound and the
 ## submissions, each from a recorded pair (MotionMove) instead of the rig's poses. The fight screen still works the rig's
 ## poses out, which is where the two are, how long a move takes and what it goes back to; what has a recording is drawn
-## over them. What has none (half guard, the crucifix, the guillotine, the heel hook, the armbar from the guard) stays on the rig. Presentation only.
+## over them. The half guard and the crucifix have none, so they're held the way the rig holds them with the breathing and
+## the punches from the recordings (D619), and so are the moves with none, which start and end in the recorded holds.
+## The guillotine, the heel hook and the armbar from the guard stay on the rig. Presentation only.
 ##
 ## A recording is laid out with the man underneath's head toward its +Z and his hips at its middle; the ground frame
 ## (ArenaView.ground_frame) has his feet toward +Z, so a recording stands in it turned round.
@@ -16,6 +18,22 @@ const HOLDS := {
 	"side_control": {"move": "guard_pass", "from": 3.4, "to": 4.0, "top": 0, "chin": 40.0},
 	"back_control": {"move": "rear_choke", "from": 0.0, "to": 0.9, "top": 0},
 }
+## The positions nobody recorded, held the way the rig holds them (D619).
+const RIGGED: Array[String] = ["half_guard", "crucifix"]
+## The share of a move with no recording that goes from the recorded hold into the rig's path, and back out into the next.
+const LEGS: Array[String] = ["knee_l", "ankle_l", "foot_l", "knee_r", "ankle_r", "foot_r"]
+const LEAVES: float = 0.35
+const ARRIVES: float = 0.35
+## How far his legs open to each side as the man in front of him turns round between them (metres).
+const HOOKS_OPEN: float = 0.45
+## How far forward he scoots to turn round in (metres).
+const SCOOTS: float = 0.5
+## How much nearer his own hips his feet are as he turns.
+const FEET_TUCK: float = 0.6
+## How high the leg he turns under comes up (metres).
+const LIFTED_OVER: float = 0.7
+## How far behind him a man taking his back swings wide on the way round (metres).
+const BACK_ROOM: float = 0.25
 ## How fast a hold is gone over, in the recording's seconds a second.
 const HOLD_RATE: float = 0.35
 ## Breathing and shifting his weight while they hold it: degrees of lean, the man on top's and the other's, and how fast.
@@ -64,13 +82,24 @@ const BOTTOM_STRIKES := {
 	"bottom_punch": {"to": "face"},
 	"bottom_elbow": {"to": "face", "elbow": true},
 }
+## A leg's strike, by who throws it: the knee from side control, and the kick up from the guard (D619).
+const LEG_STRIKES := {"ground_knee": 0, "up_kick": 1}
+## How far the knee is drawn back before it goes, and how far off the middle of his head it, or the heel, lands (metres).
+const KNEE_BACK: float = 0.3
+const KNEE_OFF: float = 0.13
+const HEEL_OFF: float = 0.12
+## The man on top's head goes back from a kick up into it (degrees).
+const KICKED_UP: float = 16.0
 ## From the middle of what's hit to the wrist or the elbow hitting it (metres).
 const FIST_OFF := {"face": 0.13, "belly": 0.14}
 const FIST_ON_GLOVE: float = 0.16
 const ELBOW_OFF: float = 0.07
+const ELBOW_ON_GLOVE: float = 0.05
 ## The most a man leans further in to reach what he's hitting (degrees), and the steps it's found in.
 const REACH_MOST: float = 66.0
 const REACH_STEP: float = 6.0
+## And the most his hips go after an elbow (metres).
+const HIPS_GO: float = 0.12
 ## How far apart the middles of their heads stay (metres).
 const HEADS_APART: float = 0.27
 ## Posturing up, and a collar tie pulling him down, degrees off or onto his lean.
@@ -91,7 +120,7 @@ const POINTS := {
 
 ## True when position `where` is drawn from a recording.
 static func holds(where: String) -> bool:
-	return FighterFigure.RECORDED and HOLDS.has(where)
+	return FighterFigure.RECORDED and (HOLDS.has(where) or RIGGED.has(where))
 
 
 ## The move from `before` to `after` if it's recorded, or {}; `turned` when the man underneath comes up on top.
@@ -124,10 +153,9 @@ static func both(move: MotionMove, top: int, time: float, stand: Transform3D, gr
 	return out
 
 
-## Poses `bodies` (the man on top first) in position `where` in `frame`, `clock` seconds into it. `far`: the side of him
-## the man on top is on in a side position. `grips`: ArenaView.ground_grips_now. `up`: he's posturing up.
-## `hit`: a strike, {by: 0 top or 1 underneath, action, letter, stage, share} (ArenaView.strike_blend), or {}.
-static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transform3D, far: float, clock: float, grips: Dictionary, up: bool, hit: Dictionary) -> void:
+## The two (the man on top first) in the recorded hold `where` in `frame`, `clock` seconds into it, before any grips.
+## `far`: the side of him the man on top is on in a side position.
+static func held(bodies: Array[SkinnedBody], where: String, frame: Transform3D, far: float, clock: float) -> Array[Dictionary]:
 	var h: Dictionary = HOLDS[where]
 	var move: MotionMove = MotionMove.named(h.move)
 	var grown: float = move.grown(bodies)
@@ -139,23 +167,180 @@ static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transfor
 	plant(men, both(move, h.top, h.from, stand, grown, flipped))
 	if h.has("chin"):
 		_chin(men[0], h.chin)
+	return men
+
+
+## Poses `bodies` (the man on top first) in position `where` in `frame`, `clock` seconds into it. `far`: the side of him
+## the man on top is on in a side position. `grips`: ArenaView.ground_grips_now. `up`: he's posturing up.
+## `hit`: a strike, {by: 0 top or 1 underneath, action, letter, stage, share} (ArenaView.strike_blend), or {}.
+## `rigs`: theirs, holding the position with its grips, for a position nobody recorded (RIGGED).
+static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transform3D, far: float, clock: float, grips: Dictionary, up: bool, hit: Dictionary, rigs: Array[FighterRig] = []) -> void:
+	var rigged: bool = RIGGED.has(where)
+	var men: Array[Dictionary] = []
+	if rigged:
+		men.append_array([from_rig(rigs[0]), from_rig(rigs[1])])
+	else:
+		men = held(bodies, where, frame, far, clock)
 	for i in 2:  # Together it's the whole weight shifting, so the two drift apart a little in time.
 		_lean(men[i], sin(clock * BREATH_SPEED + i * 1.1) * BREATH[i] + sin(clock * 0.7 + i) * BREATH[i] * 0.6, 0.2)
-	if bool(grips.get("collar", false)):
+	if rigged:
+		pass  # The rig's pose has his posture and the collar tie in it.
+	elif bool(grips.get("collar", false)):
 		_lean(men[0], COLLAR, 0.3)
 	elif up:
 		_lean(men[0], -POSTURE, 0.0)
 	part_heads(bodies, men)
+	if not hit.is_empty() and LEG_STRIKES.has(hit.action):
+		_leg_strike(bodies, men, hit)
+		for i in 2:
+			bodies[i].follow_joints(men[i])
+		if not rigged:
+			_grip(bodies, men, where, grips, {})
+		return
 	var struck: bool = not hit.is_empty()
 	var striker: int = int(hit.by) if struck else 0
 	bodies[1 - striker].follow_joints(men[1 - striker])
 	if struck and striker == 0:
+		if where == "crucifix":
+			hit = hit.merged({"pinned": true})
 		_swing(bodies, men, hit, bool(grips.get("cover", false)))
 	elif struck:
 		_hit_up(bodies, men, hit)
 	else:
 		bodies[0].follow_joints(men[0])
-	_grip(bodies, men, where, grips, hit)
+	if not rigged:
+		_grip(bodies, men, where, grips, hit)
+
+
+## A rig's joints as follow_joints takes them, as SkinnedBody.follow reads them.
+static func from_rig(rig: FighterRig) -> Dictionary:
+	var p := {}
+	for key: String in ["pelvis", "waist", "neck", "head", "foot_l", "foot_r"]:
+		p["chest" if key == "waist" else key] = (rig.bones[key] as Node3D).global_basis.orthonormalized()
+	p.pelvis_at = rig.bones.pelvis.global_position
+	p.merge(rig.joints)
+	return p
+
+
+## Part-way from one man's joints to another's. Only what both have. Without `legs` his legs stay as they are in `from`.
+static func mixed(from: Dictionary, to: Dictionary, share: float, legs: bool = true) -> Dictionary:
+	var out := {}
+	for key: String in from:
+		if not legs and LEGS.has(key):
+			out[key] = from[key]
+		elif not to.has(key):
+			continue
+		elif from[key] is Basis:
+			out[key] = Basis(Basis(from[key]).get_rotation_quaternion().slerp(Basis(to[key]).get_rotation_quaternion(), share))
+		elif from[key] is Vector3:
+			out[key] = Vector3(from[key]).lerp(to[key], share)
+		elif from[key] is float:
+			out[key] = lerpf(from[key], to[key], share)
+	return out
+
+
+## Part-way from one man's joints to another's where he comes round to face another way: turned round on his hips as he
+## goes, always by the same side, so he goes round and not through himself.
+static func turning(from: Dictionary, to: Dictionary, share: float) -> Dictionary:
+	var was: Vector3 = Basis(from.chest) * Vector3.FORWARD * Vector3(1, 0, 1)
+	var now: Vector3 = Basis(to.chest) * Vector3.FORWARD * Vector3(1, 0, 1)
+	var yaw: float = was.signed_angle_to(now, Vector3.UP)
+	if yaw < deg_to_rad(-150.0):
+		yaw += TAU
+	var there: Dictionary = _spun(to, to.pelvis_at, -yaw)
+	var out: Dictionary = mixed(from, there, share)
+	return _spun(out, out.pelvis_at, yaw * share)
+
+
+static func _spun(p: Dictionary, about: Vector3, angle: float) -> Dictionary:
+	var spin := Basis(Vector3.UP, angle)
+	var out := p.duplicate()
+	for key: String in p:
+		if p[key] is Basis:
+			out[key] = spin * Basis(p[key])
+		elif p[key] is Vector3:
+			out[key] = about + spin * (Vector3(p[key]) - about)
+	return out
+
+
+## Out from under his back (D619): the man in front turns round inside the legs hooked round him while the one behind him
+## goes down on his back, from the recorded back control to the recorded guard. `t` 0 to 1 through it. `bodies`: the man
+## on his back before first.
+static func pose_turn_out(bodies: Array[SkinnedBody], after: String, t: float, from: Transform3D, to: Transform3D, far: float, clock: float) -> void:
+	var order: Array[SkinnedBody] = bodies.duplicate()
+	order.reverse()
+	var start: Array[Dictionary] = held(bodies, "back_control", from, far, clock)
+	var end: Array[Dictionary] = held(order, after, to, far, clock)
+	var men: Array[Dictionary] = [mixed(start[0], end[1], smoothstep(0.0, 0.75, t)), turning(start[1], end[0], smoothstep(0.1, 0.62, t))]
+	var room_to_turn: float = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.55, 0.92, t))
+	# He scoots his hips forward for the room to turn.
+	var ahead: Vector3 = ((Vector3(start[1].pelvis_at) - Vector3(start[0].pelvis_at)) * Vector3(1, 0, 1)).normalized()
+	for key: String in men[1]:
+		if men[1][key] is Vector3:
+			men[1][key] = Vector3(men[1][key]) + ahead * room_to_turn * SCOOTS
+	# His hooks come off and his legs open while the other turns between them.
+	var opens: float = room_to_turn * HOOKS_OPEN
+	for side: String in ["l", "r"]:
+		var out: Vector3 = Basis(men[0].pelvis).x * (-1.0 if side == "l" else 1.0) * opens + Vector3.UP * opens * 0.4
+		if side == "l":  # The one he turns under.
+			out = Basis(men[0].pelvis).x * -opens * 0.5 + Vector3.UP * room_to_turn * LIFTED_OVER
+		men[0]["ankle_" + side] = Vector3(men[0]["ankle_" + side]) + out
+		men[0]["knee_" + side] = Vector3(men[0]["knee_" + side]) + out * 0.7
+		# He tucks his own feet under him to get round.
+		var hips: Vector3 = men[1].pelvis_at
+		var tucked: float = room_to_turn
+		var foot: Vector3 = Vector3(men[1]["ankle_" + side]) - hips
+		var knee: Vector3 = Vector3(men[1]["knee_" + side]) - hips
+		men[1]["ankle_" + side] = hips + foot * Vector3(1.0 - FEET_TUCK * tucked, 1.0, 1.0 - FEET_TUCK * tucked)
+		men[1]["knee_" + side] = hips + knee * Vector3(1.0 - FEET_TUCK * 0.5 * tucked, 1.0, 1.0 - FEET_TUCK * 0.5 * tucked)
+	part_heads(bodies, men)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
+
+
+## Taking his back from beside him (D619): he comes round behind the man's head as the man sits up, from where the rig had
+## them, `rigs` on it, to the recorded back control. `t` 0 to 1 through it. The man taking it is first in both.
+static func pose_take_back(bodies: Array[SkinnedBody], rigs: Array[FighterRig], before: String, t: float, from: Transform3D, to: Transform3D, far: float, clock: float) -> void:
+	var start: Array[Dictionary] = []
+	if HOLDS.has(before):
+		start = held(bodies, before, from, far, clock)
+	else:
+		start.append_array([from_rig(rigs[0]), from_rig(rigs[1])])
+	var end: Array[Dictionary] = held(bodies, "back_control", to, far, clock)
+	# Round behind him first, then in close with a leg each side of him.
+	var away: Vector3 = Vector3(end[0].pelvis_at) - Vector3(end[1].pelvis_at)
+	away = (away * Vector3(1, 0, 1)).normalized() * BACK_ROOM * sin(PI * smoothstep(0.15, 1.0, t))
+	var men: Array[Dictionary] = [turning(start[0], end[0], smoothstep(0.0, 0.9, t)), mixed(start[1], end[1], smoothstep(0.1, 0.85, t))]
+	for key: String in men[0]:
+		if men[0][key] is Vector3:
+			men[0][key] = Vector3(men[0][key]) + away
+	part_heads(bodies, men)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
+
+
+## Poses a move with no recording (D619): the rig's path, `rigs` already on it, leaving from the recorded hold `before` and
+## arriving in the recorded hold `after`, `t` 0 to 1 through it. The legs keep to the rig's path, which takes them round
+## each other. `bodies` and `rigs`: the man on top before first. `turned`:
+## the man underneath comes up on top.
+static func pose_between(bodies: Array[SkinnedBody], rigs: Array[FighterRig], before: String, after: String, t: float, from: Transform3D, to: Transform3D, turned: bool, far: float, clock: float) -> void:
+	var men: Array[Dictionary] = [from_rig(rigs[0]), from_rig(rigs[1])]
+	var leaves: float = 1.0 - smoothstep(0.0, LEAVES, t)
+	if leaves > 0.0 and HOLDS.has(before):
+		var start: Array[Dictionary] = held(bodies, before, from, far, clock)
+		for i in 2:
+			men[i] = mixed(men[i], start[i], leaves, false)
+	var arrives: float = smoothstep(1.0 - ARRIVES, 1.0, t)
+	if arrives > 0.0 and HOLDS.has(after):
+		var order: Array[SkinnedBody] = bodies.duplicate()
+		if turned:
+			order.reverse()
+		var end: Array[Dictionary] = held(order, after, to, far, clock)
+		for i in 2:
+			men[i] = mixed(men[i], end[1 - i if turned else i], arrives, false)
+	part_heads(bodies, men)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
 
 
 ## Poses them on the way from one position to the next (`r`, one of ROLLS), `t` 0 to 1 through it: from `from`'s ground
@@ -257,12 +442,24 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 		var gloves: Array[Vector3] = [_cover(bodies[1], men[1], "l"), _cover(bodies[1], men[1], "r")]
 		var from: Vector3 = bodies[0].joint_at("LeftArm" if side == "l" else "RightArm")
 		target = gloves[0] if gloves[0].distance_to(from) > gloves[1].distance_to(from) else gloves[1]
+		if hit.get("pinned", false):  # One arm's held down: the glove that's really there.
+			var face: Vector3 = point(bodies[1], men[1], "face")
+			var left: Vector3 = men[1].wrist_l
+			var right: Vector3 = men[1].wrist_r
+			target = left if left.distance_to(face) < right.distance_to(face) else right
 	var own: Dictionary = bodies[0].measure()
+	var elbow_off: float = ELBOW_ON_GLOVE if covered else ELBOW_OFF
 	var arm: float = float(own.upper_arm) + float(own.forearm)
 	var off_it: float = FIST_ON_GLOVE if covered else float(FIST_OFF[cut.to])
-	_lean_to(bodies[0], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + off_it, lands)
+	_lean_to(bodies[0], p, side, target, (float(own.upper_arm) + elbow_off) if elbow else arm + off_it, lands)
 	var joint: String = "LeftArm" if side == "l" else "RightArm"
 	var shoulder: Vector3 = bodies[0].joint_at(joint)
+	if elbow and lands > 0.0:  # Leaning all he can and still short of it: his hips go too.
+		var still: float = shoulder.distance_to(target) - float(own.upper_arm) - elbow_off
+		if still > 0.0:
+			p.pelvis_at = Vector3(p.pelvis_at) + ((target - shoulder) * Vector3(1, 0, 1)).normalized() * minf(still, HIPS_GO) * lands
+			bodies[0].pose_trunk(p)
+			shoulder = bodies[0].joint_at(joint)
 	var longer: float = arm / float(move.size.arm)
 	for at: String in ["elbow_", "wrist_"]:
 		var off: Vector3 = Basis(now.chest).inverse() * (Vector3(now[at + side]) - Vector3(now["shoulder_" + side])) * longer
@@ -270,13 +467,61 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 		p[at + side] = held.lerp(shoulder + Basis(p.chest) * off, weight)
 	p["shoulder_" + side] = shoulder
 	if elbow:
-		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * ELBOW_OFF,
+		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * elbow_off,
 			"fold": (shoulder - target).normalized() + Basis(p.chest) * Vector3(-0.5 if side == "r" else 0.5, 0.4, 0.0), "weight": lands, "shoulder_reach": true}
 	else:
 		var there: Vector3 = target + (shoulder - target).normalized() * off_it
 		p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(there, lands)
 	men[0] = p
 	bodies[0].follow_joints(p)
+
+
+## The knee nearer his head driven into it from beside him, or the heel kicked up into the face of the man on top.
+static func _leg_strike(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dictionary) -> void:
+	var by: int = LEG_STRIKES[hit.action]
+	var p: Dictionary = men[by]
+	var share: float = hit.share
+	var stage: int = hit.stage
+	for i in 2:
+		bodies[i].pose_trunk(men[i])
+	var head: Vector3 = point(bodies[1 - by], men[1 - by], "head")
+	var side: String = "l" if Vector3(p.hip_l).distance_to(head) < Vector3(p.hip_r).distance_to(head) else "r"
+	var hip: Vector3 = p["hip_" + side]
+	var knee: Vector3 = p["knee_" + side]
+	var ankle: Vector3 = p["ankle_" + side]
+	var cocked: Vector3
+	var landed: Vector3
+	if by == 0:
+		var shin: float = knee.distance_to(ankle)
+		var toward: Vector3 = ((head - hip) * Vector3(1, 0, 1)).normalized()
+		var back: Vector3 = knee - toward * KNEE_BACK + Vector3.UP * 0.06
+		var into: Vector3 = head + (hip - head).normalized() * KNEE_OFF
+		# His hips go in behind it as far as his thigh doesn't reach.
+		var short: float = maxf(0.0, hip.distance_to(into) - hip.distance_to(knee))
+		var at: Vector3 = _through(knee, back, into, stage, share)
+		var lands: float = _lands_at(stage, share)
+		p.pelvis_at = Vector3(p.pelvis_at) + toward * short * lands
+		p["hip_" + side] = hip + toward * short * lands
+		var behind: Vector3 = (hip - at).slide(Vector3.UP).normalized() if (hip - at).slide(Vector3.UP).length() > 0.05 else -toward
+		p["knee_" + side] = at
+		p["ankle_" + side] = ankle.lerp(at + (behind + Vector3.UP * 0.15).normalized() * shin, maxf(lands, share if stage == 0 else 0.0))
+		return
+	var ahead: Vector3 = ((head - hip) * Vector3(1, 0, 1)).normalized()
+	cocked = hip + Vector3.UP * 0.42 - ahead * 0.02
+	landed = head + (hip - head).normalized() * HEEL_OFF
+	p["ankle_" + side] = _through(ankle, cocked, landed, stage, share)
+	var bent: Vector3 = hip.lerp(p["ankle_" + side], 0.5) + (Vector3.UP * 0.2 - ahead * 0.3)
+	p["knee_" + side] = knee.lerp(bent, 1.0 if stage == 1 else (share if stage == 0 else 1.0 - share))
+	_lean(men[0], -KICKED_UP * _lands_at(stage, share), 0.0)
+
+
+## Where a limb is on its way from `rest`, drawn back to `back`, to `into` and home again (ArenaView.strike_blend's stages).
+static func _through(rest: Vector3, back: Vector3, into: Vector3, stage: int, share: float) -> Vector3:
+	return rest.lerp(back, share) if stage == 0 else (back.lerp(into, share) if stage == 1 else into.lerp(rest, share))
+
+
+static func _lands_at(stage: int, share: float) -> float:
+	return 0.0 if stage == 0 else (share if stage == 1 else 1.0 - share)
 
 
 ## A punch or an elbow from underneath: from by his own face to the man on top's head, his shoulders coming up with it.
