@@ -31,6 +31,13 @@ var _step: float = 0.0
 ## How far the fist has to go from where the recorded man's landed to this man's chin.
 var _aim := Vector3.ZERO
 var _camera: Camera3D
+## Each man's feet (FootPlant); --loose leaves them as the motion has them. --measure prints how far they are off the
+## canvas and how fast they slide, without filming.
+var _plants: Array[FootPlant] = [FootPlant.new(), FootPlant.new()]
+var _loose := false
+var _measure := false
+var _was := {}
+var _worst := {}
 
 
 func _initialize() -> void:
@@ -41,6 +48,10 @@ func _initialize() -> void:
 			_strike = arg.trim_prefix("--strike=")
 		elif arg == "--old":
 			_old = true
+		elif arg == "--loose":
+			_loose = true
+		elif arg == "--measure":
+			_measure = true
 	_capture.call_deferred()
 
 
@@ -71,6 +82,8 @@ func _capture() -> void:
 	for n in 2:
 		await _throw(sim)
 		await _frames(sim, 30)
+	for key: String in _worst:
+		print("feet %s: %s" % [key, _worst[key]])
 	print("Take preview: %d frames in %s" % [_frame, _out])
 	_main.queue_free()
 	await process_frame
@@ -102,6 +115,10 @@ func _frames(sim: FightSim, count: int) -> void:
 		_main.arena._process(1.0 / FPS)
 		if not _old:
 			_pose_red()
+		_feet()
+		if _measure:
+			_frame += 1
+			continue
 		_film()
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -125,6 +142,8 @@ func _pose_red() -> void:
 			turn = Basis(Vector3.UP, 0.75 * knocked) * Basis(toward, 0.2 * knocked)
 		for part: Array in [["chest", 0.25], ["neck", 0.6], ["head", 1.0]]:
 			other[part[0]] = Basis(Quaternion.IDENTITY.slerp(Quaternion(turn), part[1])) * Basis(other[part[0]])
+	if not _loose:
+		_plants[1].settle(blue.body, other, 1.0 / FPS)
 	blue.body.follow_joints(other)
 	var stand := Transform3D(Basis.looking_at(toward), red.global_position * Vector3(1, 0, 1))
 	var pose: Dictionary = MotionTakes.pose_for(red.body, MotionTakes.picture(GUARD, float(_frame)), stand)
@@ -134,6 +153,8 @@ func _pose_red() -> void:
 	var since: float = float(_frame - _hit_at) / FPS  # seconds after it lands
 	var tail: float = float(cut.end) - float(cut.hit)
 	if _frame < _start_at or since >= tail:
+		if not _loose:
+			_plants[0].settle(red.body, pose, 1.0 / FPS)
 		red.body.follow_joints(pose)
 		return
 	# However long the fight gives the swing, the fist lands on its own picture.
@@ -156,11 +177,15 @@ func _pose_red() -> void:
 	# A taller man's chin: he rises into it off his legs, and the arm finds the rest.
 	var rise: float = clampf(_aim.y * 0.35, 0.0, 0.1)
 	pose.pelvis_at = Vector3(pose.pelvis_at) + Vector3.UP * rise * share
-	# His front foot steps for the distance; the back one drives from where it is.
-	pose.ankle_l = Vector3(pose.ankle_l) + toward * _step * share + Vector3.UP * 0.05 * sin(PI * share) * float(absf(_step) > 0.05)
+	# His front foot goes in for the distance; the back one drives from where it is.
+	pose.ankle_l = Vector3(pose.ankle_l) + toward * _step * share
 	pose = move.from_stance(red.body, pose, stand, time, cut.begin, share, arms)
+	var down: float = 0.0 if _loose else _plants[0].settle(red.body, pose, 1.0 / FPS)
+	for arm: String in ["l", "r"]:  # His arms come down with him; the fist still finds the chin.
+		for joint: String in ["shoulder_", "elbow_", "wrist_"]:
+			pose[joint + arm] = Vector3(pose[joint + arm]) + Vector3.DOWN * down
 	var near: float = smoothstep(0.0, 1.0, 1.0 + since * FPS / maxf(1.0, _hit_at - _start_at)) if since < 0.0 else 1.0 - smoothstep(0.08, 0.3, since)
-	pose["wrist_" + side] = Vector3(pose["wrist_" + side]) + (_aim - Vector3.UP * rise + toward * _step * (1.0 - lean)) * near
+	pose["wrist_" + side] = Vector3(pose["wrist_" + side]) + (_aim + Vector3.UP * (down - rise) + toward * _step * (1.0 - lean)) * near
 	pose["elbow_" + side] = Vector3(pose["elbow_" + side]) + _aim * near * 0.5
 	# Once it has landed the fist goes round the front of his face, not through it.
 	if since > 0.0:
@@ -186,3 +211,24 @@ func _film() -> void:
 	_camera.make_current()
 	for label: Node in _main.arena.find_children("*", "Label3D", true, false):
 		label.visible = false
+
+
+## How far each foot is off the canvas at its lowest (cm), and how fast the ball of a foot on it slides (cm a second).
+func _feet() -> void:
+	for i in 2:
+		var body: SkinnedBody = _main.arena.figures[i].body
+		for long: String in ["Left", "Right"]:
+			var toe: Vector3 = body.joint_at(long + "ToeBase")
+			var off: float = minf(toe.y - body.rest_of(long + "ToeBase").origin.y, body.joint_at(long + "Foot").y - body.rest_of(long + "Foot").origin.y)
+			var key: String = ("red " if i == 0 else "blue ") + long
+			if not _worst.has(key):
+				_worst[key] = {"off over 2 cm": 0, "most off": 0.0, "under": 0.0, "slides over 20 cm/s": 0, "fastest": 0.0}
+			var w: Dictionary = _worst[key]
+			w["off over 2 cm"] += int(off > 0.02)
+			w["most off"] = snappedf(maxf(w["most off"], off * 100.0), 0.1)
+			w["under"] = snappedf(minf(w["under"], off * 100.0), 0.1)
+			if _was.has(key) and off < 0.02:
+				var speed: float = Vector2(toe.x - _was[key].x, toe.z - _was[key].z).length() * FPS * 100.0
+				w["slides over 20 cm/s"] += int(speed > 20.0)
+				w["fastest"] = snappedf(maxf(w.fastest, speed), 0.1)
+			_was[key] = toe
