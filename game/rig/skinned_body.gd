@@ -437,6 +437,24 @@ func _at(bone: String) -> Vector3:
 	return Transform3D(_rest_world[bone]).origin
 
 
+## For the recorded motion (D610, MotionTakes): a bone at rest (facing -Z at the origin), the hip joints' middle at
+## rest, where a bone's joint is now in the world, and posing the trunk alone.
+func rest_of(bone: String) -> Transform3D:
+	return _rest_world[bone]
+
+
+func hip_middle() -> Vector3:
+	return _pelvis_rest
+
+
+func joint_at(bone: String) -> Vector3:
+	return _anchored(bone)
+
+
+func pose_trunk(pose: Dictionary) -> void:
+	_follow_trunk(pose, pose.pelvis_at, skeleton.global_transform.affine_inverse())
+
+
 ## Poses the body as `rig` stands now (call after FighterRig.pose_pair).
 func follow(rig: FighterRig) -> void:
 	var pose := {}
