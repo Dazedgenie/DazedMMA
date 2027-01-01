@@ -206,6 +206,33 @@ func test_a_beaten_man_down_at_the_finish_sits_up_and_gets_to_his_feet_first() -
 	assert_gt(view.figures[1].body.hips_at().y, 0.8, "on his feet for the decision")
 
 
+func test_a_winner_on_the_ground_at_the_finish_gets_up_before_he_celebrates() -> void:
+	for lean: float in [-90.0, 90.0, 10.0]:  # On his back, on his front, knelt up.
+		var view: ArenaView = _watched()[1]
+		var c: Ceremony = view.ceremony
+		var at := Transform3D(Basis(), Vector3(-1.0, 0.0, 0.0))
+		var rig: FighterRig = view._clinch_rigs[0]
+		rig.set_body({"root": [0, 0.15 if absf(lean) > 45.0 else 0.45, 0], "lean": lean}, at)
+		rig.set_limbs({}, at, null)
+		view.figures[0].body.follow(rig)
+		view.play_moment(Ceremony.VERDICT, {"winner": 0, "finished": true})
+		assert_true(bool(c.verdict.rising), "lean %.0f: he has to get up first" % lean)
+		var body: SkinnedBody = view.figures[0].body
+		var floated: float = 0.0
+		for frame in roundi(Ceremony.WINNER_RISE_SECONDS * 20.0):
+			_frames(view, 1)
+			var lowest: float = INF
+			for joint: String in ["LeftFoot", "RightFoot", "LeftLeg", "RightLeg", "LeftHand", "RightHand", "Hips"]:
+				lowest = minf(lowest, body._world_at(joint).y)
+			floated = maxf(floated, lowest)
+		assert_lt(floated, 0.22, "lean %.0f: something of his is on the canvas all the way up" % lean)
+		_frames(view, 20)
+		assert_eq(c.beat, "celebrate")
+		assert_gt(body.hips_at().y, 0.8, "lean %.0f: on his feet" % lean)
+		_play_out(view)
+		assert_eq(c.beat, "raised")
+
+
 func test_a_key_or_click_skips_each_moment_to_its_end() -> void:
 	var view: ArenaView = _watched()[1]
 	var c: Ceremony = view.ceremony

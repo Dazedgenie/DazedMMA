@@ -130,8 +130,10 @@ func _act(at: Transform3D, velocity: Vector3, delta: float) -> void:
 	body.recorded = true
 	if String(pose.hold) == "rise":
 		if _rising == "":
-			var chest_up: bool = body.chest_ahead().y > -0.2
-			_rising = "rise_back" if chest_up else "rise_front"
+			var up: float = body.chest_ahead().y
+			_rising = "rise_back" if up > -0.2 else "rise_front"
+			if pose.get("knees", false) and absf(up) < 0.75:
+				_rising = "stand_up"  # Knelt up: off his knees.
 			_lies = DownMotion.up_from(_rising, body)
 			motion.clear()
 		DownMotion.pose_up(body, _rising, float(pose.share), _lies, at, false)

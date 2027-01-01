@@ -63,6 +63,8 @@ const GET_UP_SECONDS: float = 1.2
 ## Recorded, getting up takes this long, and by the end of the celebration he's this far through it: sat up.
 const RISE_SECONDS: float = 1.9
 const SITS_AT: float = 0.4
+## A winner who finished it on the ground gets up first, off his knees or his back (s), then celebrates.
+const WINNER_RISE_SECONDS: float = 1.1
 ## The hand raised: standing either side of the referee (m), how long he holds their wrists before it, and how long
 ## the raise takes to go up and is held before the result (s).
 const RAISE_GAP: float = 0.78
@@ -164,6 +166,7 @@ func play(p_kind: String, data: Dictionary = {}) -> void:
 			_take_bodies()
 			var winner: int = int(verdict.winner)
 			verdict["low"] = winner in [0, 1] and arena.figures[1 - winner].body.hips_at().y < 0.6
+			verdict["rising"] = FighterFigure.RECORDED and winner in [0, 1] and arena.figures[winner].body.hips_at().y < 0.6
 			_beats = []
 			if bool(verdict.finished):
 				_beats.append("celebrate")
@@ -361,9 +364,10 @@ func _enter(p_beat: String) -> void:
 		"celebrate":
 			var winner: int = int(verdict.winner)
 			var loser: int = 1 - winner
-			var home: Vector2 = stool_spot(winner)
-			var off: Vector2 = home - men[winner].spot
-			men[winner].go(men[winner].spot + off.limit_length(1.2), home, STROLL)
+			if bool(verdict.rising):
+				men[winner].plant()
+			else:
+				_stroll(winner)
 			men[loser].go(men[loser].spot, men[winner].spot, WALK)
 			if bool(verdict.low):
 				men[loser].plant()
@@ -384,6 +388,12 @@ func _enter(p_beat: String) -> void:
 		"raised":
 			done = true
 			moment_done.emit(kind)
+
+
+## The winner strolls off toward his corner, his arms up.
+func _stroll(winner: int) -> void:
+	var home: Vector2 = stool_spot(winner)
+	men[winner].go(men[winner].spot + (home - men[winner].spot).limit_length(1.2), home, STROLL)
 
 
 ## The beat's poses this frame.
@@ -414,7 +424,14 @@ func _hold(p_beat: String, _delta: float) -> void:
 		"celebrate", "get_up":
 			var winner: int = int(verdict.winner)
 			var loser: int = 1 - winner
-			men[winner].pose = celebrate_pose(_stand[winner], time)
+			if bool(verdict.rising) and p_beat == "celebrate":
+				men[winner].pose = {"hold": "rise", "share": minf(1.0, time / WINNER_RISE_SECONDS), "knees": true}
+				if time >= WINNER_RISE_SECONDS:
+					verdict.rising = false
+					verdict.rose = true
+					_stroll(winner)
+			if not bool(verdict.rising) or p_beat != "celebrate":
+				men[winner].pose = celebrate_pose(_stand[winner], time)
 			if p_beat == "celebrate" and bool(verdict.low):
 				men[loser].pose = sit_up_pose(_breathing(loser))
 				men[loser].pose["hold"] = "rise"
@@ -489,7 +506,7 @@ func _beat_over(p_beat: String) -> bool:
 		"stand":
 			return time >= _seconds("stand")
 		"celebrate":
-			return time >= CELEBRATE_SECONDS
+			return time >= CELEBRATE_SECONDS + (WINNER_RISE_SECONDS if bool(verdict.get("rose", false)) else 0.0)
 		"get_up":
 			return time >= _seconds("get_up")
 		"hold":

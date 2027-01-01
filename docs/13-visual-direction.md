@@ -1631,7 +1631,8 @@ were.
   ground, and waves it off.
 - **Before, between and after the fight** (`game/rig/walker.gd`, `game/rig/ceremony.gd`): walking in, touching gloves,
   sitting down on the stool and getting up, the coach on a knee, the cutman at his face, the winner's arms up, the beaten
-  man getting up off the canvas, the hand raised. He turns round before he sits.
+  man getting up off the canvas, the hand raised. A winner who finished it on the ground gets up off his knees, his front
+  or his back first (`WINNER_RISE_SECONDS`); before, he tipped upright like a plank. He turns round before he sits.
 - **The gym** (`game/gym_man.gd`): standing about, shadow boxing, the bag, and a man pressing dumbbells. Men sparring in a
   raised ring or cage stand on its floor (they had sunk to the knees in D611; `SkinnedBody.lifted`).
 
