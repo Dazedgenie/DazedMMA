@@ -27,6 +27,8 @@ const KNOCKDOWN_LEAD: float = 1.0
 ## --finish: start saving FINISH_LEAD s before the fight ends (found the same way).
 var _finish: bool = false
 const FINISH_LEAD: float = 1.5
+## --zoom= films closer (0.5: half the width of the fight screen's own view); the angle stays the fight's.
+var _zoom: float = 1.0
 var _setup := {"red": "boxer", "blue": "kicker", "seed": 35003, "sound_volume": 0.0, "easy": true}
 
 
@@ -46,6 +48,8 @@ func _initialize() -> void:
 			_move_n = int(parts[1]) if parts.size() > 1 else 1
 		if arg.begins_with("--knockdown="):
 			_knockdown = int(arg.trim_prefix("--knockdown="))
+		if arg.begins_with("--zoom="):
+			_zoom = float(arg.trim_prefix("--zoom="))
 		if arg == "--finish":
 			_finish = true
 		for key: String in ["red", "blue", "seed"]:
@@ -111,6 +115,11 @@ func _capture() -> void:
 		main.driver.held = false  # On through the round breaks.
 		main.driver.advance(1.0 / FPS)
 		main.arena._process(1.0 / FPS)
+		if _zoom != 1.0:
+			var camera: Camera3D = main.arena.camera
+			var pair: Vector3 = (main.arena.figures[0].global_position + main.arena.figures[1].global_position) / 2.0 + Vector3.UP * 0.9
+			camera.global_position = pair.lerp(camera.global_position, _zoom)
+			camera.look_at(pair)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var path: String = _out.path_join("frame-%04d.png" % frame)
