@@ -39,6 +39,10 @@ const INTO_WALK: float = 9.0
 ## this much (metres), and his legs may go this straight.
 const RAISED: float = 0.02
 const STRAIGHT: float = 0.997
+## A knee bent less than the first (metres out of line between hip and ankle) points where his toes and hips do: on a
+## nearly straight leg the recording doesn't say, and his thigh and shorts would twist round. From the second it's the
+## recording's.
+const KNEE_BENT := Vector2(0.05, 0.12)
 
 var feet := FootPlant.new()
 ## What he's doing: {id, at (seconds of the recording), on (+1 or -1, back and forth), leaving}, and what he was: {id, at, share}.
@@ -111,6 +115,7 @@ func pose(body: SkinnedBody, stand: Transform3D, going: Vector3, want: Dictionar
 		if _walking > 0.7 and across < 0.35 * going.length():
 			free = ["l", "r"]
 		feet.settle(body, out, delta, going, free)
+	_knees_ahead(out)
 	body.pose_trunk(out)
 	for side: String in ["l", "r"]:
 		var shoulder: Vector3 = body.joint_at(("Left" if side == "l" else "Right") + "Arm")
@@ -119,6 +124,18 @@ func pose(body: SkinnedBody, stand: Transform3D, going: Vector3, want: Dictionar
 		out["wrist_" + side] = shoulder + Vector3(out["wrist_" + side])
 		_reach(out, side, want.get("hand_" + side), stand, delta)
 	return out
+
+
+static func _knees_ahead(out: Dictionary) -> void:
+	for side: String in ["l", "r"]:
+		var middle: Vector3 = Vector3(out["hip_" + side]).lerp(out["ankle_" + side], 0.5)
+		var along: Vector3 = Vector3(out["hip_" + side]).direction_to(out["ankle_" + side])
+		var bend: Vector3 = Vector3(out["knee_" + side]) - middle
+		bend -= bend.project(along)
+		var ahead: Vector3 = -Basis(out.pelvis).z - Basis(out["foot_" + side]).z
+		ahead = (ahead - ahead.project(along)).normalized()
+		var clear: float = smoothstep(KNEE_BENT.x, KNEE_BENT.y, bend.length()) * smoothstep(-0.2, 0.5, bend.normalized().dot(ahead))
+		out["knee_" + side] = middle + (ahead * maxf(KNEE_BENT.x, bend.length())).lerp(bend, clear)
 
 
 func _follow(id: String, delta: float) -> void:

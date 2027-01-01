@@ -81,3 +81,22 @@ func test_men_in_the_raised_ring_stand_on_its_floor() -> void:
 		var body: SkinnedBody = man.walker.body if man.walker != null else man.figure.body
 		var lowest: float = minf(body._world_at("LeftFoot").y, body._world_at("RightFoot").y)
 		assert_between(lowest, 0.68, 0.85, "%s: his ankle's just over the ring's floor" % drill)
+
+
+func test_his_thighs_dont_twist_round_under_him() -> void:
+	for hold: String in ["stand", "coach", "press", "watch"]:
+		var walker: Walker = _man(hold)
+		var worst: float = 0.0
+		for n in 60:
+			_run(walker, DELTA * 3.0)
+			var s: Skeleton3D = walker.body.skeleton
+			var hips: Vector3 = _bone(s, "Hips").z
+			for side: String in ["Left", "Right"]:
+				var thigh: Vector3 = -_bone(s, side + "UpLeg").z  # A thigh's bone runs down, so its front is the other way.
+				worst = maxf(worst, rad_to_deg(Vector2(hips.x, hips.z).angle_to(Vector2(thigh.x, thigh.z))))
+		assert_lt(worst, 65.0, "%s: the fronts of his thighs stay to the front" % hold)
+
+
+func _bone(s: Skeleton3D, bone: String) -> Basis:
+	var id: int = maxi(s.find_bone(bone), s.find_bone("mixamorig_" + bone))
+	return s.global_basis * s.get_bone_global_pose(id).basis

@@ -1637,7 +1637,8 @@ were.
   raised ring or cage stand on its floor (they had sunk to the knees in D611; `SkinnedBody.lifted`).
 
 **Numbers to change**: `WalkMotion.HOLDS` (which recording, which seconds), `settle_in` and `out_seconds` (how long he
-takes into and out of one), `RAISED` and `STRAIGHT` (how straight his legs are), `Ceremony.SEAT_AHEAD`, `SEAT_HIPS`,
+takes into and out of one), `RAISED` and `STRAIGHT` (how straight his legs are), `KNEE_BENT` (below this
+bend a knee points where his toes do, or his thigh and shorts twist round), `Ceremony.SEAT_AHEAD`, `SEAT_HIPS`,
 `SITS_AT`, `RISE_SECONDS`.
 
 **To look at it**: `tools/moment_preview.gd`, `tools/gym_preview.gd`. Tests: `tests/game/test_walk_motion.gd`,
