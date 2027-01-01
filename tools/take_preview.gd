@@ -6,11 +6,12 @@ extends SceneTree
 
 const FPS: int = 30
 const GUARD := "guard2"
-## Each strike's recording (MotionMove), from when to when in it and the moment it lands (seconds), and the arm.
+## Each strike's recording (MotionMove), from when to when in it and the moment it lands (seconds), and the arm. `round`: how far (metres) he steps to
+## that arm's own side, so his front leg goes past the other man's.
 const CUTS := {
 	"jab": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.77, "end": 1.1, "arm": "l"},
 	"cross": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "arm": "r"},
-	"hook": {"move": "jab_cross_hook", "begin": 1.2, "hit": 1.47, "end": 1.9, "arm": "l", "knuckles": 0.17, "beside": 0.13, "low": 0.05, "body": 1.0},
+	"hook": {"move": "jab_cross_hook", "begin": 1.2, "hit": 1.47, "end": 1.9, "arm": "l", "knuckles": 0.17, "beside": 0.13, "low": 0.05, "body": 1.0, "round": 0.12},
 }
 ## Seconds to go from the stance into a strike, and back into it after.
 const INTO: float = 0.1
@@ -30,6 +31,9 @@ var _start_at: int = -1000
 var _step: float = 0.0
 ## How far the fist has to go from where the recorded man's landed to this man's chin.
 var _aim := Vector3.ZERO
+## Where his chin was when that was measured; until it lands the fist follows it.
+var _chin := Vector3.ZERO
+var _moved := Vector3.ZERO
 var _camera: Camera3D
 ## Each man's feet (FootPlant); --loose leaves them as the motion has them. --measure prints how far they are off the
 ## canvas and how fast they slide, without filming.
@@ -165,27 +169,33 @@ func _pose_red() -> void:
 	var arms: Array[String] = [side]
 	# How much of the distance his hips go in by; the arm makes up the rest. A hook stays bent, so his body goes all of it.
 	var lean: float = float(cut.get("body", 0.6))
+	var round_him: Vector3 = stand.basis.x * float(cut.get("round", 0.0)) * (-1.0 if side == "l" else 1.0)
 	if _aim == Vector3.ZERO:  # How far the fist is from his chin as it lands: he steps in by that, and lifts it the rest.
-		red.body.follow_joints(move.from_stance(red.body, pose, stand, cut.hit, cut.begin, 1.0, arms))
+		var there: Dictionary = pose.duplicate()
+		there.pelvis_at = Vector3(pose.pelvis_at) + round_him
+		red.body.follow_joints(move.from_stance(red.body, there, stand, cut.hit, cut.begin, 1.0, arms))
 		var fist: Vector3 = red.body.joint_at("LeftHand" if side == "l" else "RightHand")
 		var chin: Vector3 = blue.body.joint_at("Head") + Vector3.DOWN * (0.05 + float(cut.get("low", 0.0))) - toward * float(cut.get("knuckles", KNUCKLES)) \
 			- stand.basis.x * float(cut.get("beside", 0.0))
 		_step = (chin - fist).dot(toward)
 		_aim = chin - fist - toward * _step
+		_chin = blue.body.joint_at("Head")
 		print("%s: steps in %.2f, the fist up %.2f and across %.2f" % [_strike, _step, _aim.y, _aim.dot(stand.basis.x)])
-	pose.pelvis_at = Vector3(pose.pelvis_at) + toward * _step * lean * share
+	if since <= 0.0:
+		_moved = (blue.body.joint_at("Head") - _chin).limit_length(0.3)
+	pose.pelvis_at = Vector3(pose.pelvis_at) + (toward * _step * lean + round_him) * share
 	# A taller man's chin: he rises into it off his legs, and the arm finds the rest.
 	var rise: float = clampf(_aim.y * 0.35, 0.0, 0.1)
 	pose.pelvis_at = Vector3(pose.pelvis_at) + Vector3.UP * rise * share
 	# His front foot goes in for the distance; the back one drives from where it is.
-	pose.ankle_l = Vector3(pose.ankle_l) + toward * _step * share
+	pose.ankle_l = Vector3(pose.ankle_l) + (toward * _step + round_him) * share
 	pose = move.from_stance(red.body, pose, stand, time, cut.begin, share, arms)
 	var down: float = 0.0 if _loose else _plants[0].settle(red.body, pose, 1.0 / FPS)
 	for arm: String in ["l", "r"]:  # His arms come down with him; the fist still finds the chin.
 		for joint: String in ["shoulder_", "elbow_", "wrist_"]:
 			pose[joint + arm] = Vector3(pose[joint + arm]) + Vector3.DOWN * down
 	var near: float = smoothstep(0.0, 1.0, 1.0 + since * FPS / maxf(1.0, _hit_at - _start_at)) if since < 0.0 else 1.0 - smoothstep(0.08, 0.3, since)
-	pose["wrist_" + side] = Vector3(pose["wrist_" + side]) + (_aim + Vector3.UP * (down - rise) + toward * _step * (1.0 - lean)) * near
+	pose["wrist_" + side] = Vector3(pose["wrist_" + side]) + (_aim + _moved + Vector3.UP * (down - rise) + toward * _step * (1.0 - lean)) * near
 	pose["elbow_" + side] = Vector3(pose["elbow_" + side]) + _aim * near * 0.5
 	# Once it has landed the fist goes round the front of his face, not through it.
 	if since > 0.0:
@@ -215,6 +225,12 @@ func _film() -> void:
 
 ## How far each foot is off the canvas at its lowest (cm), and how fast the ball of a foot on it slides (cm a second).
 func _feet() -> void:
+	var legs: Array[Vector3] = []
+	for i in 2:
+		for joint: String in ["LeftLeg", "LeftFoot"]:
+			legs.append(_main.arena.figures[i].body.joint_at(joint))
+	var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(legs[0], legs[1], legs[2], legs[3])
+	_worst["their front shins, nearest (cm)"] = snappedf(minf(_worst.get("their front shins, nearest (cm)", 999.0), near[0].distance_to(near[1]) * 100.0), 0.1)
 	for i in 2:
 		var body: SkinnedBody = _main.arena.figures[i].body
 		for long: String in ["Left", "Right"]:

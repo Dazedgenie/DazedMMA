@@ -11,22 +11,27 @@ extends RefCounted
 const LOOSE: float = 0.07
 ## With the other foot in the air he waits, unless it's this far out.
 const TORN: float = 0.3
-## A stepping foot moves this fast (metres a second): quick while it has far to go, slowing as it comes down.
+## A step takes this long (seconds), and however far the motion runs off meanwhile a foot goes no faster than this
+## (metres a second) to catch it.
+const STEP_SECONDS: float = 0.18
 const STEP_FAST: float = 3.2
-const STEP_SLOW: float = 0.8
-const SLOWS_OVER: float = 0.08
-## It lifts its ball by this share of how far it has come or has to go, whichever is less, up to this high (metres).
-const LIFT_SHARE: float = 0.3
+## How high (metres) a step lifts the ball of the foot: a short one this share of its length, a long one LIFT_MAX.
+const LIFT_SHARE: float = 0.25
 const LIFT_MAX: float = 0.04
+## When he's on the move a step lands this far ahead of him (seconds of his travel), so his weight comes onto it.
+const LEAD: float = 0.14
+## Slower than this (metres a second) he's standing.
+const STILL: float = 0.15
 ## A ball of the foot this high in the motion itself is off the canvas (a kick, a knee, a hop): it's left alone.
 const IN_THE_AIR: float = 0.07
 ## How straight a leg may be, hip to ankle over its length, and how far up on the ball of his foot he may go (radians).
 const REACH: float = 0.985
 const HEEL_MAX: float = 0.85
 
-## For each side: where its ball stands, and while it steps, where it left from.
+## For each side: where its ball stands, and while it steps, where it left from and how long ago.
 var _at := {}
 var _from := {}
+var _since := {}
 
 
 ## Feet that stood somewhere else (he was moved, or has just got up) start again from where the motion has them.
@@ -35,10 +40,14 @@ func clear() -> void:
 	_from.clear()
 
 
-## Changes the feet, knees and hips of `pose` so he stands on the canvas. Returns how far his hips came down.
-func settle(body: SkinnedBody, pose: Dictionary, delta: float) -> float:
-	for side: String in ["l", "r"]:
-		_place(body, pose, side, delta)
+## Changes the feet, knees and hips of `pose` so he stands on the canvas. Returns how far his hips came down. `travel`
+## is how he's moving round the cage (metres a second): the foot on that side steps first and the other comes after.
+func settle(body: SkinnedBody, pose: Dictionary, delta: float, travel: Vector3 = Vector3.ZERO) -> float:
+	var order: Array[String] = ["l", "r"]
+	if (Vector3(pose.ankle_r) - Vector3(pose.ankle_l)).dot(travel) > 0.0:
+		order = ["r", "l"]
+	for side: String in order:
+		_place(body, pose, side, delta, travel if travel.length() > STILL else Vector3.ZERO)
 	body.pose_trunk(pose)
 	var down: float = 0.0
 	for side: String in ["l", "r"]:
@@ -47,7 +56,7 @@ func settle(body: SkinnedBody, pose: Dictionary, delta: float) -> float:
 	return down
 
 
-func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float) -> void:
+func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float, travel: Vector3) -> void:
 	var toe: Vector3 = body.rest_of(_long(side) + "ToeBase").origin
 	var ankle: Vector3 = body.rest_of(_long(side) + "Foot").origin
 	var foot := Basis(pose["foot_" + side])
@@ -61,16 +70,20 @@ func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float) -> 
 		_at[side] = wanted
 	var other: String = "r" if side == "l" else "l"
 	var off: float = wanted.distance_to(_at[side])
-	if not _from.has(side) and off > LOOSE and (not _from.has(other) or off > TORN):
+	if not _from.has(side) and off > LOOSE and (not _from.has(other) or float(_since[other]) > STEP_SECONDS * 0.7 or off > TORN):
 		_from[side] = _at[side]
+		_since[side] = 0.0
 	if _from.has(side):
+		wanted += travel * LEAD
+		_since[side] += delta
+		var part: float = minf(1.0, float(_since[side]) / STEP_SECONDS)
 		var on: Vector3 = Vector3(_at[side])
 		on.y = toe.y
+		on = on.move_toward(Vector3(_from[side]).lerp(wanted, smoothstep(0.0, 1.0, part)), STEP_FAST * delta)
 		var left: float = on.distance_to(wanted)
-		on = on.move_toward(wanted, clampf(left / SLOWS_OVER, STEP_SLOW / STEP_FAST, 1.0) * STEP_FAST * delta)
-		left = on.distance_to(wanted)
-		_at[side] = on + Vector3.UP * minf(minf(left, on.distance_to(_from[side])) * LIFT_SHARE, LIFT_MAX)
-		if left < 0.005:
+		var up: float = minf(Vector3(_from[side]).distance_to(wanted) * LIFT_SHARE, LIFT_MAX) * sin(PI * part)
+		_at[side] = on + Vector3.UP * maxf(up, minf(left * LIFT_SHARE, LIFT_MAX) if part >= 1.0 else 0.0)
+		if part >= 1.0 and left < 0.005:
 			_at[side] = on
 			_from.erase(side)
 	# On the canvas a foot only turns and lifts its heel: it doesn't roll, and its toes don't dig in or point up.
