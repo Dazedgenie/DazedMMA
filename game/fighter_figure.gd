@@ -297,7 +297,8 @@ var look: Dictionary = {}
 var standing := StandingMotion.new()
 ## Off: every move drawn the older way, from the pieces (for comparing; tools' --old).
 static var RECORDED := not OS.get_cmdline_user_args().has("--old")
-const INTO_RECORDED: float = 0.15
+const INTO_RECORDED: float = 0.25
+var _recorded_for: float = 0.0
 ## How high the pieces' ankle sits over the sole (the foot is drawn 0.065 below and the ball 0.032 up).
 const BODY_ANKLE_UP: float = 0.097
 ## Which way the overhead labels lean so the two don't overlap (-1 left, 0 centred, +1 right on screen).
@@ -367,15 +368,18 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 		_pose[key] = lerpf(float(_pose.get(key, target[key])), float(target[key]), k)
 	_apply_pose(f)
 	if body != null:
-		body.recorded = RECORDED and StandingMotion.plays(sim, i)
-		if body.recorded:
+		if RECORDED and StandingMotion.plays(sim, i):
 			if not standing.on:
 				body.ease_over(INTO_RECORDED)
+				_recorded_for = 0.0
+			_recorded_for += delta
+			body.recorded = _recorded_for > INTO_RECORDED * 2.0
 			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta))
 		else:
 			if standing.on:
 				body.ease_over(INTO_RECORDED)
 			standing.stop()
+			body.recorded = false
 			body.follow_joints(body_pose())
 	_show_overhead(sim, i, delta)
 	_place_overhead()

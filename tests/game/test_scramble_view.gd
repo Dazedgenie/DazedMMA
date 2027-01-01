@@ -308,7 +308,8 @@ func test_up_somewhere_else_they_walk_and_circle_back_to_where_the_fight_has_the
 		if view._takedown.is_empty():
 			closest = minf(closest, _hips(view, 0).distance_to(_hips(view, 1)))
 			for i in 2:
-				assert_lt(was[i].distance_to(_hips(view, i)), 0.27, "frame %d: no one slides" % n)  # The fight at 2x, as it plays.
+				# The fight at 2x, as it plays, and his own sway in the recorded stance on top of the walk (D611).
+				assert_lt(was[i].distance_to(_hips(view, i)), 0.32, "frame %d: no one slides" % n)
 	assert_gt(closest, 0.4, "round each other, not through")
 	assert_almost_eq(view._stand_turn, 0.0, 0.001)
 	assert_eq(view._stand_shift, Vector2.ZERO, "back where the fight has them")

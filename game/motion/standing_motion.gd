@@ -160,6 +160,8 @@ func pose(figure: FighterFigure, sim: FightSim, i: int, fraction: float, delta: 
 	_lean(body, out, stand, _hurt(sim, f, figure, i, real), false)
 	if float(_added.post) > 0.01:
 		_post(figure, out, stand, southpaw)
+	if float(_added.hands_down) > 0.01:
+		_hands_down(body, out, stand, _added.hands_down)
 	if southpaw:
 		out = mirrored(out, stand)
 	var free: Array[String] = []
@@ -366,6 +368,18 @@ func _cover(body: SkinnedBody, out: Dictionary, stand: Transform3D, amount: floa
 		out["elbow_" + side] = Vector3(out["elbow_" + side]).lerp(to - stand.basis.z * 0.06 + aside * 0.04 + Vector3.DOWN * 0.3, amount)
 
 
+## His arms hanging by his sides, `amount` of the way: the fight's over (D606).
+func _hands_down(body: SkinnedBody, out: Dictionary, stand: Transform3D, amount: float) -> void:
+	var own: Dictionary = body.measure()
+	for side: String in ["l", "r"]:
+		var aside: Vector3 = stand.basis.x * (-1.0 if side == "l" else 1.0)
+		var shoulder: Vector3 = out["shoulder_" + side]
+		var elbow: Vector3 = shoulder + (Vector3.DOWN + aside * 0.25 + stand.basis.z * 0.1).normalized() * float(own.upper_arm)
+		var wrist: Vector3 = elbow + (Vector3.DOWN - stand.basis.z * 0.5).normalized() * float(own.forearm)
+		out["elbow_" + side] = Vector3(out["elbow_" + side]).lerp(elbow, amount)
+		out["wrist_" + side] = Vector3(out["wrist_" + side]).lerp(wrist, amount)
+
+
 ## His lead hand out on the other man's head (D490).
 func _post(figure: FighterFigure, out: Dictionary, stand: Transform3D, southpaw: bool) -> void:
 	if figure.opponent == null or figure.opponent.body == null:
@@ -415,7 +429,7 @@ func _hurt(sim: FightSim, f: FighterState, figure: FighterFigure, i: int, delta:
 		"nod": -FighterFigure.HIT_HEAD_SNAP * float(hit.head) - 0.12 * float(hit.guard),
 		"look": FighterFigure.HIT_HEAD_TURN * 1.6 * float(hit.head) * figure._hit_turn * (-1.0 if figure.lead > 0.0 else 1.0),
 		"hip_y": -0.05 * float(hit.body) - FighterFigure.HIT_LEG_DIP * float(hit.legs),
-		"arm_lead": 0.0, "arm_rear": 0.0, "sway": 0.0,
+		"arm_lead": 0.0, "arm_rear": 0.0, "sway": 0.0, "hands_down": 0.0,
 		"post": 1.0 if sim.posting(i) or (f.action_id == "head_post" and f.phase != "recovery") else 0.0,
 	}
 	if sim.posted(i):
@@ -439,8 +453,10 @@ func _hurt(sim: FightSim, f: FighterState, figure: FighterFigure, i: int, delta:
 	if figure.stopped >= 0.0:  # The fight's been stopped on the feet (D606).
 		var rest: Dictionary = FighterFigure._rest_pose()
 		var ends: Dictionary = FighterFigure.stopped_pose(figure.stopped_winner, figure.stopped)
-		for key: String in ["arm_lead", "arm_rear", "lean", "hip_y"]:
+		for key: String in ["lean", "hip_y"]:
 			want[key] = float(ends[key]) - float(rest[key])
+		want.hands_down = clampf(inverse_lerp(FighterFigure.STOPPED_COVER if not figure.stopped_winner else float(rest.arm_lead),
+			FighterFigure.STOPPED_WINNER_HANDS if figure.stopped_winner else FighterFigure.STOPPED_BEATEN_HANDS, float(ends.arm_lead)), 0.0, 1.0)
 	var k: float = 1.0 - exp(-(REACT_SPEED if figure.stopped < 0.0 else FighterFigure.STOPPED_SPEED) * delta)
 	for key: String in want:
 		_added[key] = lerpf(float(_added.get(key, 0.0)), want[key], k)
