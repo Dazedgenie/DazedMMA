@@ -437,6 +437,24 @@ func _at(bone: String) -> Vector3:
 	return Transform3D(_rest_world[bone]).origin
 
 
+## For the recorded motion (D610, MotionTakes): a bone at rest (facing -Z at the origin), the hip joints' middle at
+## rest, where a bone's joint is now in the world, and posing the trunk alone.
+func rest_of(bone: String) -> Transform3D:
+	return _rest_world[bone]
+
+
+func hip_middle() -> Vector3:
+	return _pelvis_rest
+
+
+func joint_at(bone: String) -> Vector3:
+	return _anchored(bone)
+
+
+func pose_trunk(pose: Dictionary) -> void:
+	_follow_trunk(pose, pose.pelvis_at, skeleton.global_transform.affine_inverse())
+
+
 ## Poses the body as `rig` stands now (call after FighterRig.pose_pair).
 func follow(rig: FighterRig) -> void:
 	var pose := {}
@@ -635,6 +653,10 @@ func ease_over(seconds: float) -> void:
 	_ease_left = seconds
 
 
+## True while his poses come from recorded motion (StandingMotion): see RECORDED_POP.
+var recorded: bool = false
+
+
 ## The next pose is shown as it is, not eased from the last one (D602).
 func cut() -> void:
 	_ease_left = 0.0
@@ -656,8 +678,8 @@ func settle(delta: float, paired_motion: bool = false) -> void:
 		_ease_left = 0.0
 	if not paired_motion and _shown.size() == count and not _shown_world.is_empty() and delta > 0.0:
 		var moved: float = _furthest_move()
-		if moved > POP_SPEED * delta or _ease_left > 0.0:
-			_ease_left = maxf(_ease_left, minf(moved / EASE_SPEED, EASE_MAX))
+		if moved > (RECORDED_POP if recorded else POP_SPEED) * delta or _ease_left > 0.0:
+			_ease_left = maxf(_ease_left, minf(moved / (RECORDED_EASE if recorded else EASE_SPEED), EASE_MAX))
 		if _furthest_turn() > FLIP_TURN:  # An elbow or knee swinging right round its limb in a frame.
 			_ease_left = maxf(_ease_left, FLIP_EASE)
 	if _ease_left > 0.0 and _shown.size() == count:
@@ -1041,6 +1063,10 @@ const CANVAS_FLOOR: float = 0.03
 const POP_SPEED: float = 20.0
 ## How fast a jumped pose is eased in (m/s, the joint that moves furthest), taking at most EASE_MAX seconds.
 const EASE_SPEED: float = 5.0
+## The same while he's drawn from recorded motion (D611), which is already smooth: a real kick in a quick man's time
+## goes faster than the older ones, and easing it would show it late.
+const RECORDED_POP: float = 26.0
+const RECORDED_EASE: float = 16.0
 const EASE_MAX: float = 0.4
 ## The joints watched for a jump (and the hips they're measured from).
 const TRACKED: Array[String] = ["Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "LeftForeArm",

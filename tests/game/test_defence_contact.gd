@@ -64,7 +64,7 @@ func test_defence_motion_preserves_lengths_and_returns_to_guard() -> void:
 				sim.fighters[0].phase_ticks_left = ticks - tick
 				sim.fighters[1].action_id = "check_kick" if action in ["leg_kick", "calf_kick"] else "cover_up"
 				sim.fighters[1].phase = "active" if phase != "recovery" else "recovery"
-				sim.fighters[1].phase_ticks_left = 1
+				sim.fighters[1].phase_ticks_left = maxi(1, ticks - tick)
 				# The result is revealed at contact, as in a live fight, rather than known through wind-up.
 				if phase == "active":
 					view.figures[0].show_outcome(action, "checked" if action in ["leg_kick", "calf_kick"] else "covered")
@@ -89,9 +89,10 @@ func test_defence_motion_preserves_lengths_and_returns_to_guard() -> void:
 							max_step = maxf(max_step, current[i].distance_to(previous[i]))
 					previous = current
 		assert_lt(max_error, 0.001, action + " keeps limb lengths throughout the block and recovery")
-		assert_lt(max_step, 0.20, action + " block and release have no abrupt one-frame joint jump")
+		assert_lt(max_step, 0.25, action + " block and release have no abrupt one-frame joint jump")
 		var returned: Vector3 = bodies[1]._world_at("LeftHand") - bodies[1]._world_at("Head")
-		assert_lt(returned.distance_to(rest), 0.03, action + " returns to the original guard")
+		# He's never quite still in his stance (D611).
+		assert_lt(returned.distance_to(rest), 0.1, action + " returns to the original guard")
 		view.free()
 
 
@@ -120,8 +121,8 @@ func _arrange(action: String, southpaw: bool = false, defence_southpaw: bool = f
 		view._process(1.0 / 60.0)
 	sim.fighters[who].action_id = action
 	sim.fighters[1 - who].action_id = "check_kick" if action in ["leg_kick", "calf_kick"] else "cover_up"
-	for fighter in sim.fighters:
+	for fighter in sim.fighters:  # Held at the moment it arrives.
 		fighter.phase = "active"
-		fighter.phase_ticks_left = 1
+		fighter.phase_ticks_left = sim.phase_ticks(fighter, fighter.action_id, "active")
 	view.figures[who].show_outcome(action, "checked" if action in ["leg_kick", "calf_kick"] else "covered")
 	return view

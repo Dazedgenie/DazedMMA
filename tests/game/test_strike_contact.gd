@@ -60,7 +60,7 @@ func test_a_strike_steps_in_far_enough_to_land_and_falls_short_out_of_range() ->
 	var gap: float = ArenaView.drawn_gap(1.8)
 	_throw(sim, "cross")
 	var lunge: float = ArenaView.lunge_for(sim, 0, gap)
-	assert_almost_eq(gap - lunge, float(FighterFigure.AIMS.cross.contact), 0.001, "he steps in to the cross's contact gap")
+	assert_almost_eq(gap - lunge, StandingMotion.gap_for("cross"), 0.001, "he steps in to the cross's contact gap")
 	sim.fighters[0].phase = "recovery"
 	sim.fighters[0].phase_ticks_left = 0
 	assert_almost_eq(ArenaView.lunge_for(sim, 0, gap), 0.0, 0.001, "and back out by the end of the recovery")
@@ -68,7 +68,7 @@ func test_a_strike_steps_in_far_enough_to_land_and_falls_short_out_of_range() ->
 	sim.fighters[1].pos = Vector2(1.6, 0)  # Out of range for a cross (long range).
 	_throw(sim, "cross")
 	gap = ArenaView.drawn_gap(3.2)
-	assert_gt(gap - ArenaView.lunge_for(sim, 0, gap), float(FighterFigure.AIMS.cross.contact) + 0.2, "out of range it falls short")
+	assert_gt(gap - ArenaView.lunge_for(sim, 0, gap), StandingMotion.gap_for("cross") + 0.2, "out of range it falls short")
 
 
 func test_two_strikers_stepping_in_never_walk_through_each_other() -> void:
