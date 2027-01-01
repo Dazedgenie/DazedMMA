@@ -1183,7 +1183,7 @@ func _move_referee(sim: FightSim, delta: float) -> void:
 			at = Referee.over_spot(men[loser], Vector2(head.x, head.z), eye)
 			hold = Vector3.INF
 		if low or shows_hold():
-			at = Referee.clear_stop_approach(at, referee.spot, men, figures)
+			at = Referee.clear_stop_approach(at, referee.spot, men, figures, referee.mode == "stop" and referee.arrived())
 		referee.want(at, men[1 - loser], "stop", hold, low)
 	else:
 		var down: int = -1

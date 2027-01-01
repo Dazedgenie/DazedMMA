@@ -20,6 +20,8 @@ const SIDE_ON: float = 0.95
 const OVER_OFF: float = 0.7
 ## Space for a walking stride beside a grounded fighter (metres on the canvas).
 const STOP_STRIDE_ROOM: float = 0.58
+## In and waving it off, he stays where he is while every leg is this far from him.
+const STAYS_ROOM: float = 0.4
 ## Where round the two men he looks for his spot: this many angles, and how much moving his spot costs against
 ## being on the far side from the camera (so he doesn't dance about as they move).
 const SPOT_TRIES: int = 16
@@ -174,7 +176,7 @@ static func over_spot(loser_hips: Vector2, loser_head: Vector2, camera: Vector2)
 
 ## Pick an approach beside grounded fighters. Include their extended legs when deciding
 ## whether the referee can walk directly to his usual position.
-static func clear_stop_approach(want: Vector2, now: Vector2, men: Array[Vector2], figures: Array[FighterFigure]) -> Vector2:
+static func clear_stop_approach(want: Vector2, now: Vector2, men: Array[Vector2], figures: Array[FighterFigure], there: bool = false) -> Vector2:
 	var segments: Array[PackedVector3Array] = []
 	for figure in figures:
 		for bones: Array in [["Hips", "Head"], ["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]:
@@ -183,6 +185,14 @@ static func clear_stop_approach(want: Vector2, now: Vector2, men: Array[Vector2]
 				var p: Vector3 = figure.body._world_at(bone)
 				line.append(Vector3(p.x, 0, p.z))
 			segments.append(line)
+	if there:  # He's in and waving it off: he stays put while they let go of each other, unless a leg comes at him.
+		var on := Vector3(now.x, 0, now.y)
+		var room: float = INF
+		for line in segments:
+			for j in range(line.size() - 1):
+				room = minf(room, on.distance_to(Geometry3D.get_closest_point_to_segment(on, line[j], line[j + 1])))
+		if room > STAYS_ROOM:
+			return now
 	var middle: Vector2 = (men[0] + men[1]) * 0.5
 	var best: Vector2 = want
 	var best_cost: float = INF
