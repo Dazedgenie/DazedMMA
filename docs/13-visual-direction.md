@@ -1572,19 +1572,19 @@ prints how near it lands. `tools/step_preview.gd` films footwork, `tools/move_pr
 
 **Known**: a shooter's shorts gape at the back when he folds; quick hooks one after another can skip both feet up to 6 cm.
 
-## Recorded grappling (D612, D613, D614)
+## Recorded grappling (D612, D613, D614, D617)
 The second half of the redo: each of these is two real men recorded together (`x` and `x_b` in Booca All Sports), so both
 bodies move the way they did against each other. The fight is unchanged; the older rig still works out the timing, the
 spot on the canvas and the grips, and the recording is put on the two bodies over it.
 
 | File | What it draws |
 |---|---|
-| `game/motion/pair_motion.gd` (`PairMotion`, D612) | Double leg (two versions), hip throw, outside trip, foot sweep, catch-kick single, sprawl |
-| `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, ankle lock, kneebar |
+| `game/motion/pair_motion.gd` (`PairMotion`, D612) | Double leg (two versions), hip throw, outside trip, foot sweep, catch-kick single, guard pull (D617, the start of a judo sacrifice throw), sprawl |
+| `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, arm-triangle (D617, a judo head-and-arm hold), ankle lock, kneebar |
 | `game/motion/clinch_motion.gd` (`ClinchMotion`, D614) | Tied up, body lock, collar tie, the fence, the drive to it and the turn on it; knee, elbow, short punches |
 
-**Still drawn the older way** (no recording in the pack): half guard, crucifix, guard pull, guillotine, heel hook,
-arm-triangle, armbar from guard, taking mount or the back, escaping the back, the scramble on the knees, walking up the
+**Still drawn the older way** (no recording in the pack): half guard, crucifix, guillotine, heel hook, armbar from
+guard, taking mount or the back, escaping the back, the scramble on the knees, walking up the
 fence, going down it.
 
 **Numbers to change**

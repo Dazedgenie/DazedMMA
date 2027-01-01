@@ -84,9 +84,7 @@ static func pose(r: Dictionary, bodies: Array[SkinnedBody], tried: float, landin
 	var room: Transform3D = r.room if landing < 0.0 else r.falls
 	if landing > 0.0:  # Turned on the way down to lie the way the fight has him lying.
 		var hips: Vector3 = _hips(move, int(m.floor), m.down, r.southpaw) * grown
-		var way: Basis = lands.basis.orthonormalized()
-		if int(m.floor) == 0:  # The man doing it lies with his feet the other way.
-			way = way * Basis(Vector3.UP, PI)
+		var way: Basis = lands.basis.orthonormalized()  # The rig's path turns a guard pull's round already.
 		var end := Transform3D(way, lands.origin - way * hips)
 		room = room.interpolate_with(end, smoothstep(0.0, 1.0, landing))
 	for i in 2:
