@@ -1618,8 +1618,17 @@ func _pose_takedown(sim: FightSim, delta: float) -> bool:
 	if _takedown.get("move", "") == "stand_up":
 		_pose_up_kick(sim, a)
 	if not _pose_recorded(sim, f, not is_same(path, _takedown.path)):
+		var riser: int = _recorded_riser(sim)
+		if riser >= 0 and not _takedown.has("up_from"):
+			_takedown.up_from = DownMotion.up_from(_takedown.move, figures[riser].body)
+		if riser != int(_takedown.get("riser", -1)):
+			figures[maxi(riser, int(_takedown.get("riser", -1)))].body.ease_over(RECORDED_EASE)
+			_takedown.riser = riser
 		for i in 2:
-			figures[i].body.follow(_clinch_rigs[i])
+			if i == riser:
+				DownMotion.pose_up(figures[i].body, _takedown.move, float(_takedown.x) / last, _takedown.up_from, _stands_at(i == a), figures[i].lead > 0.0)
+			else:
+				figures[i].body.follow(_clinch_rigs[i])
 	if String(_takedown.state) == "landing" and float(_takedown.x) >= last:
 		if float(_takedown.thud) > 0.0:
 			takedown_landed.emit(float(_takedown.thud))
@@ -1671,6 +1680,25 @@ func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
 	var landing: float = clampf(1.0 - float(_takedown.left) / float(_takedown.seconds), 0.0, 1.0) if draws == "landing" else -1.0
 	PairMotion.pose(r, _bodies_for(by), tried, landing, (_takedown.path as Array)[(_takedown.path as Array).size() - 1][1])
 	return true
+
+
+## The man getting up off the ground from a recording (D615, DownMotion.UPS), or -1. Hauled back down is the rig's,
+## and so is a man being kicked from underneath: the kick is aimed at the rig's head.
+func _recorded_riser(sim: FightSim) -> int:
+	var move: String = _takedown.get("move", "")
+	if not FighterFigure.RECORDED or not DownMotion.UPS.has(move) or not String(_takedown.state) in ["attempt", "landing"]:
+		return -1
+	var riser: int = int(_takedown.a) if ScramblePair.RISER[move] == "a" else 1 - int(_takedown.a)
+	return -1 if sim.fighters[1 - riser].action_id == "up_kick" else riser
+
+
+## Where the man drawn as the path's "a" (or "b") stands at the end of it: between his feet, facing -Z.
+func _stands_at(is_a: bool) -> Transform3D:
+	var path: Array = _takedown.path
+	var ends: Array = path[path.size() - 1]
+	var man: Dictionary = ends[0]["a" if is_a else "b"]
+	var root: Array = man.root
+	return Transform3D(ends[1]) * Transform3D(Basis(Vector3.UP, deg_to_rad(float(man.get("turn", 0.0)))), Vector3(float(root[0]), 0.0, float(root[2])))
 
 
 ## Both bodies, fighter `first`'s first.
@@ -2070,7 +2098,11 @@ func _pose_downed(sim: FightSim, delta: float) -> void:
 			path = down.up
 			x = KnockdownPose.rise_x(path.size(), seconds - rise_at, kind)
 		KnockdownPose.pose_along(_clinch_rigs[i], _clinch_rigs[1 - i], path, x)
-		figures[i].body.follow(_clinch_rigs[i])
+		if DownMotion.has(kind):  # From a recording (D615).
+			var into: float = float(DownMotion.FALLS[kind].seconds) if bool(down.ground) else 0.0
+			DownMotion.pose(figures[i].body, kind, maxf(seconds, into), float(down.seconds), sim.is_over(), down.own, down.fell, bool(down.mirror))
+		else:
+			figures[i].body.follow(_clinch_rigs[i])
 
 
 ## Lays out fighter `i`'s knockdown (D370): which way down (KnockdownPose.KINDS) by what dropped him, the frames,
@@ -2116,6 +2148,9 @@ func _lay_out_knockdown(sim: FightSim, i: int) -> void:
 	keys = KnockdownPose.rises(kind)
 	for k in keys.size():
 		ups.append([_mirrored(keys[k], mirror), own if k == keys.size() - 1 and kind != "fence" else fell])
+	down.own = own
+	down.fell = fell
+	down.mirror = mirror != (kind == "leg")  # The recorded man goes down on his right knee, the older pose on its left.
 	down.kind = kind
 	down.down = downs
 	down.up = ups

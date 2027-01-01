@@ -1,0 +1,129 @@
+class_name DownMotion
+extends RefCounted
+## Knockdowns from recordings (D615): a man dropped falls, lies there and gets up the way a recorded man did, over the
+## timing and the spot the older poses (KnockdownPose, D370) work out. Going down the fence has no recording and stays
+## theirs. Presentation only.
+##
+## Times are seconds of the recording. `path` is where in it he is as he goes down, [share of the fall, second]: a man
+## lying down on purpose is played faster where his legs go and his pauses are skipped. A way down can be a recorded man
+## getting up, played backwards.
+
+## `seconds`: how long it takes in the fight; `back`: metres he's driven back as he goes.
+const FALLS := {
+	"stiff": {"move": "fall_back", "path": [[0.0, 0.3], [1.0, 1.15]], "seconds": 0.62, "back": 0.4},
+	"crumple": {"move": "sit_back", "path": [[0.0, 0.25], [0.36, 1.0], [0.52, 2.35], [1.0, 4.1]], "seconds": 0.85, "back": 0.1},
+	"liver": {"move": "up_from_front", "path": [[0.0, 4.1], [0.5, 2.9], [1.0, 1.85]], "seconds": 0.85, "back": 0.35},
+	"leg": {"move": "up_from_front", "path": [[0.0, 4.0], [1.0, 2.35]], "seconds": 0.4, "back": 0.3},
+}
+const RISES := {
+	"stiff": {"move": "up_from_back", "from": 0.9, "to": 5.0, "seconds": 1.25},
+	"crumple": {"move": "up_from_back", "from": 0.9, "to": 5.0, "seconds": 1.1},
+	"liver": {"move": "up_from_front", "from": 1.85, "to": 4.3, "seconds": 1.2},
+	"leg": {"move": "up_from_front", "from": 2.35, "to": 4.3, "seconds": 0.5},
+}
+## Getting up off the ground, by ScramblePair's move: from his back out of a guard, or off his knees. Walking up the
+## fence has no recording.
+const UPS := {
+	"get_up": {"move": "up_from_back", "from": 1.0, "to": 5.0},
+	"stand_up": {"move": "up_from_front", "from": 2.35, "to": 4.3, "kneeling": true},
+	"scramble_up": {"move": "up_from_front", "from": 2.35, "to": 4.3, "kneeling": true},
+}
+
+
+static func has(kind: String) -> bool:
+	return FighterFigure.RECORDED and FALLS.has(kind)
+
+
+## Poses `body` `seconds` into his time down, `down` long, or going down for good (`stays`): from `own`, his frame stood
+## there (the origin between his feet, facing -Z), falling in `fell`. `flipped`: the other way round.
+static func pose(body: SkinnedBody, kind: String, seconds: float, down: float, stays: bool, own: Transform3D, fell: Transform3D, flipped: bool) -> void:
+	var fall: Dictionary = FALLS[kind]
+	var rise: Dictionary = RISES[kind]
+	var rises_at: float = down - float(rise.seconds)
+	var going_down: bool = stays or seconds < rises_at
+	var move: MotionMove = MotionMove.named(fall.move if going_down else rise.move)
+	var p: Dictionary
+	if going_down:
+		p = _falling(body, fall, clampf(seconds / float(fall.seconds), 0.0, 1.0), own, fell, flipped)
+	else:
+		p = _rising(body, fall, rise, clampf((seconds - rises_at) / float(rise.seconds), 0.0, 1.0), own, fell, flipped)
+	move.fit_arms(body, p, move.grown([body] as Array[SkinnedBody]))
+	body.follow_joints(p)
+
+
+static func _falling(body: SkinnedBody, fall: Dictionary, share: float, own: Transform3D, fell: Transform3D, flipped: bool) -> Dictionary:
+	var move: MotionMove = MotionMove.named(fall.move)
+	var grown: float = move.grown([body] as Array[SkinnedBody])
+	var turned: float = smoothstep(0.0, 1.0, share)
+	var frame: Transform3D = own.interpolate_with(fell, turned)
+	frame.origin += frame.basis.z * float(fall.back) * turned
+	var stand: Transform3D = frame * _stood(move, float(fall.path[0][1]), grown, flipped).affine_inverse()
+	return _at(move, _along(fall.path, share), stand, grown, flipped)
+
+
+static func _rising(body: SkinnedBody, fall: Dictionary, rise: Dictionary, share: float, own: Transform3D, fell: Transform3D, flipped: bool) -> Dictionary:
+	return _up(body, rise, share, _lies(_falling(body, fall, 1.0, own, fell, flipped)), own, flipped)
+
+
+## Going from `lies` (where he is, as _lies or _faces) to stood in `own`, `share` of the way through `rise`.
+static func _up(body: SkinnedBody, rise: Dictionary, share: float, lies: Transform3D, own: Transform3D, flipped: bool) -> Dictionary:
+	var move: MotionMove = MotionMove.named(rise.move)
+	var grown: float = move.grown([body] as Array[SkinnedBody])
+	var first: Dictionary = _at(move, rise.from, Transform3D.IDENTITY, grown, flipped)
+	var starts: Transform3D = lies * (_faces(first) if rise.get("kneeling", false) else _lies(first)).affine_inverse()
+	var ends: Transform3D = own * _stood(move, rise.to, grown, flipped).affine_inverse()
+	var time: float = lerpf(rise.from, rise.to, share)
+	var hips: Vector3 = Vector3(_at(move, time, Transform3D.IDENTITY, grown, flipped).pelvis_at) * Vector3(1, 0, 1)
+	var done: float = smoothstep(0.1, 1.0, share)
+	var way := Basis(Quaternion(starts.basis.orthonormalized()).slerp(Quaternion(ends.basis.orthonormalized()), done))
+	return _at(move, time, Transform3D(way, (starts * hips).lerp(ends * hips, done) - way * hips), grown, flipped)
+
+
+## Getting up off the ground (ScramblePair's moves): where `body` is now, for `pose_up`.
+static func up_from(move: String, body: SkinnedBody) -> Transform3D:
+	var at: Vector3 = body.hips_at()
+	if UPS[move].get("kneeling", false):
+		return _frame(at, body.hips_back())
+	return _frame(at, (body.joint_at("LeftArm") + body.joint_at("RightArm")) / 2.0 - at)
+
+
+## Poses `body` `share` of the way up, from `lies` (up_from) to stood in `own`.
+static func pose_up(body: SkinnedBody, move: String, share: float, lies: Transform3D, own: Transform3D, flipped: bool) -> void:
+	var p: Dictionary = _up(body, UPS[move], share, lies, own, flipped)
+	var recorded: MotionMove = MotionMove.named(UPS[move].move)
+	recorded.fit_arms(body, p, recorded.grown([body] as Array[SkinnedBody]))
+	body.follow_joints(p)
+
+
+static func _at(move: MotionMove, time: float, stand: Transform3D, grown: float, flipped: bool) -> Dictionary:
+	var p: Dictionary = move.pose(0, time, stand, grown)
+	return StandingMotion.mirrored(p, stand) if flipped else p
+
+
+## Where the recorded man stands at `time`, in his own room: between his feet, facing -Z.
+static func _stood(move: MotionMove, time: float, grown: float, flipped: bool) -> Transform3D:
+	var p: Dictionary = _at(move, time, Transform3D.IDENTITY, grown, flipped)
+	return _frame((Vector3(p.ankle_l) + Vector3(p.ankle_r)) / 2.0, Basis(p.pelvis).z)
+
+
+## Where a man lies: under his hips, his head toward +Z.
+static func _lies(p: Dictionary) -> Transform3D:
+	return _frame(p.pelvis_at, (Vector3(p.shoulder_l) + Vector3(p.shoulder_r)) / 2.0 - Vector3(p.pelvis_at))
+
+
+## Where a man on his knees is: under his hips, facing -Z.
+static func _faces(p: Dictionary) -> Transform3D:
+	return _frame(p.pelvis_at, Basis(p.pelvis).z)
+
+
+static func _frame(at: Vector3, back: Vector3) -> Transform3D:
+	var z: Vector3 = (back * Vector3(1, 0, 1)).normalized()
+	return Transform3D(Basis(Vector3.UP.cross(z), Vector3.UP, z), at * Vector3(1, 0, 1))
+
+
+## The second of the recording `share` of the way along `path`.
+static func _along(path: Array, share: float) -> float:
+	for k in range(1, path.size()):
+		if share <= float(path[k][0]):
+			return lerpf(path[k - 1][1], path[k][1], inverse_lerp(path[k - 1][0], path[k][0], share))
+	return float(path[path.size() - 1][1])

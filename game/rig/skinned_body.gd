@@ -280,6 +280,12 @@ func hips_at() -> Vector3:
 	return _world_at("Hips")
 
 
+## Which way his backside points (he faces the other way).
+func hips_back() -> Vector3:
+	var now: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(_ids["Hips"])
+	return (now.basis.orthonormalized() * Transform3D(_rest_world["Hips"]).basis.orthonormalized().inverse()).z
+
+
 static var _shader: Shader
 
 

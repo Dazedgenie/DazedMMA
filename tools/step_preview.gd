@@ -3,6 +3,7 @@ extends SceneTree
 ## (FootPlant): in, out, to each side and round the other man. Needs a display to film.
 ##   godot --path . --script res://tools/step_preview.gd -- --out=res://build/steps [--measure] [--speed=0.9]
 ##   [--from=0] [--to=9999]  (pictures, so that two can film it at once)
+##   [--gassed] [--limp=left]  (him with an empty tank, or a leg that has given out: D616)
 ## --measure prints the steps, how far they go and how far his feet leave the canvas, without filming.
 
 const FPS: int = 30
@@ -20,6 +21,8 @@ var _measure := false
 var _speed: float = 0.9
 var _from: int = 0
 var _to: int = 9999
+var _gassed := false
+var _limp: int = -1
 
 
 func _initialize() -> void:
@@ -34,6 +37,10 @@ func _initialize() -> void:
 			_from = int(arg.trim_prefix("--from="))
 		elif arg.begins_with("--to="):
 			_to = int(arg.trim_prefix("--to="))
+		elif arg == "--gassed":
+			_gassed = true
+		elif arg.begins_with("--limp="):
+			_limp = FighterState.LEFT_LEG if arg.ends_with("left") else FighterState.RIGHT_LEG
 	_capture.call_deferred()
 
 
@@ -59,7 +66,11 @@ func _capture() -> void:
 	root.add_child(camera)
 	camera.make_current()
 	var at: Array[Vector3] = [Vector3(-0.95, 0.0, 0.0), Vector3(0.95, 0.0, 0.0)]
-	var plants: Array[FootPlant] = [FootPlant.new(), FootPlant.new()]
+	var him: FighterState = main.driver.sim.fighters[0]
+	him.limping = _limp
+	if _gassed:
+		him.stamina = 0.0
+	var moves: Array[StandingMotion] = [StandingMotion.new(), StandingMotion.new()]
 	var going := Vector3.ZERO
 	var frame: int = 0
 	var was := {}
@@ -75,9 +86,8 @@ func _capture() -> void:
 			for i in 2:
 				var body: SkinnedBody = main.arena.figures[i].body
 				var stand := Transform3D(Basis.looking_at(toward * (1.0 if i == 0 else -1.0)), at[i])
-				var pose: Dictionary = MotionTakes.pose_for(body, MotionTakes.picture("guard2" if i == 0 else "guard3", float(frame)), stand)
-				plants[i].settle(body, pose, 1.0 / FPS, going if i == 0 else Vector3.ZERO)
-				body.follow_joints(pose)
+				main.arena.figures[i].global_transform = stand
+				body.follow_joints(moves[i].pose(main.arena.figures[i], main.driver.sim, i, 0.0, 1.0 / FPS, 1.0 / FPS))
 			for long: String in ["Left", "Right"]:
 				var body: SkinnedBody = main.arena.figures[0].body
 				var toe: Vector3 = body.joint_at(long + "ToeBase")
