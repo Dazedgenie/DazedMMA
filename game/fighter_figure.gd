@@ -293,6 +293,12 @@ var opponent: FighterFigure
 var body: SkinnedBody
 ## His look on the body (FighterLook, D364); {} for the body's own.
 var look: Dictionary = {}
+## Him on his feet, drawn from recorded motion (D611); the pieces still pose for what it doesn't play.
+var standing := StandingMotion.new()
+## Off: every move drawn the older way, from the pieces (for comparing; tools' --old).
+static var RECORDED := not OS.get_cmdline_user_args().has("--old")
+const INTO_RECORDED: float = 0.25
+var _recorded_for: float = 0.0
 ## How high the pieces' ankle sits over the sole (the foot is drawn 0.065 below and the ball 0.032 up).
 const BODY_ANKLE_UP: float = 0.097
 ## Which way the overhead labels lean so the two don't overlap (-1 left, 0 centred, +1 right on screen).
@@ -362,7 +368,19 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 		_pose[key] = lerpf(float(_pose.get(key, target[key])), float(target[key]), k)
 	_apply_pose(f)
 	if body != null:
-		body.follow_joints(body_pose())
+		if RECORDED and StandingMotion.plays(sim, i):
+			if not standing.on:
+				body.ease_over(INTO_RECORDED)
+				_recorded_for = 0.0
+			_recorded_for += delta
+			body.recorded = _recorded_for > INTO_RECORDED * 2.0
+			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta))
+		else:
+			if standing.on:
+				body.ease_over(INTO_RECORDED)
+			standing.stop()
+			body.recorded = false
+			body.follow_joints(body_pose())
 	_show_overhead(sim, i, delta)
 	_place_overhead()
 
@@ -1401,6 +1419,16 @@ func _grip_bend(arm: int) -> Vector3:
 
 ## Where on him a strike to `point` (head, body, legs or calf) lands, in the world (D281).
 func strike_point(point: String) -> Vector3:
+	if standing.on and body != null:  # Where his body really is (D611).
+		var lead_leg: String = "Left" if arm_letter(0) == "l" else "Right"
+		match point:
+			"head":
+				return body.joint_at("Head") + Vector3.DOWN * 0.03
+			"legs":
+				return body.joint_at(lead_leg + "UpLeg").lerp(body.joint_at(lead_leg + "Leg"), 0.75)
+			"calf":
+				return body.joint_at(lead_leg + "Leg").lerp(body.joint_at(lead_leg + "Foot"), 0.4)
+		return body.joint_at("Spine1")
 	match point:
 		"head":
 			return _head.global_position
@@ -1444,8 +1472,9 @@ func _limb_side(limb: String) -> Vector3:
 
 
 ## Where the move he's throwing aims, in the world, from the limb's root (shoulder or hip); Vector3.INF
-## when there's nothing to aim at (no opponent, or not an aimed strike, D281).
-func aim_point(action_id: String, root: Vector3) -> Vector3:
+## when there's nothing to aim at (no opponent, or not an aimed strike, D281). `feel_out`: a strike at the head
+## stops at his guard until the fight says how it went (_approach_head).
+func aim_point(action_id: String, root: Vector3, feel_out: bool = true) -> Vector3:
 	if opponent == null or not is_instance_valid(opponent) or not AIMS.has(action_id):
 		return Vector3.INF
 	var aim: Dictionary = AIMS[action_id]
@@ -1474,7 +1503,7 @@ func aim_point(action_id: String, root: Vector3) -> Vector3:
 		else:
 			through += MISS_REACH * float(_pose.get("through", 0.0))
 	var at: Vector3 = point + (-side * past + toward * through + Vector3.UP * 0.08) * _miss
-	if aim.point == "head" and opponent.body != null and not _stance.is_empty() and _outcome in ["", "missed"]:
+	if feel_out and aim.point == "head" and opponent.body != null and not _stance.is_empty() and _outcome in ["", "missed"]:
 		at = _approach_head(at)
 	return at
 
@@ -1503,7 +1532,7 @@ func protect_missed_head_strike() -> void:
 	if body == null or opponent == null or opponent.body == null or not AIMS.has(_outcome_action):
 		return
 	var aim: Dictionary = AIMS[_outcome_action]
-	if aim.point != "head" or not _outcome in ["", "missed"] or float(_pose.aim) < 0.01:
+	if (aim.point != "head" and not (standing.on and aim.point == "body")) or not _outcome in ["", "missed"] or float(_pose.aim) < 0.01:
 		return
 	var limb: String = aim.limb
 	var side: String = arm_letter(0 if limb.begins_with("lead") else 1)

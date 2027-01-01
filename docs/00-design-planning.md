@@ -413,6 +413,8 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D607 | A fight stopped on the ground | **The man on top lets go and kneels up off him, hands on his thighs; the beaten man lies there with a hand over his face** | The same freeze, face down in the canvas after the last punch. `13` §Stoppages |
 | D608 | The referee over a knockout | **Beside his hips, on the side away from the camera** | He waved it off standing in the man's legs. `13` §Stoppages |
 | D609 | Two men tied up | **They lean and shift against each other as one and breathe, harder as they tire and in a deep hold** | On the ground and in the clinch they were statues between moves. `13` §Stoppages |
+| D610 | Redo every animation from recorded motion (Kyle, 2027-01-01: "it would be better if we just started fresh with what we know now and our new motion cap capabilities") | **Real recorded fighters, cut into moves and fitted to our man; a tracker page for every animation, and only Kyle approves one; proved on a few moves first** | Patching the hand-made poses kept making new faults. Sources: Booca All Sports (CC BY 4.0, credited) and Carnegie Mellon's recordings. `13` §Recorded motion |
+| D611 | What goes into real fights first (Kyle, 2027-01-01: "Everything standing, then grappling") | **Stances, footwork, every standing strike, block, slip and being hit are drawn from recordings; the clinch, takedowns, the ground and knockdowns stay as they were for now** | The fight itself is unchanged. `13` §Recorded motion |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

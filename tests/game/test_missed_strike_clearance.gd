@@ -72,5 +72,5 @@ func _check_miss(action: String, who: int, southpaw: bool, actions: ActionLibrar
 	assert_gt(target_gap, 0.17, label + " clears the target")
 	assert_gt(guard_gap, 0.115, label + " clears the guard")
 	assert_lt(bone_error, 0.001, label + " preserves limb length")
-	assert_lt(largest_step, 0.25, label + " has a continuous follow-through")
+	assert_lt(largest_step, 0.3 if kick else 0.25, label + " has a continuous follow-through")
 	view.free()

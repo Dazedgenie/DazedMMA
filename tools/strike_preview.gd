@@ -16,6 +16,9 @@ const CASES := [
 	["body_kick", "landed", "", "long"], ["body_kick", "covered", "cover_up", "mid"],
 	["leg_kick", "landed", "", "mid"], ["leg_kick", "checked", "check_kick", "mid"],
 	["head_kick", "landed", "", "mid"], ["teep", "landed", "", "long"], ["calf_kick", "landed", "", "pocket"],
+	["overhand", "landed", "", "mid"], ["body_jab", "landed", "", "mid"], ["body_hook", "landed", "", "pocket"],
+	["rear_body_hook", "landed", "", "pocket"], ["cross", "missed", "lean_back", "mid"], ["cross", "covered", "high_guard", "mid"],
+	["cross", "missed", "shoulder_roll", "mid"], ["body_hook", "covered", "body_block", "pocket"],
 	# Follow-through (D363): the committed shots missing, carrying him past and back into his stance.
 	["cross", "missed", "slip", "mid"], ["hook", "missed", "slip", "pocket"], ["overhand", "missed", "slip", "mid"],
 	["body_kick", "missed", "", "mid"], ["head_kick", "missed", "", "mid"],
@@ -27,6 +30,11 @@ var _only: Array[String] = []
 var _red := "boxer"
 var _main: Node3D
 var _frame: int = 0
+## --every=3 draws one picture in three.
+var _every: int = 1
+## --measure draws nothing and prints how far what lands is from where it should, as it lands and the two pictures after.
+var _measure := false
+var _contact: int = 0
 var _title: Label
 
 
@@ -36,13 +44,17 @@ func _initialize() -> void:
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--only="):
 			_only.assign(arg.trim_prefix("--only=").split(",", false))
+		elif arg == "--measure":
+			_measure = true
+		elif arg.begins_with("--every="):
+			_every = int(arg.trim_prefix("--every="))
 		elif arg.begins_with("--red="):
 			_red = arg.trim_prefix("--red=")
 	_capture.call_deferred()
 
 
 func _capture() -> void:
-	root.size = Vector2i(1280, 720)
+	root.size = Vector2i(1280, 720) / (2 if OS.get_cmdline_user_args().has("--small") else 1)  # A quick look.
 	_main = load("res://game/main.tscn").instantiate()
 	root.add_child(_main)
 	_main.record_dir = ""
@@ -73,7 +85,7 @@ func _case(case: Array) -> void:
 	_main.arena.set_process(false)
 	_main.hud.visible = false
 	var driver: FightDriver = _main.driver
-	driver.held = true
+	driver.held = false  # The clock runs, so his stance and steps do; nothing here moves the fight on by itself.
 	driver.normal_rate = 1.0
 	var sim: FightSim = driver.sim
 	var gap: float = float(Octagon.BAND_CENTRES[case[3]])
@@ -102,6 +114,7 @@ func _case(case: Array) -> void:
 			if phase == "active" and t == 0:
 				_main.arena._on_event(_event(sim, strike, outcome))
 				print("Contact: %s %s at frame %d" % [strike, outcome, _frame])
+				_contact = 3
 			sim.now += 1
 			await _frames(sim, roundi(float(FPS) / FightClock.TICKS_PER_SECOND * (t + 1)) - roundi(float(FPS) / FightClock.TICKS_PER_SECOND * t))
 	f.clear_action()
@@ -128,6 +141,16 @@ func _event(sim: FightSim, strike: String, outcome: String) -> FightEvent:
 func _frames(sim: FightSim, count: int) -> void:
 	for n in count:
 		_main.arena._process(1.0 / FPS)
+		if _contact > 0:
+			_contact -= 1
+			_tell_contact(sim.fighters[0].action_id)
+		if _measure:
+			_frame += 1
+			continue
+		if _every > 1 and _frame % _every != 0:  # A quick look: not every picture is drawn.
+			_frame += 1
+			continue
+		RenderingServer.render_loop_enabled = true
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var path: String = _out.path_join("frame-%04d.png" % _frame)
@@ -135,3 +158,20 @@ func _frames(sim: FightSim, count: int) -> void:
 		if error != OK:
 			push_error("Could not save strike preview: %s (%s)" % [path, error])
 		_frame += 1
+
+
+func _tell_contact(strike: String) -> void:
+	var red: FighterFigure = _main.arena.figures[0]
+	var blue: FighterFigure = _main.arena.figures[1]
+	if not FighterFigure.AIMS.has(strike):
+		return
+	var aim: Dictionary = FighterFigure.AIMS[strike]
+	var long: String = "Left" if red.arm_letter(0 if String(aim.limb).begins_with("lead") else 1) == "l" else "Right"
+	if strike == "teep":
+		long = "Right"
+	var joint: String = ("ForeArm" if aim.get("joint", false) else "Hand") if String(aim.limb).ends_with("arm") else ("Leg" if aim.get("joint", false) else "Foot")
+	var at: Vector3 = red.body.joint_at(long + joint)
+	var off: Vector3 = at - blue.strike_point(String(aim.point))
+	var ahead: Vector3 = -red.global_basis.z.normalized()
+	print("  %s %s from his %s: ahead %.2f up %.2f across %.2f (at height %.2f; his hips from hips %.2f)" % [strike, joint, aim.point, off.dot(ahead), off.y,
+		off.dot(red.global_basis.x.normalized()), at.y, red.body.hips_at().distance_to(blue.body.hips_at())])

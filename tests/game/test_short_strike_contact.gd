@@ -17,7 +17,7 @@ func test_standing_short_strikes_meet_the_target_with_the_visible_striking_joint
 			figures[1].opponent = figures[0]
 			sim.fighters[0].action_id = action
 			sim.fighters[0].phase = "active"
-			sim.fighters[0].phase_ticks_left = 1
+			sim.fighters[0].phase_ticks_left = sim.phase_ticks(sim.fighters[0], action, "active")  # As it arrives.
 			figures[0].show_outcome(action, "landed")
 			var spots: Array[Vector2] = ArenaView.strike_spots(sim, [Vector2.ZERO, Vector2(0.8, 0)], [0.0, 0.0])
 			for frame in 30:

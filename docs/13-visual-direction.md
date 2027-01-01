@@ -1532,6 +1532,46 @@ Tests: `tests/game/test_stoppage_view.gd` (backing off and hands down either cor
 clinch, kneeling up in every position, the referee out of his legs) and `tests/game/test_stir.gd` (moving a little in every
 position, feet planted, never closer, still when paused).
 
+## Recorded motion (D610, D611)
+Kyle asked on 2027-01-01 to stop patching the hand-made poses and redo every animation from motion capture. Each one is
+on a tracker page (old, being worked on, new one done, approved; only Kyle approves), and he picked the order
+"Everything standing, then grappling". The fight is never changed by any of this: only how it's drawn.
+
+**Where the motion comes from.** `tools/motion/booca.py` cuts moves out of Booca All Sports into `game/motion/moves/*.json`;
+the stances in `game/motion/takes.json` are Carnegie Mellon recordings. Both are named on the title screen, in the README
+and in `game/motion/CREDITS.md`; Booca's licence (CC BY 4.0) asks for that, so keep it.
+
+**Drawn from recordings** (`game/motion/standing_motion.gd`, `StandingMotion`): the three stances (`STANCES`), walking and
+circling, every standing strike, the feint, the kick check, slip, lean back, shoulder roll, high guard, cover-up, body
+block and swatting a post off. Being hit, rocked, winded by a liver shot, posted on, or stopped (D606) is added on top.
+**Still drawn the older way:** the clinch and its strikes, takedowns, the ground, submissions, knockdowns, clinch entries,
+sprawls, and strikes at a man who's down. `FighterFigure` still poses its unseen pieces every frame; those moves, the
+labels and the aims read them.
+
+**How a strike is thrown.** Each row of `StandingMotion.MOVES` says which recording, where in it he begins, lands and is
+back, and which limb lands. It plays at the fight's own timing, so it lands on the tick the fight says it does.
+- The two men are drawn as far apart as that strike was recorded at (`gap`): `ArenaView.lunge_for` steps him in, or back
+  by up to `GIVES_GROUND` (0.3 m) if he's too near for it. Kicks used to be folded up to fit.
+- His hips take part of what's left to the target and the limb the rest. It stays there `HELD_THERE` (0.1 s).
+- Until the fight says how it went he's a little short (`FIST_WAITS`, `KICK_WAITS`). Blocked or checked, it stops on the
+  glove, forearm or shin. Missed, a jab or cross goes on beside the head (`MISS_BESIDE`); hooks, overhands and kicks fall
+  short (`FIST_SHORT`, `KICK_SHORT`).
+- A southpaw is the same pose in a mirror (`mirrored`).
+
+**Feet on the canvas** (`game/motion/foot_plant.gd`, `FootPlant`). Kyle on the first proof: "He floats when throwing
+punches". Each foot stays where it's planted until it's `LOOSE` (7 cm) from where it should be, then steps there, lifting
+at most `LIFT_MAX`; the other waits for it. The hips come down until both legs reach.
+
+**Real kicks are faster than the older ones**, and the easing that hides jumps (D396) was showing them late. While he's
+drawn from a recording the limits are `SkinnedBody.RECORDED_POP` and `RECORDED_EASE`.
+
+**To look at it**: `tools/motion_preview.gd -- --zoom=0.42` films a real fight, and any filming tool with `--old` draws the
+older animations to compare. `tools/strike_preview.gd -- --only=jab,body_kick:covered --measure` films one strike and
+prints how near it lands. `tools/step_preview.gd` films footwork, `tools/move_preview.gd` a recording as it is. Tests:
+`tests/game/test_standing_motion.gd`.
+
+**Known**: a shooter's shorts gape at the back when he folds; quick hooks one after another can skip both feet up to 6 cm.
+
 ## Review and verification
 
 The side-control arm triangle sprawls alongside the defender, with the hands closing at the neck and nape. In the guard triangle the controlling hand stays beside the nape during the squeeze. Submission-view tests sample the approximate skull center and controlling segments throughout tightening in both corners, and check that the hands can meet in the arm triangle.
