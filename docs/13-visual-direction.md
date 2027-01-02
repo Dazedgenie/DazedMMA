@@ -1760,6 +1760,27 @@ and its ankle goes under the aim (`below`), so the sole lands on the belly. The 
 
 Tests: `test_standing_motion.gd`, `test_kick_when_down.gd`, `test_ground_strikes.gd`, `test_down_motion.gd`.
 
+## New fighter bodies (D630)
+
+Kyle asked (2027-01-02) for about five new body types in the style of the body the game has, all fit fighters with
+six-packs except a slightly pudgier heavyweight, to go in the game later. Codex drew them from
+[`docs/concept/body-types/brief.md`](concept/body-types/brief.md): front, side and back of each, and a line-up.
+
+| Body | For | Drawing |
+|---|---|---|
+| The Wire | bantamweight and featherweight: small, lean | `1-wire.png` |
+| The Spider | a long striker at any weight | `2-spider.png` |
+| The Tank | a short, wide wrestler | `3-tank.png` |
+| The Statue | middleweight and light heavyweight: a V shape | `4-statue.png` |
+| The Heavy | heavyweight: soft belly, no six-pack | `5-heavy.png` |
+
+They wear only briefs, with bare hands and bald heads, so the game can add gloves, shorts, hair, beards and skin tones
+to any of them. **Not yet:** nothing in the game changes. Each needs a 3D model with the Mixamo skeleton (as D284), its
+own baked regions (`tools/body_regions.py`), and gloves and shorts, which are painted into today's body. The Heavy also
+needs a heavyweight division: `data/divisions/` stops at light heavyweight.
+
+**To change a drawing:** edit its paragraph in the brief and redraw it; `prompts-used.md` there has the exact text used.
+
 ## Review and verification
 
 The side-control arm triangle sprawls alongside the defender, with the hands closing at the neck and nape. In the guard triangle the controlling hand stays beside the nape during the squeeze. Submission-view tests sample the approximate skull center and controlling segments throughout tightening in both corners, and check that the hands can meet in the arm triangle.

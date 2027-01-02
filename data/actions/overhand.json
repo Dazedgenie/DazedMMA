@@ -10,7 +10,7 @@
 	"flags_self": [
 		{ "flag": "LEANING", "from": "windup", "to": "recovery" }
 	],
-	"strike": { "target": "head", "base_damage": 10 },
+	"strike": { "target": "head", "base_damage": 10, "open_stance": 0.03 },
 	"stats": { "offense": ["boxing", "power"], "defense": ["striking_defense"] },
 	"opportunities": [
 		{ "opponent_flag": "HANDS_LOW", "success_bonus": 0.20 },

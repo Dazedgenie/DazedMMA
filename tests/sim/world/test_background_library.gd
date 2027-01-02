@@ -75,6 +75,18 @@ func test_gifts_and_flaws_are_zero_to_two_and_zero_to_one_and_real() -> void:
 	assert_between(with_flaw, 40, 100, "about a third have a flaw")
 
 
+func test_choosing_left_handed_is_one_of_his_gifts() -> void:
+	var counts: Array[int] = [0, 0, 0]
+	for fighter_seed in 200:
+		var lefty: Dictionary = _bgs.make_fighter("farm_kid", fighter_seed, _roster, { "stance": "southpaw" })
+		assert_eq(lefty.stance, "southpaw")
+		assert_true("natural_southpaw" in lefty.gifts, "choosing it is the gift (D592)")
+		assert_between(lefty.gifts.size(), 1, 2)
+		assert_eq(lefty.gifts.count("natural_southpaw"), 1)
+		counts[lefty.gifts.size()] += 1
+	assert_true(counts[1] > counts[2], "usually it's his only one: %s" % str(counts))
+
+
 func test_long_limbs_reach_further() -> void:
 	var seen: int = 0
 	for fighter_seed in 60:
