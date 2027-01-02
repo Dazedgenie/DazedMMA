@@ -68,6 +68,11 @@ const REACH_INSIDE_PER_CM: float = 0.002
 const HEIGHT_HEAD_PER_CM: float = 0.001
 const HEIGHT_SHOT_PER_CM: float = 0.002
 const SIZE_CAP: float = 0.08
+## Opposite stances on the feet (docs/01 §54, D590, D591): each strike's `strike.open_stance` is added to its odds (the rear
+## punches and kicks up, the jabs down) for both men. A left-hander standing southpaw against an orthodox man has also met
+## far more of this than the other man has: OPEN_USED_TO is added to every strike of his and taken off every strike of the
+## other's.
+const OPEN_USED_TO: float = 0.03
 const COUNTER_DAMAGE: float = 1.3
 ## Seeing it coming (D519, docs/01 §49): this much between the odds of a move the other man read in time and of one he
 ## didn't. A man of average Fight IQ reads just often enough for the two to come out even.
@@ -1850,7 +1855,34 @@ func odds_breakdown(i: int, id: String, ahead: int = 0) -> OddsBreakdown:
 		_combo_bonuses(i, action, b)
 	if situation.is_standing() and (action.category == "strike" or action.category == "takedown"):
 		_size_bonuses(i, action, b)
+	if situation.is_standing() and action.category == "strike":
+		_stance_bonuses(i, action, b)
 	return b.settle()
+
+
+## The two men standing opposite ways, one southpaw and one orthodox: their lead legs are on different sides. A man who's
+## switched to hide a hurt leg (D144) changes it.
+func open_stance() -> bool:
+	return fighters[0].lead_leg() != fighters[1].lead_leg()
+
+
+## What opposite stances do for this strike (D590, D591).
+func _stance_bonuses(i: int, action: Dictionary, b: OddsBreakdown) -> void:
+	if not open_stance():
+		return
+	var value: float = float(action.strike.get("open_stance", 0.0))
+	if value != 0.0:
+		b.add_bonus("opposite stance", value)
+	if used_to_open_stance(i):
+		b.add_bonus("used to this stance", OPEN_USED_TO)
+	elif used_to_open_stance(1 - i):
+		b.add_bonus("not used to a lefty", -OPEN_USED_TO)
+
+
+## A left-hander standing southpaw against a right-hander: he's at home there, the other man isn't.
+func used_to_open_stance(i: int) -> bool:
+	var me: FighterState = fighters[i]
+	return me.natural_southpaw() and me.lead_leg() == FighterState.RIGHT_LEG and not fighters[1 - i].natural_southpaw()
 
 
 ## What the two men's reach and height do for this strike or shot (D584, D585).
