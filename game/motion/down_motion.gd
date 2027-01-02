@@ -37,6 +37,20 @@ const UPS := {
 }
 
 
+## Sprawling on a shot that never came (D620): a man pushing up off the canvas, played backwards and then forwards.
+## `back`: how far his hips shoot back (metres).
+const SPRAWL := {"move": "up_from_front", "from": 1.65, "to": 4.2, "kneeling": true}
+const SPRAWL_BACK: float = 0.45
+
+
+## The joints of a man `down` (0 to 1) of the way into a sprawl on nothing from where he stands, `own`.
+static func sprawled(body: SkinnedBody, down: float, own: Transform3D, flipped: bool) -> Dictionary:
+	var p: Dictionary = _up(body, SPRAWL, 1.0 - down, own.translated_local(Vector3(0.0, 0.0, SPRAWL_BACK)), own, flipped)
+	var move: MotionMove = MotionMove.named(SPRAWL.move)
+	move.fit_arms(body, p, move.grown([body] as Array[SkinnedBody]))
+	return p
+
+
 static func has(kind: String) -> bool:
 	return FighterFigure.RECORDED and FALLS.has(kind)
 

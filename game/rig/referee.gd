@@ -19,7 +19,7 @@ const SIDE_ON: float = 0.95
 ## Waving it off over a man knocked out cold: this far to the side of his hips (D608).
 const OVER_OFF: float = 0.7
 ## Space for a walking stride beside a grounded fighter (metres on the canvas).
-const STOP_STRIDE_ROOM: float = 0.58
+const STOP_STRIDE_ROOM: float = 0.68
 ## In and waving it off, he stays where he is while every leg is this far from him.
 const STAYS_ROOM: float = 0.4
 ## Where round the two men he looks for his spot: this many angles, and how much moving his spot costs against

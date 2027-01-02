@@ -1672,7 +1672,8 @@ position, with the movement between made from the nearest recording.
 
 - **Stopped shots** (D620, `PairMotion.STOPS`, `pose_stopped`): the recorded takedown winds back out of the grip, with
   what stopped it put on top: hips back and weight on him, his head knocked up by a punch or a knee, falling short of a
-  man who stepped out of range, or let up from under the sprawl.
+  man who stepped out of range, or let up from under the sprawl. Sprawling when no shot came (`DownMotion.sprawled`) is a
+  man pushing up off the canvas, played backwards and then forwards.
 - **Submissions** (D621, the `made` rows of `GroundMotion.SUBS`, `_make`). The standing **guillotine** is the recorded
   man folded over a shooter's head, with the head brought under his arm; in the guard it's the recorded guard with the
   same arms. The **armbar from the guard** is the recorded triangle turned across him, hips up under the elbow, one leg

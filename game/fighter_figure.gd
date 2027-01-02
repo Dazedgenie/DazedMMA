@@ -382,9 +382,29 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 				body.ease_over(INTO_RECORDED)
 			standing.stop()
 			body.recorded = false
-			body.follow_joints(body_pose())
+			var sprawling: float = sprawl_depth(sim, f, _tick_fraction) if RECORDED else 0.0
+			if sprawling > 0.0:  # Nobody came (D620).
+				var own := Transform3D(global_basis.orthonormalized(), global_position * Vector3(1, 0, 1))
+				body.follow_joints(DownMotion.sprawled(body, sprawling, own, lead > 0.0))
+			else:
+				body.follow_joints(body_pose())
 	_show_overhead(sim, i, delta)
 	_place_overhead()
+
+
+## How far down (0 to 1) a man sprawling on nothing is: down by the time it would have met the shot, and back up
+## as he gets over it. 0 when he isn't.
+static func sprawl_depth(sim: FightSim, f: FighterState, fraction: float) -> float:
+	if f.action_id != "sprawl" or f.is_down() or not sim.situation.is_standing():
+		return 0.0
+	var total: float = maxf(1.0, sim.phase_ticks(f, f.action_id, f.phase))
+	var done: float = clampf((total - f.phase_ticks_left + fraction) / total, 0.0, 1.0)
+	match f.phase:
+		"active":
+			return maxf(0.01, smoothstep(0.0, 0.5, done))
+		"recovery":
+			return 1.0 - 0.9 * smoothstep(0.0, 1.0, done)
+	return 0.01
 
 
 ## Hides everything over his head (the move, the call, the ring, the stars, the tell) while a moment before, between
