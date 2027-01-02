@@ -1,0 +1,8 @@
+{
+	"schema": "trigger@1",
+	"id": "opp_punch_misses",
+	"name": "Opponent's punch is defended",
+	"type": "event",
+	"event": "strike_missed",
+	"match": { "actor": "opponent", "defended": true, "action_ids": ["jab", "cross", "hook", "uppercut", "overhand", "body_jab", "body_hook", "rear_body_hook", "short_hook", "short_uppercut", "short_body_hook"] }
+}

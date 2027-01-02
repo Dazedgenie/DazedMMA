@@ -4,8 +4,9 @@ extends GutTest
 ## sure in a career.
 
 ## A tape where his habit goes off often enough. About one tape in ten never gets there in FilmStudy.TRIES fights and
-## keeps the best it saw, so when fights change this can need another seed (7 until D519, 9 until D579, 12 until D584).
-const TAPE_SEED: int = 10
+## keeps the best it saw, so when fights change this can need another seed (7 until D519, 9 until D579, 12 until D584,
+## 10 until D589).
+const TAPE_SEED: int = 14
 
 var _roster: FighterLibrary
 var _actions: ActionLibrary

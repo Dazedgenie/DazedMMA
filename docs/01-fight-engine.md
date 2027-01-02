@@ -4864,7 +4864,7 @@ rules can answer it like any other habit (Kyle's picks: every man of the style h
 | Judo | you drive him to the fence | throws you (hip throw) | 6 |
 | Sambo | you stand up over him | takes your ankle | 6 |
 | Jiu-jitsu | you punch him from on top | throws up a triangle | 1 |
-| Boxer | you miss | answers with a hook | 5 |
+| Boxer | you miss a punch (D588) | answers with a hook | 5 |
 | Volume striker | his jab lands | follows with the right hand | 2.5 |
 | Brawler | you land on him | swings an overhand back | 2.5 |
 | Counter-striker | you load a big punch or a head kick | gets there first with the right hand | 5 |
@@ -5044,3 +5044,58 @@ and lost: the longer man won only 35%.
 
 **To change it:** the five constants above in `sim/fight/fight_sim.gd`. A change alters fights, so re-pin the golden
 fights (§2.2).
+
+## 53. Lifting the boxing styles (D588–D589)
+After the research changes (§50–§52) the Boxer won 27% of his fights against the other styles and the Counter-striker
+31%, the two weakest (Kyle was asked whether to lift the boxing styles; with no answer yet, this is the recommended
+option, "After reach and height"). The check that was missed on the way: the Boxer's new instinct (§50.6) had pushed **Kicker vs
+Boxer**, the #14 exit test, outside 60/40 (the Boxer won 80% after §50, and 66% once reach counted).
+
+### 53.1 The instinct answers punches only (D588)
+The Boxer's hook now comes back when he makes you miss a **punch** (`data/triggers/opp_punch_misses.json`), not a kick. It
+fires as often as before (5 in 10). Kicker vs Boxer is back inside 60/40: the favourite wins 57% (800 fights, both
+corners).
+
+### 53.2 What was lifted (D589)
+| Fighter | Change |
+|---|---|
+| Boxer | Chin 55 → 60, Takedown defense (unset, so 50) → 70, Submission defense 40 → 60 |
+| Counter-striker | Power 50 → 55, Takedown defense 55 → 65 |
+| Volume striker | Power 45 → 50 |
+| Kicker | Striking defense 55 → 60 (holds Kicker vs Boxer inside 60/40 with the Boxer's lifts) |
+
+The Boxer's Boxing stays 65: raising it changed how he stands in the cage (`13`, D362) and did little for his results.
+
+Every style against every other (signature fighters, no plan, no corner, about ±6 points a style):
+
+| Style | Before | After |
+|---|---|---|
+| Karate | 67% | 62% |
+| Ground-and-pound | 62% | 60% |
+| Jiu-jitsu | 61% | 59% |
+| Judo | 63% | 58% |
+| Pressure wrestler | 61% | 58% |
+| Sambo | 59% | 57% |
+| Range kicker | 47% | 55% |
+| Sprawl-and-brawl | 50% | 49% |
+| Wrestle-boxer | 50% | 48% |
+| Muay Thai | 48% | 46% |
+| Leg-kick specialist | 48% | 46% |
+| Volume striker | 40% | 43% |
+| Dirty boxer | 43% | 42% |
+| **Boxer** | 27% | **38%** |
+| **Counter-striker** | 31% | **38%** |
+| Brawler | 40% | 36% |
+
+The spread went from 27–67% to 36–62%.
+
+### 53.3 Still lopsided
+- The Counter-striker still wins few fights against pressure (Leg-kick specialist, Volume striker, Boxer, Brawler). He now
+  beats Muay Thai about 9 in 10 (it was about 8 in 10); against the Kicker he wins less (75% → 67%).
+- Giving the Counter-striker a tougher chin lifted him further, but mostly against the Kicker, whom he already beat, so it
+  was left out.
+- The Brawler is now the weakest style.
+- The Range kicker gained from his better striking defense and from the Boxer no longer hooking off his missed kicks.
+
+**To change it:** the stats in `data/fighters/`; the Boxer's trigger in `data/triggers/opp_punch_misses.json`. A change
+alters fights, so re-pin the golden fights (§2.2) and rebuild the world's matchup table (`tools/matchups.gd`).

@@ -43,6 +43,7 @@ const FILM_STUDY := "film_study"
 const TRIGGER_TEXT := {
 	"own_jab_blocked": "when his jab is blocked",
 	"opp_strike_misses": "when he makes you miss",
+	"opp_punch_misses": "when he makes you miss a punch",
 	"own_stance_shift": "when he shifts his stance",
 	"opp_kick_starts": "when you start a kick",
 	"opp_shot_starts": "when you shoot",

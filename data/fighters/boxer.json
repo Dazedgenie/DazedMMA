@@ -6,7 +6,7 @@
 	"frame": { "height_cm": 175, "reach_cm": 178, "build": "stocky" },
 	"home": "mexico",
 	"stance": "orthodox",
-	"stats": { "boxing": 65, "power": 60, "chin": 55, "footwork": 50, "striking_defense": 50, "submissions": 35, "submission_defense": 40, "cage_cutting": 65 },
+	"stats": { "boxing": 65, "power": 60, "chin": 60, "footwork": 50, "striking_defense": 50, "submissions": 35, "submission_defense": 60, "takedown_defense": 70, "cage_cutting": 65 },
 	"personality": { "ego": 0, "discipline": 0, "coachable": 0, "loyal": 0 },
 	"style": { "pace": 40, "range": 50, "base": 0, "risk": 0 },
 	"gifts": [],
@@ -15,6 +15,6 @@
 	"combos": ["one_two", "one_two_three", "double_jab_cross", "cross_hook", "one_two_body_hook", "body_hook_hook", "uppercut_hook", "jab_body_jab", "body_jab_cross"],
 	"tendencies": { "work_rate": 0.015, "actions": { "jab": 1.3, "cross": 1.2, "hook": 1.0, "uppercut": 0.7, "overhand": 0.5, "body_hook": 1.0, "short_uppercut": 1.0, "short_hook": 1.0, "clinch_entry": 0.0, "body_jab": 0.45 }, "hunts": { "body": 2.0 } },
 	"tells": [
-		{ "trigger": "opp_strike_misses", "action": "hook", "chance": 0.5, "within_ms": 800, "instinct": true }
+		{ "trigger": "opp_punch_misses", "action": "hook", "chance": 0.5, "within_ms": 800, "instinct": true }
 	]
 }
