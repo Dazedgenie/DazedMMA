@@ -155,7 +155,9 @@ const OPEN_SHOTS: Array[String] = ["double_leg", "catch_kick_single", "follow_do
 const ROUND_KICKS: Array[String] = ["soccer_kick", "stomp"]
 ## He comes at the head from at least this far off the line of the body (radians), and takes this long back (seconds).
 const ROUND_OFF: float = 1.35
-const ROUND_BACK: float = 0.5
+const ROUND_BACK: float = 0.6
+## How wide of a straight line he goes, there and back (metres).
+const ROUND_WIDE: float = 0.35
 ## The takedowns whose stops are posed (StuffPair, D600).
 const TAKEDOWNS: Array[String] = ["double_leg", "catch_kick_single", "outside_trip", "hip_throw", "guard_pull"]
 ## A sweep, a bridge or getting out from under the back (GroundPair.ROLLS) rolls them over in this many seconds.
@@ -286,6 +288,7 @@ var _downed: Array[Dictionary] = [{}, {}]
 var _round_to: Array[float] = [0.0, 0.0]
 var _round_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _round_head: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _round_hips: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Which way the last shot that landed on each man turned his head (+1, -1, 0 for a straight shot), for the fall.
 var _last_hit_turn: Array[float] = [0.0, 0.0]
 ## The referee (D373), with the skinned bodies only; and a finish being held on the cage (D374): {result, winner,
@@ -2218,6 +2221,8 @@ func _pose_downed(sim: FightSim, delta: float) -> void:
 				down.after = 0.0
 			down.after = float(down.after) + delta
 			seconds = float(down.ended) + float(down.after)
+		else:
+			seconds = _stays_down(sim, i, seconds)
 		var rise_at: float = float(down.seconds) - float(KnockdownPose.TIMING[kind].rise)
 		var path: Array = down.down
 		var x: float = float(path.size() - 1)
@@ -2236,12 +2241,38 @@ func _pose_downed(sim: FightSim, delta: float) -> void:
 			figures[i].body.follow(_clinch_rigs[i])
 
 
+## How far into his knockdown fighter `i` is drawn, `seconds` into it: a man being kicked at stays as he is until the kick
+## has landed or gone by, and then gets up a little quicker to be up in time (D623).
+func _stays_down(sim: FightSim, i: int, seconds: float) -> float:
+	var down: Dictionary = _downed[i]
+	var by: FighterState = sim.fighters[1 - i]
+	if ROUND_KICKS.has(by.action_id) and by.phase != "recovery":
+		if not down.has("kicked") or down.has("free"):
+			down.kicked = maxf(_stays_down_from(down, seconds), float(KnockdownPose.TIMING[String(down.kind)].fall) + 0.1)
+			down.erase("free")
+		return minf(seconds, float(down.kicked))
+	if not down.has("kicked"):
+		return seconds
+	if not down.has("free"):
+		down.free = seconds
+	return _stays_down_from(down, seconds)
+
+
+func _stays_down_from(down: Dictionary, seconds: float) -> float:
+	if not down.has("free"):
+		return seconds
+	var all: float = float(down.seconds)
+	var left: float = maxf(all - float(down.free), 0.25)
+	return minf(seconds, lerpf(float(down.kicked), all, clampf((seconds - float(down.free)) / left, 0.0, 1.0)))
+
+
 ## Fighter `i` going down or getting up as his knockdown has him this moment (D615), as joints.
 func _downed_now(sim: FightSim, i: int) -> Dictionary:
 	var down: Dictionary = _downed[i]
 	if not down.has("down") or not DownMotion.has(String(down.kind)):
 		return GroundMotion.from_rig(_clinch_rigs[i])
 	var seconds: float = (sim.now - int(down.tick) + driver.alpha()) / float(FightClock.TICKS_PER_SECOND)
+	seconds = _stays_down(sim, i, seconds)
 	var into: float = float(DownMotion.FALLS[down.kind].seconds) if bool(down.ground) else 0.0
 	return DownMotion.joints(figures[i].body, down.kind, maxf(seconds, into), float(down.seconds), false, down.own, down.fell, bool(down.mirror))
 
@@ -2700,11 +2731,18 @@ func _round_to_the_head(sim: FightSim, spots: Array[Vector2], delta: float) -> A
 			var head: Vector3 = figures[1 - i].body.joint_at("Head")
 			var hips: Vector3 = figures[1 - i].body.hips_at()
 			_round_head[i] = Vector2(head.x, head.z)
-			_round_at[i] = kick_spot(spots[i], _round_head[i], Vector2(hips.x, hips.z), StandingMotion.gap_for(f.action_id))
+			_round_hips[i] = Vector2(hips.x, hips.z)
+			_round_at[i] = kick_spot(spots[i], _round_head[i], _round_hips[i], StandingMotion.gap_for(f.action_id))
 		var ready: float = float(sim.phase_ticks(f, f.action_id, "telegraph") + sim.phase_ticks(f, f.action_id, "windup")) \
 				/ FightClock.TICKS_PER_SECOND if kicking else ROUND_BACK
 		_round_to[i] = move_toward(_round_to[i], 1.0 if kicking else 0.0, delta / maxf(ready, 0.05))
-		out[i] = spots[i].lerp(_round_at[i], smoothstep(0.0, 1.0, _round_to[i]))
+		if _round_to[i] <= 0.0:
+			continue
+		var share: float = smoothstep(0.0, 1.0, _round_to[i])
+		var wide: Vector2 = (_round_at[i] - spots[i]).orthogonal().normalized()  # Round him, not through him.
+		if wide.dot(_round_hips[i] - spots[i]) > 0.0:
+			wide = -wide
+		out[i] = Octagon.keep_inside(spots[i].lerp(_round_at[i], share) + wide * ROUND_WIDE * sin(PI * share))
 	return out
 
 
