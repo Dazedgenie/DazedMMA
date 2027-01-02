@@ -72,6 +72,8 @@ const AIMS := {
 	"head_kick": { "limb": "rear_leg", "point": "head", "contact": 0.9, "across": 0.14, "bend": "round" },
 	"leg_kick": { "limb": "rear_leg", "point": "legs", "contact": 0.95, "across": 0.1, "bend": "round" },
 	"calf_kick": { "limb": "rear_leg", "point": "calf", "contact": 0.95, "across": 0.08, "bend": "round" },
+	"soccer_kick": { "limb": "rear_leg", "point": "head", "contact": 1.0, "across": 0.0, "bend": "up", "down": true },
+	"stomp": { "limb": "rear_leg", "point": "head", "contact": 0.55, "across": 0.0, "bend": "up", "down": true, "drop": -0.14 },
 }
 ## How far a glove or shin stops short of the point's centre (the head, ribs or thigh is that thick).
 const STANDOFF := { "head": 0.15, "body": 0.2, "legs": 0.1, "calf": 0.08 }
@@ -374,15 +376,35 @@ func show_state(sim: FightSim, i: int, at: Vector2, toward: Vector2, delta: floa
 				_recorded_for = 0.0
 			_recorded_for += delta
 			body.recorded = _recorded_for > INTO_RECORDED * 2.0
-			body.follow_joints(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta))
+			body.follow_joints(SkinnedBody.lifted(standing.pose(self, sim, i, _tick_fraction, _motion_delta, delta), global_position.y))
 		else:
 			if standing.on:
 				body.ease_over(INTO_RECORDED)
 			standing.stop()
 			body.recorded = false
-			body.follow_joints(body_pose())
+			var sprawling: float = sprawl_depth(sim, f, _tick_fraction) if RECORDED else 0.0
+			if sprawling > 0.0:  # Nobody came (D620).
+				var own := Transform3D(global_basis.orthonormalized(), global_position * Vector3(1, 0, 1))
+				body.follow_joints(DownMotion.sprawled(body, sprawling, own, lead > 0.0))
+			else:
+				body.follow_joints(body_pose())
 	_show_overhead(sim, i, delta)
 	_place_overhead()
+
+
+## How far down (0 to 1) a man sprawling on nothing is: down by the time it would have met the shot, and back up
+## as he gets over it. 0 when he isn't.
+static func sprawl_depth(sim: FightSim, f: FighterState, fraction: float) -> float:
+	if f.action_id != "sprawl" or f.is_down() or not sim.situation.is_standing():
+		return 0.0
+	var total: float = maxf(1.0, sim.phase_ticks(f, f.action_id, f.phase))
+	var done: float = clampf((total - f.phase_ticks_left + fraction) / total, 0.0, 1.0)
+	match f.phase:
+		"active":
+			return maxf(0.01, smoothstep(0.0, 0.5, done))
+		"recovery":
+			return 1.0 - 0.9 * smoothstep(0.0, 1.0, done)
+	return 0.01
 
 
 ## Hides everything over his head (the move, the call, the ring, the stars, the tell) while a moment before, between
@@ -1480,6 +1502,8 @@ func aim_point(action_id: String, root: Vector3, feel_out: bool = true) -> Vecto
 	var aim: Dictionary = AIMS[action_id]
 	var side: Vector3 = _limb_side(String(aim.limb))
 	var point: Vector3 = opponent.strike_point(String(aim.point)) + side * float(aim.across)
+	if bool(aim.get("down", false)) and opponent.body != null:  # Kicked while he's down (D619): his head, wherever it's lying.
+		point = opponent.body.joint_at("Head")
 	point.y -= float(aim.get("drop", 0.0))
 	var approach: Vector3 = point - root
 	approach.y *= 0.3  # Stop short of him mostly along the ground, not down through his head.

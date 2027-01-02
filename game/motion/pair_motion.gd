@@ -30,6 +30,27 @@ const CAUGHT_LEG := "l"
 ## The sprawl on a shot: the recording's first man is the one sprawling.
 const SPRAWL := {"move": "sprawl", "from": 0.95, "to": 1.6, "drift": 1.0}
 
+## A takedown that's stopped (D620): the same recording wound back out of the grip, with what stopped it put on top, by
+## StuffPair's kinds. `back`: the second it's wound back to (its own start if there's none). The man who stopped it goes
+## `away` from him (metres), `folds` over him (degrees) and has `hands` on him; the man shooting is pressed `down` and his
+## head is knocked `up` (degrees). All of it is at its most `most` of the way through.
+const STOPS := {
+	"double_leg": {"most": 0.3, "away": 0.3, "folds": 26.0, "down": 14.0, "hands": true},
+	"catch_kick_single": {"most": 0.3, "away": 0.1, "folds": 10.0, "down": 10.0, "hands": true},
+	"outside_trip": {"most": 0.35, "away": 0.1, "folds": 8.0},
+	"hip_throw": {"most": 0.35, "away": 0.12, "folds": 12.0},
+	"guard_pull": {"most": 0.3, "folds": -10.0},
+	"stopped": {"most": 0.18, "away": 0.05, "up": 46.0},
+	"short": {"most": 0.3, "away": 0.42, "down": 24.0},
+	"sprawled on": {"most": 0.3, "folds": 8.0, "hands": true},
+}
+## The share of a stop by which a man out in the open is on his way back to where the fight has him.
+const SQUARES_UP: float = 0.35
+## A punch or a knee into a man on his legs: how high above his own hips the knee comes at most, and how near the middle
+## of the head the knee and the shin stop (metres).
+const KNEE_TOP: float = 0.1
+const KNEE_OFF: float = 0.15
+
 ## From out in the open, the distance he has to make up is made up while his feet are off the canvas: from this long after
 ## he starts to this long before he has hold (seconds of the recording).
 const STANDS: float = 0.15
@@ -72,11 +93,12 @@ static func start(action: String, bodies: Array[SkinnedBody], path: Array, from:
 
 ## Poses `bodies` (the man doing it first) for the takedown `r` (start's): `tried` how far through the attempt he is (0
 ## to 1 his telegraph and wind-up, to 2 while it's decided), or `landing` 0 to 1 once it has worked, `lands` the frame
-## of the ground position they land in (the man underneath's hips at its origin, his feet toward its +Z).
-static func pose(r: Dictionary, bodies: Array[SkinnedBody], tried: float, landing: float, lands: Transform3D) -> void:
+## of the ground position they land in (the man underneath's hips at its origin, his feet toward its +Z). `hit`: the other
+## man's strike into it, as strike_him.
+static func pose(r: Dictionary, bodies: Array[SkinnedBody], tried: float, landing: float, lands: Transform3D, hit: Dictionary = {}) -> void:
 	var m: Dictionary = r.cut
 	var move: MotionMove = r.move
-	var time: float = lerpf(r.begin, m.grip, tried) if tried < 1.0 else lerpf(m.grip, m.stuck, tried - 1.0)
+	var time: float = tried_at(r, tried)
 	if landing >= 0.0:
 		move = r.get("fall", move)
 		time = lerpf(m.then.from if m.has("then") else m.stuck, m.down, landing)
@@ -87,15 +109,114 @@ static func pose(r: Dictionary, bodies: Array[SkinnedBody], tried: float, landin
 		var way: Basis = lands.basis.orthonormalized()  # The rig's path turns a guard pull's round already.
 		var end := Transform3D(way, lands.origin - way * hips)
 		room = room.interpolate_with(end, smoothstep(0.0, 1.0, landing))
+	var men: Array[Dictionary] = []
 	for i in 2:
 		var p: Dictionary = move.pose(i, time, room, grown)
 		if bool(r.southpaw):
 			p = StandingMotion.mirrored(p, room)
 		if i == 0 and landing < 0.0:
-			var still: float = 1.0 - smoothstep(float(r.begin) + STANDS, float(m.grip) - REACHED, time)
-			for key: String in MotionMove.PLACES:
-				p[key] = Vector3(p[key]) + Vector3(r.ahead) * still
-		bodies[i].follow_joints(p)
+			_shift(p, Vector3(r.ahead) * (1.0 - smoothstep(float(r.begin) + STANDS, float(m.grip) - REACHED, time)))
+		men.append(p)
+	strike_him(bodies, men, hit)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
+
+
+## The second of `r`'s recording `tried` of the way through the attempt (0 to 2, as pose).
+static func tried_at(r: Dictionary, tried: float) -> float:
+	var m: Dictionary = r.cut
+	return lerpf(r.begin, m.grip, tried) if tried < 1.0 else lerpf(m.grip, m.stuck, tried - 1.0)
+
+
+## Poses `bodies` (the man who tried it first) `share` of the way through being stopped (`stop`, one of STOPS), from as far
+## as the attempt had got (`tried`) back out to where they started: in the clinch, or on the two spots `ends` in the open.
+## `sprawled`: the sprawl's room and how long it was held, when that's what stopped it. `hit`: the other man's strike, as
+## ClinchMotion.pose has them.
+static func pose_stopped(r: Dictionary, bodies: Array[SkinnedBody], stop: String, share: float, tried: float, ends: Array[Vector3], sprawled: Dictionary, hit: Dictionary) -> void:
+	var cut: Dictionary = STOPS[stop]
+	var move: MotionMove = r.move
+	var room: Transform3D = r.room
+	var flipped: bool = r.southpaw
+	var order: Array[int] = [0, 1]
+	var time: float = lerpf(tried_at(r, tried), r.begin, smoothstep(0.0, 1.0, share))
+	if not sprawled.is_empty():  # Out of the sprawl: his feet come back under him over the other man.
+		move = MotionMove.named(SPRAWL.move)
+		room = sprawled.room
+		flipped = false
+		order = [1, 0]
+		time = lerpf(minf(float(SPRAWL.from) + float(sprawled.held), move.seconds()), SPRAWL.from, smoothstep(0.0, 0.8, share))
+	var grown: float = move.grown(bodies)
+	var men: Array[Dictionary] = []
+	for who: int in order:
+		var p: Dictionary = move.pose(who, time, room, grown)
+		men.append(StandingMotion.mirrored(p, room) if flipped else p)
+	var off: Vector3 = ((Vector3(men[1].pelvis_at) - Vector3(men[0].pelvis_at)) * Vector3(1, 0, 1)).normalized()
+	var on: float = smoothstep(0.0, cut.most, share) * (1.0 - smoothstep(cut.most, 1.0, share))
+	if sprawled.is_empty():  # He's where the attempt had brought him.
+		var still: float = 1.0 - smoothstep(float(r.begin) + STANDS, float(r.cut.grip) - REACHED, tried_at(r, tried))
+		_shift(men[0], Vector3(r.ahead) * still)
+	_shift(men[1], off * float(cut.get("away", 0.0)) * on)
+	if ends.size() == 2:  # Each back to where the fight has him standing.
+		var squares: float = smoothstep(SQUARES_UP, 1.0, share)
+		for i in 2:
+			_shift(men[i], (ends[i] - Vector3(men[i].pelvis_at)) * Vector3(1, 0, 1) * squares)
+	GroundMotion._lean(men[1], float(cut.get("folds", 0.0)) * on, 0.4)
+	GroundMotion._lean(men[0], float(cut.get("down", 0.0)) * on, 0.2)
+	if cut.has("up"):
+		GroundMotion._lean(men[0], -float(cut.up) * 0.5 * on, 0.2)
+		GroundMotion._chin(men[0], float(cut.up) * 0.7 * on)
+	GroundMotion.part_heads(bodies, men)
+	strike_him(bodies, men, hit)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
+	if cut.get("hands", false) and on > 0.02:
+		_hands_on(bodies, men, on, String(hit.get("letter", "")))
+
+
+## The man on his feet's strike into the man on his legs (`hit`, {} for none), put on `men` before they're followed.
+static func strike_him(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dictionary) -> void:
+	if hit.is_empty():
+		return
+	for i in 2:
+		bodies[i].pose_trunk(men[i])
+	if not StuffPair.KNEES.has(hit.action):
+		ClinchMotion._punch(bodies, men, 1, hit.merged({"action": "short_body_hook" if String(hit.action).contains("body")
+			else ("short_uppercut" if String(hit.action).contains("uppercut") else "short_hook")}, true))
+		return
+	var p: Dictionary = men[1]
+	var side: String = hit.letter
+	var head: Vector3 = GroundMotion.point(bodies[0], men[0], "head")
+	var hip: Vector3 = p["hip_" + side]
+	var knee: Vector3 = p["knee_" + side]
+	var thigh: float = float(bodies[1].measure().thigh)
+	var shin: float = float(bodies[1].measure().shin)
+	var into: Vector3 = head + (hip - head).normalized() * KNEE_OFF
+	into.y = minf(into.y, hip.y + KNEE_TOP)
+	var ahead: Vector3 = ((head - hip) * Vector3(1, 0, 1)).normalized()
+	var drawn: Vector3 = hip + (Vector3.DOWN - ahead * 0.35).normalized() * thigh
+	var at: Vector3 = GroundMotion._through(knee, drawn, into, int(hit.stage), hit.share)
+	at = hip + (at - hip).normalized() * thigh
+	var lands: float = GroundMotion._lands_at(int(hit.stage), hit.share)
+	var up: float = hit.share if int(hit.stage) == 0 else (1.0 if int(hit.stage) == 1 else 1.0 - float(hit.share))
+	GroundMotion._lean(p, -14.0 * lands, 0.5)
+	p["knee_" + side] = at
+	p["ankle_" + side] = Vector3(p["ankle_" + side]).lerp(at + (Vector3.DOWN - ahead * lerpf(1.2, 0.5, lands)).normalized() * shin, up)
+	p["foot_" + side] = Basis(p["foot_" + side]) * Basis(Vector3.RIGHT, -0.6 * up)
+
+
+## His hands on the shoulders of the man on his legs, `share` of the way there, but not the one that's hitting.
+static func _hands_on(bodies: Array[SkinnedBody], men: Array[Dictionary], share: float, busy: String) -> void:
+	for side: String in ["l", "r"]:
+		if side == busy:
+			continue
+		var at: Vector3 = ClinchMotion.point(bodies[0], men[0], "shoulder_r" if side == "l" else "shoulder_l", Vector3(0.0, 0.06, 0.02))
+		at = bodies[1].joint_at("LeftHand" if side == "l" else "RightHand").lerp(at, smoothstep(0.0, 0.6, share))
+		GroundMotion._reach(bodies[1], men[1], side, at, Basis(men[1].chest) * Vector3(-1.0 if side == "l" else 1.0, -0.5, 0.0))
+
+
+static func _shift(p: Dictionary, by: Vector3) -> void:
+	for key: String in MotionMove.PLACES:
+		p[key] = Vector3(p[key]) + by
 
 
 ## The sprawl on `bodies` (the man sprawling first), `since` seconds after it caught the shot, in `room`.

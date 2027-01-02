@@ -19,7 +19,7 @@ const SIDE_ON: float = 0.95
 ## Waving it off over a man knocked out cold: this far to the side of his hips (D608).
 const OVER_OFF: float = 0.7
 ## Space for a walking stride beside a grounded fighter (metres on the canvas).
-const STOP_STRIDE_ROOM: float = 0.58
+const STOP_STRIDE_ROOM: float = 0.68
 ## In and waving it off, he stays where he is while every leg is this far from him.
 const STAYS_ROOM: float = 0.4
 ## Where round the two men he looks for his spot: this many angles, and how much moving his spot costs against
@@ -73,14 +73,25 @@ func want(at: Vector2, toward: Vector2, p_mode: String, hold := Vector3.INF, low
 ## Walks, turns, steps and poses him for `delta` seconds, in his mode's pose.
 func advance(delta: float) -> void:
 	_wave_time += delta
+	if not posed:
+		_take_pose(frame().affine_inverse())
 	super(delta)
 
 
 func _spec(inverse: Transform3D) -> Dictionary:
 	if not posed:
-		var hold: Vector3 = inverse * _hold_at if _hold_at.is_finite() else Vector3.INF
-		pose = pose_spec(mode, _wave_time, hold, _low)
+		_take_pose(inverse)
 	return super(inverse)
+
+
+## His mode's pose, and from recordings what he's doing and the hand he puts on a man.
+func _take_pose(inverse: Transform3D) -> void:
+	var hold: Vector3 = inverse * _hold_at if _hold_at.is_finite() else Vector3.INF
+	pose = pose_spec(mode, _wave_time, hold, _low)
+	pose["hold"] = {"ground": "crouch", "down": "over", "stop": "wave_low" if _low else "wave"}.get(mode, "watch")
+	if mode == "stop" and hold.is_finite() and FighterFigure.RECORDED:
+		var side: String = "l" if hold.x < 0.0 else "r"
+		pose["hand_" + side] = {"world": _hold_at, "pole": [-0.4 if side == "l" else 0.4, -1.0, 0.0]}
 
 
 ## His pose in `mode` (FighterRig spec, without the feet), `seconds` into it for the wave. Stopping it, `hold` (his
