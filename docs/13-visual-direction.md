@@ -1583,8 +1583,8 @@ spot on the canvas and the grips, and the recording is put on the two bodies ove
 | `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, arm-triangle (D617, a judo head-and-arm hold), ankle lock, kneebar |
 | `game/motion/clinch_motion.gd` (`ClinchMotion`, D614) | Tied up, body lock, collar tie, the fence, the drive to it and the turn on it; knee, elbow, short punches |
 
-**Still drawn the older way** (no recording in the pack): guillotine, heel hook, armbar from guard, the scramble on the
-knees, walking up the fence, going down it, spinning off it, following him down and most stopped shots. Half guard, the crucifix and the
+Not in the pack, so built from the nearest recordings: the stopped shots, the guillotine, heel hook and armbar from the
+guard, scrambles, the fence and following him down (D620–D622, "Built from the nearest recordings"). Half guard, the crucifix and the
 moves between positions are part recorded (D619, "What nobody recorded").
 
 **Numbers to change**
@@ -1608,8 +1608,8 @@ how long are the fight's, as before.
   giving out are a man getting up off his front, played backwards to both knees or to one. A liver shot sets him back
   a little, so he folds in front of the other man and not into his legs.
 - **Up**: off his back he rolls to a hand and a knee and pushes up. Getting up from underneath uses the same recording;
-  getting up off the scramble and standing up from the top start from the knees. While he's up-kicked on the way up he's
-  drawn the older way, which is what the kick aims at.
+  getting up off the scramble and standing up from the top start from the knees. The up-kick at a man
+  standing up aims at the recorded head (D622).
 - **Out of gas** (`StandingMotion.gassed`) and **limping** (`StandingMotion.sore`, `_limp`) are added to the recorded
   stance and footwork, so he still fights from them.
 
@@ -1664,6 +1664,40 @@ Some positions and moves aren't in either set of recordings. They're made from t
 
 **To look at it**: `tools/motion_preview.gd -- --red=judoka --blue=boxer --seed=35001 --from=803` (out from under the back),
 and `--red=brawler --seed=35001 --ruleset=pride --from=436` (a soccer kick). Tests: `tests/game/test_ground_view.gd`.
+
+## Built from the nearest recordings (D620–D622)
+
+Kyle's pick for the last 20 animations (2027-01-01): nobody has recorded them, so each starts and ends in a recorded
+position, with the movement between made from the nearest recording.
+
+- **Stopped shots** (D620, `PairMotion.STOPS`, `pose_stopped`): the recorded takedown winds back out of the grip, with
+  what stopped it put on top: hips back and weight on him, his head knocked up by a punch or a knee, falling short of a
+  man who stepped out of range, or let up from under the sprawl.
+- **Submissions** (D621, the `made` rows of `GroundMotion.SUBS`, `_make`). The standing **guillotine** is the recorded
+  man folded over a shooter's head, with the head brought under his arm; in the guard it's the recorded guard with the
+  same arms. The **armbar from the guard** is the recorded triangle turned across him, hips up under the elbow, one leg
+  over his neck and one over his back. The **heel hook** is the recorded ankle lock with the heel in the crook of the
+  arm, one man turning over it and the other rolling away.
+- **Scrambles and ways up** (D622, `game/motion/scramble_motion.gd`, `ScrambleMotion`): on their knees it's a recorded
+  kneel against a recorded man coming up off his hands, tied up and pulling at each other. Scrambling for the top drives
+  the other man back onto his seat and into the recorded guard. Going up the fence is a man sitting down, played
+  backwards with his back on the wire. **Hauled back down** plays what he'd got through backwards into the position.
+  The other man now gets up from a recording too; before, only the one getting up did.
+- **Going down the fence** (`DownMotion.FALLS.fence`) is the same man sitting down where he stands, leaning back on it.
+- **Following him down** is a man getting up off his knees played backwards, into the recorded guard or the half guard.
+  The man on the canvas carries on falling or getting up until he's caught. If he's already up, the other pulls up
+  short of him instead of going through him.
+
+**Numbers to change**
+- `PairMotion.STOPS`: how far each stop pushes them apart, folds them and knocks his head up.
+- `GroundMotion`: `HEAD_HELD`, `ARCHES` (guillotine), `HEEL_TURNS`, `ROLLS_AWAY` (heel hook), `UNDER_ARM`, `BROKEN_DOWN`,
+  `HIPS_LIFT` (armbar).
+- `ScrambleMotion`: `KNEELS`, `TUGS`, `TUG_SPEED`, `SAT_AT`, `SAT`, `DRIVES`, `DRIVE_LEAN`, `LATER`, `WALL_HIPS`,
+  `DROP_KEYS`, `SHORT_OF_HIM`. `DownMotion.WALL_LEAN`: how far back he leans on the fence.
+
+**To look at it**: `tools/scramble_preview.gd -- --only=scramble,get_up_fence,follow_down` stages each one from two sides,
+and `tools/hold_preview.gd -- --only=guillotine` (or `armbar_guard`, `heel_hook`) the holds, loose, tight and tapping.
+`--old` draws the older ones. Tests: `tests/game/test_scramble_motion.gd`, `tests/game/test_stuff_view.gd`.
 
 ## Review and verification
 

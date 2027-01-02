@@ -1,30 +1,35 @@
 class_name DownMotion
 extends RefCounted
 ## Knockdowns from recordings (D615): a man dropped falls, lies there and gets up the way a recorded man did, over the
-## timing and the spot the older poses (KnockdownPose, D370) work out. Going down the fence has no recording and stays
-## theirs. Presentation only.
+## timing and the spot the older poses (KnockdownPose, D370) work out. Down the fence is a man sitting down where he
+## stands (D622). Presentation only.
 ##
 ## Times are seconds of the recording. `path` is where in it he is as he goes down, [share of the fall, second]: a man
 ## lying down on purpose is played faster where his legs go and his pauses are skipped. A way down can be a recorded man
 ## getting up, played backwards.
 
-## `seconds`: how long it takes in the fight; `back`: metres he's driven back as he goes.
+## Sat against the fence: how far back his back goes onto it (degrees; the recorded man had nothing behind him).
+const WALL_LEAN: float = 42.0
+## `leans`: how far back he's leaned by the time he's down. `seconds`: how long it takes in the fight; `back`: metres he's driven back as he goes.
 const FALLS := {
 	"stiff": {"move": "fall_back", "path": [[0.0, 0.3], [1.0, 1.15]], "seconds": 0.62, "back": 0.4},
 	"crumple": {"move": "sit_back", "path": [[0.0, 0.25], [0.36, 1.0], [0.52, 2.35], [1.0, 4.1]], "seconds": 0.85, "back": 0.1},
 	"liver": {"move": "up_from_front", "path": [[0.0, 4.1], [0.5, 2.9], [1.0, 1.85]], "seconds": 0.85, "back": 0.35},
 	"leg": {"move": "up_from_front", "path": [[0.0, 4.0], [1.0, 2.35]], "seconds": 0.4, "back": 0.3},
+	"fence": {"move": "sit_back", "path": [[0.0, 0.25], [0.3, 0.9], [1.0, 2.35]], "seconds": 0.95, "back": -0.14, "leans": WALL_LEAN},
 }
 const RISES := {
 	"stiff": {"move": "up_from_back", "from": 0.9, "to": 5.0, "seconds": 1.25},
 	"crumple": {"move": "up_from_back", "from": 0.9, "to": 5.0, "seconds": 1.1},
 	"liver": {"move": "up_from_front", "from": 1.85, "to": 4.3, "seconds": 1.2},
 	"leg": {"move": "up_from_front", "from": 2.35, "to": 4.3, "seconds": 0.5},
+	"fence": {"move": "sit_back", "from": 2.35, "to": 0.25, "seconds": 1.1, "kneeling": true, "leans": WALL_LEAN},
 }
 ## Getting up off the ground, by ScramblePair's move: from his back out of a guard, or off his knees. Walking up the
-## fence has no recording.
+## fence is a man sitting down, played backwards (D622).
 const UPS := {
 	"get_up": {"move": "up_from_back", "from": 1.0, "to": 5.0},
+	"get_up_fence": {"move": "sit_back", "from": 2.35, "to": 0.25, "kneeling": true, "leans": WALL_LEAN},
 	"stand_up": {"move": "up_from_front", "from": 2.35, "to": 4.3, "kneeling": true},
 	"rise_back": {"move": "up_from_back", "from": 0.9, "to": 5.0},
 	"rise_front": {"move": "up_from_front", "from": 1.85, "to": 4.3},
@@ -39,6 +44,10 @@ static func has(kind: String) -> bool:
 ## Poses `body` `seconds` into his time down, `down` long, or going down for good (`stays`): from `own`, his frame stood
 ## there (the origin between his feet, facing -Z), falling in `fell`. `flipped`: the other way round.
 static func pose(body: SkinnedBody, kind: String, seconds: float, down: float, stays: bool, own: Transform3D, fell: Transform3D, flipped: bool) -> void:
+	body.follow_joints(joints(body, kind, seconds, down, stays, own, fell, flipped))
+
+
+static func joints(body: SkinnedBody, kind: String, seconds: float, down: float, stays: bool, own: Transform3D, fell: Transform3D, flipped: bool) -> Dictionary:
 	var fall: Dictionary = FALLS[kind]
 	var rise: Dictionary = RISES[kind]
 	var rises_at: float = down - float(rise.seconds)
@@ -50,7 +59,7 @@ static func pose(body: SkinnedBody, kind: String, seconds: float, down: float, s
 	else:
 		p = _rising(body, fall, rise, clampf((seconds - rises_at) / float(rise.seconds), 0.0, 1.0), own, fell, flipped)
 	move.fit_arms(body, p, move.grown([body] as Array[SkinnedBody]))
-	body.follow_joints(p)
+	return p
 
 
 static func _falling(body: SkinnedBody, fall: Dictionary, share: float, own: Transform3D, fell: Transform3D, flipped: bool) -> Dictionary:
@@ -60,11 +69,17 @@ static func _falling(body: SkinnedBody, fall: Dictionary, share: float, own: Tra
 	var frame: Transform3D = own.interpolate_with(fell, turned)
 	frame.origin += frame.basis.z * float(fall.back) * turned
 	var stand: Transform3D = frame * _stood(move, float(fall.path[0][1]), grown, flipped).affine_inverse()
-	return _at(move, _along(fall.path, share), stand, grown, flipped)
+	var p: Dictionary = _at(move, _along(fall.path, share), stand, grown, flipped)
+	if fall.has("leans"):
+		GroundMotion._lean(p, -float(fall.leans) * smoothstep(0.1, 1.0, share), 0.3)
+	return p
 
 
 static func _rising(body: SkinnedBody, fall: Dictionary, rise: Dictionary, share: float, own: Transform3D, fell: Transform3D, flipped: bool) -> Dictionary:
-	return _up(body, rise, share, _lies(_falling(body, fall, 1.0, own, fell, flipped)), own, flipped)
+	var down: Dictionary = _falling(body, fall, 1.0, own, fell, flipped)
+	if rise.get("kneeling", false):  # Sat against the fence (D622): up it, his back to it.
+		return _up(body, rise, share, _faces(down), fell, flipped)
+	return _up(body, rise, share, _lies(down), own, flipped)
 
 
 ## Going from `lies` (where he is, as _lies or _faces) to stood in `own`, `share` of the way through `rise`.
@@ -78,7 +93,10 @@ static func _up(body: SkinnedBody, rise: Dictionary, share: float, lies: Transfo
 	var hips: Vector3 = Vector3(_at(move, time, Transform3D.IDENTITY, grown, flipped).pelvis_at) * Vector3(1, 0, 1)
 	var done: float = smoothstep(0.1, 1.0, share)
 	var way := Basis(Quaternion(starts.basis.orthonormalized()).slerp(Quaternion(ends.basis.orthonormalized()), done))
-	return _at(move, time, Transform3D(way, (starts * hips).lerp(ends * hips, done) - way * hips), grown, flipped)
+	var p: Dictionary = _at(move, time, Transform3D(way, (starts * hips).lerp(ends * hips, done) - way * hips), grown, flipped)
+	if rise.has("leans"):  # His back on the fence as he goes up it.
+		GroundMotion._lean(p, -float(rise.leans) * (1.0 - smoothstep(0.0, 0.9, share)), 0.3)
+	return p
 
 
 ## Getting up off the ground (ScramblePair's moves): where `body` is now, for `pose_up`.

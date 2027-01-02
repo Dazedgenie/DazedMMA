@@ -72,9 +72,11 @@ const ARCHES: float = 16.0
 ## The heel hook, all the way on: how far he turns over the heel, and the other man away from it (degrees).
 const HEEL_TURNS: float = 30.0
 const ROLLS_AWAY: float = 34.0
-## The armbar from underneath: how far round he's turned under the arm (degrees), and how far past his hips the wrist is
-## pulled (metres).
+## The armbar from underneath: how far round he is turned under the arm (degrees).
 const UNDER_ARM: float = -68.0
+## How far he's pulled forward over it (degrees), and how far the hips come up into the elbow as it straightens (metres).
+const BROKEN_DOWN: float = 12.0
+const HIPS_LIFT: float = 0.09
 ## The moves where the man on top is beside the other, on the recording's own side: turned over for the other (`far`).
 const SIDED: Array[String] = ["guard_pass", "armbar"]
 ## The same, recorded with him on the other side.
@@ -434,11 +436,16 @@ static func _make(bodies: Array[SkinnedBody], men: Array[Dictionary], hold: Stri
 			_roll_over(men[1], ROLLS_AWAY * deep)
 		"armbar":
 			men[0] = _spun(men[0], men[0].pelvis_at, deg_to_rad(UNDER_ARM))
+			_lean(men[1], BROKEN_DOWN, 0.4)
+			bodies[1].pose_trunk(men[1])  # His hips up under the elbow.
+			var long: Vector3 = (Basis(men[0].pelvis).y * Vector3(1, 0, 1)).normalized()
+			var hips: Vector3 = bodies[1].joint_at("RightArm") + long * float(bodies[1].measure().upper_arm) * 0.8
+			PairMotion._shift(men[0], (hips - Vector3(men[0].pelvis_at)) * Vector3(1, 0, 1) + Vector3.UP * HIPS_LIFT * deep)
 	part_heads(bodies, men)
 	if hold == "armbar":  # One leg over the back of his neck, the other across his back, both squeezing down.
-		var over: Vector3 = -Basis(men[1].chest).x * 0.24
-		_leg(bodies[0], men[0], "r", ClinchMotion.point(bodies[1], men[1], "nape", Vector3.ZERO) + over + Vector3.UP * 0.1, Vector3.UP)
-		_leg(bodies[0], men[0], "l", ClinchMotion.point(bodies[1], men[1], "back", Vector3.ZERO) + over + Vector3.UP * 0.1, Vector3.UP)
+		var over: Vector3 = (-Basis(men[1].chest).x * Vector3(1, 0, 1)).normalized()
+		_leg(bodies[0], men[0], "r", ClinchMotion.point(bodies[1], men[1], "back_of_head", Vector3.ZERO) + over * 0.34 + Vector3.DOWN * 0.05, Vector3.UP)
+		_leg(bodies[0], men[0], "l", ClinchMotion.point(bodies[1], men[1], "back", Vector3.ZERO) + over * 0.3 + Vector3.UP * 0.02, Vector3.UP)
 	for i in 2:
 		bodies[i].follow_joints(men[i])
 	var chest: Basis = men[0].chest
@@ -487,8 +494,9 @@ static func _head_under(bodies: Array[SkinnedBody], men: Array[Dictionary]) -> v
 	PairMotion._shift(men[1], (held - point(bodies[1], men[1], "head")) * Vector3(1, 0, 1))
 
 
-## Puts a man's ankle at a place, as far as his leg reaches, his knee bending toward `out`.
-static func _leg(body: SkinnedBody, p: Dictionary, side: String, at: Vector3, out: Vector3) -> void:
+## Puts a man's ankle at a place, as far as his leg reaches, his knee bending toward `out` and round `trunk` (the other
+## man's, SkinnedBody.trunk).
+static func _leg(body: SkinnedBody, p: Dictionary, side: String, at: Vector3, out: Vector3, trunk: Array[Vector3] = []) -> void:
 	body.pose_trunk(p)
 	var hip: Vector3 = body.joint_at("LeftUpLeg" if side == "l" else "RightUpLeg")
 	var size: Dictionary = body.measure()
@@ -500,6 +508,8 @@ static func _leg(body: SkinnedBody, p: Dictionary, side: String, at: Vector3, ou
 	p["hip_" + side] = hip
 	p["knee_" + side] = hip + way * along + bend * sqrt(maxf(0.0, float(size.thigh) * float(size.thigh) - along * along))
 	p["ankle_" + side] = hip + way * long
+	if not trunk.is_empty():
+		p["knee_" + side] = FighterRig.clear_of(hip, p["knee_" + side], p["ankle_" + side], trunk)
 	var now: Vector3 = (Vector3(p["ankle_" + side]) - Vector3(p["knee_" + side])).normalized()
 	p["foot_" + side] = Basis(Quaternion(shin, now)) * Basis(p["foot_" + side])
 
