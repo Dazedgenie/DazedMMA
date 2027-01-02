@@ -1560,6 +1560,9 @@ func protect_missed_head_strike() -> void:
 		return
 	var limb: String = aim.limb
 	var side: String = arm_letter(0 if limb.begins_with("lead") else 1)
+	# A fist that's gone over the top of him has no guard to stop on (an overhand he ducked, D628).
+	if limb.ends_with("arm") and body._world_at(("Left" if side == "l" else "Right") + "Hand").y > opponent.body._world_at("Head").y + 0.2:
+		return
 	body.clear_strike_from_guard(opponent.body, side, limb.ends_with("arm"), -global_basis.z.normalized())
 
 

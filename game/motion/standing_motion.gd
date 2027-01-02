@@ -16,8 +16,8 @@ extends RefCounted
 ## while the fight has it active, and `rewind`: he comes out of it the way he went in. `add`: what it adds to the
 ## recording (_lean's keys). `cover`: how far his gloves come up to his temples. `gap`: how far apart (metres) the two
 ## men stand when it lands as it was recorded (ArenaView.lunge_for). `below`: how far under the aim the ankle goes (a teep
-## lands with the sole, above it). `straight`: a miss goes on past him, not short of him, and `over`: that much higher
-## (metres). `through`: it doesn't stop on him, it swings on. `path`: where his fist (or foot) goes on its way, each [how
+## lands with the sole, above it). `straight`: a miss goes on past him, not short of him, or `over` his head by this
+## much (metres). `through`: it doesn't stop on him, it swings on. `path`: where his fist (or foot) goes on its way, each [how
 ## far into the move, where from his shoulder (or hip): out to that side, up, ahead (metres)]. `flat`: the sole of his
 ## foot is level, to come down on him (D628).
 const MOVES := {
@@ -25,7 +25,7 @@ const MOVES := {
 	"cross": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "gap": 1.12, "arm": "r", "straight": true},
 	"hook": {"move": "jab_cross_hook", "begin": 1.2, "hit": 1.47, "end": 1.9, "gap": 0.85, "arm": "l", "body": 1.0, "round": 0.1},
 	"body_jab": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.77, "end": 1.1, "gap": 1.12, "arm": "l", "straight": true, "add": {"lean": -0.16, "hip_y": -0.05}},
-	"overhand": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "gap": 1.05, "arm": "r", "straight": true, "over": 0.2, "path": [[0.4, Vector3(0.3, -0.34, -0.02)], [0.74, Vector3(0.44, 0.2, 0.24)]], "add": {"lean": -0.24, "sway": -0.16, "hip_y": -0.06}},
+	"overhand": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "gap": 1.05, "arm": "r", "straight": true, "over": 0.42, "path": [[0.4, Vector3(0.3, -0.34, -0.02)], [0.74, Vector3(0.44, 0.2, 0.24)]], "add": {"lean": -0.24, "sway": -0.16, "hip_y": -0.06}},
 	"uppercut": {"move": "uppercuts", "begin": 0.62, "hit": 1.13, "end": 1.7, "gap": 1.0, "arm": "r", "body": 1.0},
 	"body_hook": {"move": "liver_hook", "begin": 0.28, "hit": 0.86, "end": 1.5, "gap": 0.9, "arm": "l", "body": 1.0, "round": 0.08},
 	"rear_body_hook": {"move": "bag_hooks", "begin": 0.74, "hit": 1.14, "end": 1.6, "gap": 0.85, "arm": "r", "body": 1.0, "add": {"lean": -0.1, "hip_y": -0.06}},
@@ -103,6 +103,8 @@ const MISS_BESIDE: float = 0.27
 ## Past him it goes on this far, and out this much further, so his forearm clears the head too (metres, D628).
 const MISS_ON: float = 0.28
 const MISS_WIDER: float = 0.12
+## One that goes over him passes this far beside the middle of his head.
+const OVER_BESIDE: float = 0.24
 const REACT_SPEED: float = 35.0
 ## Faster than this (metres a second) he was put somewhere else, not walking.
 const MOVED: float = 5.0
@@ -365,8 +367,12 @@ func _past(figure: FighterFigure, stand: Transform3D, southpaw: bool) -> Vector3
 		_now.from = _target
 	var beside: float = (_target - head).dot(stand.basis.x)
 	var from: Vector3 = _now.from
+	var over: float = float(_now.cut.get("over", 0.0))
+	if over > 0.0:  # Over the top of him, just to the side of the middle of his head.
+		var above: float = smoothstep(0.7, 1.0, (_target.y - head.y) / over)
+		return Vector3(from.x, head.y + over, from.z) + stand.basis.x * (OVER_BESIDE * float(_now.side) - (from - head).dot(stand.basis.x)) - stand.basis.z * MISS_ON * above
 	var clear: float = smoothstep(0.6, 1.0, beside * float(_now.side) / MISS_BESIDE)
-	return from + stand.basis.x * ((MISS_BESIDE + MISS_WIDER * clear) * float(_now.side) - (from - head).dot(stand.basis.x)) - stand.basis.z * MISS_ON * clear + Vector3.UP * float(_now.cut.get("over", 0.0))
+	return from + stand.basis.x * ((MISS_BESIDE + MISS_WIDER * clear) * float(_now.side) - (from - head).dot(stand.basis.x)) - stand.basis.z * MISS_ON * clear
 
 
 ## The move `m` thrown from stance `out`, going to `target`. `reach` is filled with what's left for the limb to do.

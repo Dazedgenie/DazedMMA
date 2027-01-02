@@ -248,6 +248,37 @@ func test_a_punch_at_a_slipping_man_goes_past_his_head_and_not_through_it() -> v
 		assert_gt(nearest, 0.12, punch + " stays out of his head all the way")
 
 
+func test_an_overhand_he_ducks_carries_on_over_the_top_of_him() -> void:
+	var view: ArenaView = _view(3, "boxer", "kicker")
+	var him: FighterFigure = view.figures[0]
+	view.driver.normal_rate = 1.0
+	var sim: FightSim = view.driver.sim
+	for i in 2:
+		sim.fighters[i].clear_action()
+		sim.fighters[i].pos = Vector2(-0.6 if i == 0 else 0.6, 0.0)
+	for frame in 40:
+		view._process(FRAME)
+	var side: String = "Left" if him.arm_letter(1) == "l" else "Right"
+	for phase: String in ["telegraph", "windup", "active"]:
+		var ticks: int = sim.phase_ticks(sim.fighters[0], "overhand", phase)
+		for tick in ticks:
+			sim.fighters[0].action_id = "overhand"
+			sim.fighters[0].phase = phase
+			sim.fighters[0].phase_ticks_left = ticks - tick
+			if phase != "telegraph":
+				sim.fighters[1].action_id = "slip"
+				sim.fighters[1].phase = "active"
+				sim.fighters[1].phase_ticks_left = 1
+			if phase == "active":
+				him.show_outcome("overhand", "missed")
+			for frame in 6:
+				view.driver._budget = float(frame) / 6.0
+				view._process(FRAME)
+	var past: Vector3 = him.body.joint_at(side + "Hand") - view.figures[1].body.joint_at("Head")
+	assert_gt(past.y, 0.05, "His fist is above the other man's head")
+	assert_gt(past.dot(-him.global_basis.z.normalized()), 0.0, "And past it")
+
+
 func test_a_kick_keeps_the_bend_its_ankle_was_recorded_with() -> void:
 	for kick: String in ["body_kick", "head_kick", "teep"]:
 		var view: ArenaView = _thrown(kick, "landed", -1.0)

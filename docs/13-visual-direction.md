@@ -1733,7 +1733,8 @@ and its ankle goes under the aim (`below`), so the sole lands on the belly. The 
 
 **Strikes** (D628).
 - *Overhand:* `path` in `MOVES` takes the fist down by the hip, out wide and over the top before the recorded landing.
-  Each point is how far into the move, then out, up and ahead of the shoulder. A miss sails over his head (`over`).
+  Each point is how far into the move, then out, up and ahead of the shoulder. A miss goes
+  over the top of a man who ducks it, `over` (0.42 m) above the bottom of his head, and carries on over his shoulder.
 - *Lean back:* his chest goes back from the waist (`add.lean` 0.62), his weight on the back foot and his chin up.
 - *Soccer kick:* thrown from where it reaches, and it swings on `through` him; the head of the man on the floor turns
   with it (`DownMotion.KICKED`).
