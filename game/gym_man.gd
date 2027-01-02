@@ -24,8 +24,12 @@ const DRILLS := {
 	"wrestle_b": [[13, "sprawl"], [46, "jab"]],
 	"bag_kick": [[6, "body_kick"], [34, "body_kick"], [54, "elbow"]],
 	"bag_punch": [[2, "jab"], [8, "cross"], [16, "hook"], [40, "jab"], [46, "cross"]],
-	"shadow": [[6, "jab"], [14, "cross"], [30, "slip"], [40, "hook"]],
+	"shadow": [[4, "jab"], [12, "jab"], [20, "cross"], [32, "slip"], [42, "hook"], [50, "cross"], [61, "uppercut"]],
 }
+## How far (metres) a man shadow boxing goes to each side of his spot and ahead of and behind it, and how long (ticks)
+## each takes there and back.
+const WANDER := Vector2(0.3, 0.22)
+const WANDER_TICKS := Vector2(67.0, 41.0)
 
 static var _actions: ActionLibrary
 
@@ -89,8 +93,16 @@ func step(delta: float) -> void:
 		f.phase = now[1]
 		f.phase_ticks_left = now[2]
 	_sim.now = int(clock) + 1
-	figure.show_state(_sim, 0, spot, toward, delta)
+	figure.show_state(_sim, 0, spot + wander(), toward, delta)
 	figure.hide_overhead()
+
+
+## Shadow boxing he's on the move: in and out and from side to side round his spot (D626).
+func wander() -> Vector2:
+	if drill != "shadow":
+		return Vector2.ZERO
+	var ahead: Vector2 = spot.direction_to(toward)
+	return ahead * WANDER.y * sin(clock * TAU / WANDER_TICKS.y) + ahead.orthogonal() * WANDER.x * sin(clock * TAU / WANDER_TICKS.x)
 
 
 ## Tells the renderer where he really is. His bones are posed out to his spot while the body itself stays at the gym's

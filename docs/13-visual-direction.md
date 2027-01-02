@@ -1562,6 +1562,19 @@ back, and which limb lands. It plays at the fight's own timing, so it lands on t
 punches". Each foot stays where it's planted until it's `LOOSE` (7 cm) from where it should be, then steps there, lifting
 at most `LIFT_MAX`; the other waits for it. The hips come down until both legs reach.
 
+**His gloves stay out of his own face** (D624). Kyle flagged it on the tracker page: the recorded men hold their hands at
+their jaw and have slimmer heads and no gloves, so on our body the guard glove was inside his face nearly half the time he
+was on his feet. Now each glove that would be in his head, neck, shoulders or chest is eased out to rest on him
+(`SkinnedBody.gloves_off_himself`), the hand he isn't throwing stays by his cheek when his shoulder swings back
+(`MotionMove.GUARD`), and a punch shortened because the other man is too close is let out again as it comes home
+(`StandingMotion.HOME`), so it never ends up behind his own head.
+`tools/limb_check.gd` counts what's left as *own head*, *own neck*, *own shoulder* and *own chest*.
+*Numbers*: the thicknesses `HEAD_THICK`, `NECK_THICK`, `SHOULDERS_THICK`, `CHEST_THICK`, `GLOVE_THICK` and how far a glove
+sinks in where it rests, `GLOVE_RESTS`; `StandingMotion.GLOVES_OFF` turns it off to compare.
+
+**His thighs no longer show through his shorts** (D625). The skin hidden under the cloth is drawn in toward the middle of
+the leg, in the body file itself: `tools/tuck_thighs.py` (run it again only if the body file changes; `TUCK` is how far).
+
 **Real kicks are faster than the older ones**, and the easing that hides jumps (D396) was showing them late. While he's
 drawn from a recording the limits are `SkinnedBody.RECORDED_POP` and `RECORDED_EASE`.
 
@@ -1635,6 +1648,8 @@ were.
   or his back first (`WINNER_RISE_SECONDS`); before, he tipped upright like a plank. He turns round before he sits.
 - **The gym** (`game/gym_man.gd`): standing about, shadow boxing, the bag, and a man pressing dumbbells. Men sparring in a
   raised ring or cage stand on its floor (they had sunk to the knees in D611; `SkinnedBody.lifted`).
+  Shadow boxing he moves in and out and from side to side round his spot and throws more (D626; `GymMan.WANDER`,
+  `WANDER_TICKS` and the `shadow` row of `DRILLS`): he used to stand still between two punches.
 
 **Numbers to change**: `WalkMotion.HOLDS` (which recording, which seconds), `settle_in` and `out_seconds` (how long he
 takes into and out of one), `RAISED` and `STRAIGHT` (how straight his legs are), `KNEE_BENT` (below this

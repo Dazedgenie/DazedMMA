@@ -1021,12 +1021,63 @@ func _level_buried_toes() -> void:
 var avoid: Array[Vector3] = []
 ## How much of the other man's trunk radius a recorded leg may be inside before it's turned out of him.
 const RECORDED_GRAZE: float = 0.7
+## His own head, neck, shoulders and chest, as thick as they're drawn (metres, D624).
+const HEAD_AHEAD: float = 0.02
+const HEAD_TALL: float = 0.07
+const HEAD_THICK: float = 0.105
+const NECK_THICK: float = 0.07
+const SHOULDERS_THICK: float = 0.085
+const CHEST_THICK: float = 0.12
+## His glove: this thick, its middle this far past the wrist (metres).
+const GLOVE_THICK: float = 0.05
+const GLOVE_PAST: float = 0.06
+## A glove resting on him sinks in this far, and one inside him comes out this much toward where he's facing (metres).
+const GLOVE_RESTS: float = 0.012
+const GLOVE_AHEAD: float = 0.05
 var moving_grips: bool = false
 
 
 ## The line up the middle of this body's trunk, its hips to its chest, in the world (D397).
 func trunk() -> Array[Vector3]:
 	return [_world_at("Hips"), _world_at("Spine2")]
+
+
+## His own head, neck, shoulders and chest as round lines in the world, for keeping his gloves out of them (D624): each
+## [from, to, how thick (metres)]. `pose_trunk` or `follow_joints` has put the trunk where it belongs first.
+func own_shapes() -> Array:
+	var up: Vector3 = turn_of("Head") * Vector3.UP
+	var ahead: Vector3 = turn_of("Head") * Vector3.FORWARD
+	var head: Vector3 = _world_at("Head") + ahead * HEAD_AHEAD
+	return [[head, head + up * HEAD_TALL, HEAD_THICK], [_world_at("Neck"), _world_at("Head"), NECK_THICK],
+		[_world_at("LeftArm"), _world_at("RightArm"), SHOULDERS_THICK], [_world_at("Spine2"), _world_at("Spine1"), CHEST_THICK]]
+
+
+## Moves the gloves in `pose` (joints in the world) out of his own head, neck, shoulders and chest, the elbows going half
+## as far (D624): a recorded man's hands rest on a smaller head than this one's. `ahead`: the way he's facing, which
+## a glove right in the middle of him comes out.
+func gloves_off_himself(pose: Dictionary, ahead: Vector3) -> void:
+	pose_trunk(pose)
+	var shapes: Array = own_shapes()
+	var own: Dictionary = measure()
+	for side: String in ["l", "r"]:
+		var shoulder: Vector3 = joint_at(("Left" if side == "l" else "Right") + "Arm")
+		var from: Vector3 = pose["wrist_" + side]
+		var wrist: Vector3 = from
+		var bend: Vector3 = Vector3(pose["elbow_" + side]) - Vector3(pose["shoulder_" + side]).lerp(from, 0.5)
+		for turn in 6:
+			var chain: Array[Vector3] = FighterMotion.solve_bones(shoulder, wrist, bend, own.upper_arm, own.forearm)
+			var glove: Vector3 = chain[1] + (chain[1] - chain[0]).normalized() * GLOVE_PAST
+			var out := Vector3.ZERO
+			for shape: Array in shapes:
+				var near: Vector3 = Geometry3D.get_closest_point_to_segment(glove, shape[0], shape[1])
+				var deep: float = float(shape[2]) + GLOVE_THICK - GLOVE_RESTS - glove.distance_to(near)
+				if deep > out.length():
+					out = (glove - near + ahead * GLOVE_AHEAD).normalized() * deep
+			if out == Vector3.ZERO:
+				break
+			wrist = chain[1] + out
+		pose["wrist_" + side] = wrist
+		pose["elbow_" + side] = Vector3(pose["elbow_" + side]) + (wrist - from) * 0.5
 
 
 ## Any limb segment crossing the other man's trunk (`avoid`) is posed again, the hand or

@@ -114,6 +114,11 @@ const LIMP_LEAN: float = 0.09
 const LIMP_HEEL: float = 0.34
 const LIMP_DIP: float = 0.06
 
+## His wrist is home this far (metres) ahead of his hips: by then nothing is left of pulling a punch short (D624).
+const HOME: float = 0.2
+## Gloves stay out of his own face and shoulders (SkinnedBody.gloves_off_himself, D624).
+static var GLOVES_OFF: bool = true
+
 const SECONDS: float = 1.0 / FightClock.TICKS_PER_SECOND
 
 var feet := FootPlant.new()
@@ -199,6 +204,8 @@ func pose(figure: FighterFigure, sim: FightSim, i: int, fraction: float, delta: 
 		if southpaw:
 			by -= stand.basis.x * 2.0 * by.dot(stand.basis.x)
 		_land(figure, out, reach, _side(String(reach.side), southpaw), by + Vector3.UP * down * float(reach.near), stand)
+	if GLOVES_OFF:
+		body.gloves_off_himself(out, -stand.basis.z)
 	return out
 
 
@@ -354,10 +361,17 @@ func _play(body: SkinnedBody, out: Dictionary, stand: Transform3D, m: Dictionary
 		out.pelvis_at = Vector3(out.pelvis_at) + (toward * step * lean + aside + Vector3.UP * rise) * share
 		# His front foot goes in with him; a rear kick stands on it.
 		out.ankle_l = Vector3(out.ankle_l) + (toward * step * (1.0 if cut.has("arm") else lean) + aside) * share
-		if float(m.since) > 0.0 and not bool(m.get("missed", false)):  # It stays on him a moment before it comes back.
-			there = move.from_stance(body, stance, stand, m.time, cut.begin, 1.0, arms, legs)
-			short = target - Vector3(there[what])
-		reach.by = (short - toward * step * lean - Vector3.UP * rise) * float(m.near)
+		var homing: float = 1.0
+		if float(m.since) > 0.0:
+			var thrown: float = (Vector3(there[what]) - Vector3(there.pelvis_at)).dot(toward)
+			var back: Dictionary = move.from_stance(body, stance, stand, m.time, cut.begin, 1.0, arms, legs)
+			homing = clampf(((Vector3(back[what]) - Vector3(back.pelvis_at)).dot(toward) - HOME) / maxf(0.1, thrown - HOME), 0.0, 1.0)
+			if not bool(m.get("missed", false)):  # It stays on him a moment before it comes back.
+				short = target - Vector3(back[what])
+		var by: Vector3 = short - toward * step * lean - Vector3.UP * rise
+		if cut.has("arm") and by.dot(toward) < 0.0:  # Pulled short for a man too close: less and less of it as it comes home, or his hand would end up behind his head.
+			by *= homing
+		reach.by = by * float(m.near)
 		reach.near = m.near
 		reach.side = side
 		reach.what = what

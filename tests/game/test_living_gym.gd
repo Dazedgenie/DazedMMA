@@ -85,3 +85,22 @@ func test_a_drill_runs_its_moves_in_turn_and_rests_between_them() -> void:
 	for drill: String in GymMan.DRILLS:
 		for one: Array in GymMan.DRILLS[drill]:
 			assert_true(actions.has(one[1]), "%s is a move" % one[1])
+
+
+func test_a_man_shadow_boxing_moves_about_his_spot() -> void:
+	var man := GymMan.new()
+	add_child_autofree(man)
+	man.drill = "shadow"
+	man.toward = Vector2(1, 0)
+	var far: float = 0.0
+	var jump: float = 0.0
+	var was: Vector2 = man.wander()
+	for i in 700:
+		man.clock = i * 0.1
+		far = maxf(far, man.wander().length())
+		jump = maxf(jump, man.wander().distance_to(was))
+		was = man.wander()
+	assert_lt(jump, 0.02, "he walks, never jumps")
+	assert_between(far, 0.25, 0.5)
+	man.drill = "bag_punch"
+	assert_eq(man.wander(), Vector2.ZERO, "at the bag he stays where he is")
