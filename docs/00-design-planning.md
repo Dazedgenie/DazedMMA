@@ -435,6 +435,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D624 | Gloves out of his own face (Kyle's flags on the boxer's stance, 2027-01-02) | **A glove that would be inside his own head, neck, shoulders or chest rests on him instead, the hand he isn't throwing stays by his cheek, and a shortened punch never comes back behind his head.** [docs/13 §Recorded motion](13-visual-direction.md#recorded-motion-d610-d611) |
 | D625 | Thighs showing through the shorts (found filming the clips, 2027-01-02) | **The part of the thighs hidden under the cloth is drawn in, in the body file (`tools/tuck_thighs.py`).** [docs/13 §Recorded motion](13-visual-direction.md#recorded-motion-d610-d611) |
 | D626 | Shadow boxing in the gym (Kyle sent it back, 2027-01-02) | **He moves in and out and side to side round his spot and throws more, instead of standing still between two punches.** [docs/13 §Everybody else](13-visual-direction.md#everybody-else-from-recordings-d618) |
+| D630 | Five new fighter bodies (Kyle, 2027-01-02) | **Drawn by Codex in the style of the body the game has, in briefs only, bald and bare-handed so the game adds its own gloves, shorts and hair: a small lean one, a tall long one, a short wide wrestler, a big V shape and a slightly pudgy heavyweight. Concept drawings only; not in the game yet.** [docs/13 §New fighter bodies](13-visual-direction.md#new-fighter-bodies-d630) |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring
