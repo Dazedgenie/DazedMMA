@@ -28,6 +28,8 @@ const STRETCHED: float = 0.995
 const SHORT_BY: float = 0.04
 ## A joint of his this close (metres) to the line from the other man's hips to his chest is inside the other man.
 const THROUGH: float = 0.09
+## A glove this far (metres) inside his own head, neck, shoulders or chest (D624): any less is a hand resting on him.
+const INTO_HIMSELF: float = 0.03
 const JOINTS := {"elbow_l": "LeftForeArm", "elbow_r": "RightForeArm", "wrist_l": "LeftHand", "wrist_r": "RightHand",
 	"knee_l": "LeftLeg", "knee_r": "RightLeg", "ankle_l": "LeftFoot", "ankle_r": "RightFoot", "head": "Head"}
 const LIMBS := [["arm_l", "LeftArm", "LeftForeArm", "LeftHand"], ["arm_r", "RightArm", "RightForeArm", "RightHand"],
@@ -156,6 +158,14 @@ func _read(body: SkinnedBody) -> Dictionary:
 	out.forward = turn * Vector3.FORWARD  # The body stands facing -Z at rest.
 	out.hips = hips.origin
 	out.chest = body._world_at("Spine2")
+	var shapes: Array = body.own_shapes()
+	for side: String in ["l", "r"]:  # How far his glove is inside his own head, neck, shoulders or chest (D624).
+		var wrist: Vector3 = out["wrist_" + side]
+		var glove: Vector3 = wrist + (wrist - Vector3(out["elbow_" + side])).normalized() * SkinnedBody.GLOVE_PAST
+		for n in shapes.size():
+			var deep: float = float(shapes[n][2]) + SkinnedBody.GLOVE_THICK - _to_segment(glove, shapes[n][0], shapes[n][1])
+			if deep > float(out.get("self_" + side, [0.0])[0]):
+				out["self_" + side] = [deep, ["head", "neck", "shoulder", "chest"][n]]
 	return out
 
 
@@ -196,6 +206,9 @@ func _judge(now: Dictionary, was: Dictionary, other: Dictionary, sim: FightSim, 
 	for key: String in ["short_foot_l", "short_foot_r"]:
 		if now.has(key) and float(now[key]) > SHORT_BY:
 			_note(key.left(10), doing, float(now[key]), where, i)
+	for key: String in ["self_l", "self_r"]:
+		if now.has(key) and float(now[key][0]) > INTO_HIMSELF:
+			_note("own " + String(now[key][1]), doing + " " + key.right(1), float(now[key][0]) * 10.0, where, i)
 	var carried: Vector3 = Vector3(now.hips) - Vector3(was.hips)
 	if carried.length() > SLID_METRES:
 		_note("slid hips", doing, carried.length(), where, i)

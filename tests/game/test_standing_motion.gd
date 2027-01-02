@@ -142,3 +142,42 @@ func test_drawing_from_recordings_never_changes_the_fight() -> void:
 		results.append("%d %s %s %.6f %.6f" % [sim.now, sim.fighters[0].pos, sim.fighters[1].pos, sim.fighters[0].stamina, sim.fighters[1].stamina])
 	FighterFigure.RECORDED = true
 	assert_eq(results[0], results[1])
+
+
+func test_his_gloves_stay_out_of_his_own_face() -> void:
+	# A minute of two fights on their feet, a picture every tenth of a second (D624): he used to be in it nearly half the time.
+	var looked: int = 0
+	var inside: int = 0
+	for pair: Array in [["boxer", "kicker"], ["muay_thai", "dirty_boxer"]]:
+		var view: ArenaView = _view(35001, pair[0], pair[1])
+		view.driver.normal_rate = 1.0
+		view.driver.auto_slow = false
+		for frame in 300:
+			view.driver.advance(0.1)
+			view._process(0.1)
+			for i in 2:
+				if not StandingMotion.plays(view.driver.sim, i):
+					continue
+				looked += 1
+				var body: SkinnedBody = view.figures[i].body
+				var shapes: Array = body.own_shapes()
+				for side: String in ["Left", "Right"]:
+					var wrist: Vector3 = body.joint_at(side + "Hand")
+					var glove: Vector3 = wrist + body.joint_at(side + "ForeArm").direction_to(wrist) * SkinnedBody.GLOVE_PAST
+					var head: Array = shapes[0]
+					var near: Vector3 = Geometry3D.get_closest_point_to_segment(glove, head[0], head[1])
+					if glove.distance_to(near) < float(head[2]) + SkinnedBody.GLOVE_THICK - 0.05:
+						inside += 1
+	assert_gt(looked, 200, "they were on their feet")
+	assert_lt(inside, looked / 50, "%d of %d pictures" % [inside, looked])
+
+
+func test_the_other_hand_stays_in_front_of_his_face_on_a_punch() -> void:
+	for id: String in ["jab", "cross", "hook", "overhand"]:
+		for lead: float in [1.0, -1.0]:
+			var view: ArenaView = _thrown(id, "landed", lead)
+			var figure: FighterFigure = view.figures[0]
+			var left: bool = (String(StandingMotion.MOVES[id].arm) == "l") == (lead > 0.0)
+			var guard: Vector3 = figure.body.joint_at("RightHand" if left else "LeftHand") - figure.body.joint_at("Head")
+			var ahead: Vector3 = figure.global_position.direction_to(view.figures[1].global_position)
+			assert_gt(guard.dot(ahead), 0.0, "%s, lead %d" % [id, int(lead)])

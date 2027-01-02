@@ -16,7 +16,7 @@ extends RefCounted
 ## while the fight has it active, and `rewind`: he comes out of it the way he went in. `add`: what it adds to the
 ## recording (_lean's keys). `cover`: how far his gloves come up to his temples. `gap`: how far apart (metres) the two
 ## men stand when it lands as it was recorded (ArenaView.lunge_for). `straight`: a miss goes on past
-## him, not short of him. `arc`: how high (metres) his fist loops on its way.
+## him, not short of him. `arc`: how high (metres) his fist loops, or his foot comes up, on its way.
 const MOVES := {
 	"jab": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.77, "end": 1.1, "gap": 1.15, "arm": "l", "straight": true},
 	"cross": {"move": "jab_cross_hook", "begin": 0.86, "hit": 1.12, "end": 1.5, "gap": 1.12, "arm": "r", "straight": true},
@@ -33,6 +33,8 @@ const MOVES := {
 	"body_kick": {"move": "roundhouse", "begin": 0.2, "hit": 0.94, "end": 1.6, "gap": 1.35, "leg": "r", "arms": ["l", "r"], "short": -0.14},
 	"head_kick": {"move": "high_kick", "begin": 0.35, "hit": 0.87, "end": 1.6, "gap": 1.35, "leg": "r", "arms": ["l", "r"], "short": -0.08},
 	"teep": {"move": "push_kick", "begin": 0.28, "hit": 0.82, "end": 1.4, "gap": 1.2, "leg": "r", "arms": ["l", "r"], "short": 0.0},
+	"soccer_kick": {"move": "punt", "begin": 0.5, "hit": 0.86, "end": 1.5, "gap": 1.15, "leg": "r", "arms": ["l", "r"]},
+	"stomp": {"move": "straight_knee", "begin": 0.4, "hit": 1.02, "end": 1.7, "gap": 0.55, "leg": "r", "arms": ["l", "r"], "arc": 0.5, "short": -0.2},
 	"feint": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.64, "end": 0.9, "arms": ["l"], "rewind": true, "add": {"hip_y": -0.05, "lean": -0.06}},
 	"check_kick": {"move": "shin_block", "begin": 0.6, "hit": 0.98, "end": 1.5, "arms": ["l", "r"], "legs": ["l"], "hold": true},
 	"slip": {"move": "weave", "begin": 0.28, "hit": 0.66, "end": 1.0, "arms": ["l", "r"], "hold": true, "rewind": true, "add": {"sway": -0.24, "lean": -0.08}},
@@ -111,6 +113,11 @@ const LIMP_OVER: float = 0.3
 const LIMP_LEAN: float = 0.09
 const LIMP_HEEL: float = 0.34
 const LIMP_DIP: float = 0.06
+
+## His wrist is home this far (metres) ahead of his hips: by then nothing is left of pulling a punch short (D624).
+const HOME: float = 0.2
+## Gloves stay out of his own face and shoulders (SkinnedBody.gloves_off_himself, D624).
+static var GLOVES_OFF: bool = true
 
 const SECONDS: float = 1.0 / FightClock.TICKS_PER_SECOND
 
@@ -197,6 +204,8 @@ func pose(figure: FighterFigure, sim: FightSim, i: int, fraction: float, delta: 
 		if southpaw:
 			by -= stand.basis.x * 2.0 * by.dot(stand.basis.x)
 		_land(figure, out, reach, _side(String(reach.side), southpaw), by + Vector3.UP * down * float(reach.near), stand)
+	if GLOVES_OFF:
+		body.gloves_off_himself(out, -stand.basis.z)
 	return out
 
 
@@ -352,10 +361,17 @@ func _play(body: SkinnedBody, out: Dictionary, stand: Transform3D, m: Dictionary
 		out.pelvis_at = Vector3(out.pelvis_at) + (toward * step * lean + aside + Vector3.UP * rise) * share
 		# His front foot goes in with him; a rear kick stands on it.
 		out.ankle_l = Vector3(out.ankle_l) + (toward * step * (1.0 if cut.has("arm") else lean) + aside) * share
-		if float(m.since) > 0.0 and not bool(m.get("missed", false)):  # It stays on him a moment before it comes back.
-			there = move.from_stance(body, stance, stand, m.time, cut.begin, 1.0, arms, legs)
-			short = target - Vector3(there[what])
-		reach.by = (short - toward * step * lean - Vector3.UP * rise) * float(m.near)
+		var homing: float = 1.0
+		if float(m.since) > 0.0:
+			var thrown: float = (Vector3(there[what]) - Vector3(there.pelvis_at)).dot(toward)
+			var back: Dictionary = move.from_stance(body, stance, stand, m.time, cut.begin, 1.0, arms, legs)
+			homing = clampf(((Vector3(back[what]) - Vector3(back.pelvis_at)).dot(toward) - HOME) / maxf(0.1, thrown - HOME), 0.0, 1.0)
+			if not bool(m.get("missed", false)):  # It stays on him a moment before it comes back.
+				short = target - Vector3(back[what])
+		var by: Vector3 = short - toward * step * lean - Vector3.UP * rise
+		if what.begins_with("wrist") and by.dot(toward) < 0.0:  # Pulled short for a man too close: less and less of it as it comes home, or his hand would end up behind his head. An elbow keeps all of it: its hand is folded back anyway.
+			by *= homing
+		reach.by = by * float(m.near)
 		reach.near = m.near
 		reach.side = side
 		reach.what = what
@@ -370,9 +386,13 @@ func _play(body: SkinnedBody, out: Dictionary, stand: Transform3D, m: Dictionary
 		_lean(body, out, stand, add, false)
 	if cut.has("arc"):
 		var loop: float = sin(PI * clampf((float(m.time) - float(cut.begin)) / (float(cut.hit) - float(cut.begin)), 0.0, 1.0)) * float(cut.arc) * share
-		var wide: Vector3 = stand.basis.x * (-0.6 if cut.arm == "l" else 0.6)
-		out["wrist_" + String(cut.arm)] = Vector3(out["wrist_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
-		out["elbow_" + String(cut.arm)] = Vector3(out["elbow_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
+		if cut.has("leg"):
+			out["ankle_" + String(cut.leg)] = Vector3(out["ankle_" + String(cut.leg)]) + Vector3.UP * loop
+			out["knee_" + String(cut.leg)] = Vector3(out["knee_" + String(cut.leg)]) + (Vector3.UP - stand.basis.z) * loop * 0.6
+		else:
+			var wide: Vector3 = stand.basis.x * (-0.6 if cut.arm == "l" else 0.6)
+			out["wrist_" + String(cut.arm)] = Vector3(out["wrist_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
+			out["elbow_" + String(cut.arm)] = Vector3(out["elbow_" + String(cut.arm)]) + (Vector3.UP + wide) * loop
 	if cut.has("cover"):
 		_cover(body, out, stand, float(cut.cover) * share)
 	return out

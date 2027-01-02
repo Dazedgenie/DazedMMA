@@ -78,7 +78,7 @@ func _initialize() -> void:
 			_plain = true
 		if arg.begins_with("--rate="):
 			_rate = float(arg.trim_prefix("--rate="))
-		for key: String in ["red", "blue", "seed"]:
+		for key: String in ["red", "blue", "seed", "ruleset"]:
 			if arg.begins_with("--%s=" % key):
 				var value: String = arg.trim_prefix("--%s=" % key)
 				_setup[key] = int(value) if key == "seed" else value

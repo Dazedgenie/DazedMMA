@@ -1544,8 +1544,8 @@ and in `game/motion/CREDITS.md`; Booca's licence (CC BY 4.0) asks for that, so k
 **Drawn from recordings** (`game/motion/standing_motion.gd`, `StandingMotion`): the three stances (`STANCES`), walking and
 circling, every standing strike, the feint, the kick check, slip, lean back, shoulder roll, high guard, cover-up, body
 block and swatting a post off. Being hit, rocked, winded by a liver shot, posted on, or stopped (D606) is added on top.
-**Still drawn the older way:** clinch entries, strikes at a man who's down, and the grappling listed under "Recorded
-grappling". `FighterFigure` still poses its unseen pieces every frame; those moves, the
+Soccer kicks and stomps came after (D619). **Still drawn the older way:** clinch entries and the grappling listed under
+"Recorded grappling". `FighterFigure` still poses its unseen pieces every frame; those moves, the
 labels and the aims read them.
 
 **How a strike is thrown.** Each row of `StandingMotion.MOVES` says which recording, where in it he begins, lands and is
@@ -1561,6 +1561,19 @@ back, and which limb lands. It plays at the fight's own timing, so it lands on t
 **Feet on the canvas** (`game/motion/foot_plant.gd`, `FootPlant`). Kyle on the first proof: "He floats when throwing
 punches". Each foot stays where it's planted until it's `LOOSE` (7 cm) from where it should be, then steps there, lifting
 at most `LIFT_MAX`; the other waits for it. The hips come down until both legs reach.
+
+**His gloves stay out of his own face** (D624). Kyle flagged it on the tracker page: the recorded men hold their hands at
+their jaw and have slimmer heads and no gloves, so on our body the guard glove was inside his face nearly half the time he
+was on his feet. Now each glove that would be in his head, neck, shoulders or chest is eased out to rest on him
+(`SkinnedBody.gloves_off_himself`), the hand he isn't throwing stays by his cheek when his shoulder swings back
+(`MotionMove.GUARD`), and a punch shortened because the other man is too close is let out again as it comes home
+(`StandingMotion.HOME`), so it never ends up behind his own head.
+`tools/limb_check.gd` counts what's left as *own head*, *own neck*, *own shoulder* and *own chest*.
+*Numbers*: the thicknesses `HEAD_THICK`, `NECK_THICK`, `SHOULDERS_THICK`, `CHEST_THICK`, `GLOVE_THICK` and how far a glove
+sinks in where it rests, `GLOVE_RESTS`; `StandingMotion.GLOVES_OFF` turns it off to compare.
+
+**His thighs no longer show through his shorts** (D625). The skin hidden under the cloth is drawn in toward the middle of
+the leg, in the body file itself: `tools/tuck_thighs.py` (run it again only if the body file changes; `TUCK` is how far).
 
 **Real kicks are faster than the older ones**, and the easing that hides jumps (D396) was showing them late. While he's
 drawn from a recording the limits are `SkinnedBody.RECORDED_POP` and `RECORDED_EASE`.
@@ -1583,9 +1596,9 @@ spot on the canvas and the grips, and the recording is put on the two bodies ove
 | `game/motion/ground_motion.gd` (`GroundMotion`, D613) | Full guard, mount, side control, the back; punches and elbows from top and bottom; the guard pass, scissor sweep, bridge; triangle, rear-naked choke, armbar from mount, arm-triangle (D617, a judo head-and-arm hold), ankle lock, kneebar |
 | `game/motion/clinch_motion.gd` (`ClinchMotion`, D614) | Tied up, body lock, collar tie, the fence, the drive to it and the turn on it; knee, elbow, short punches |
 
-**Still drawn the older way** (no recording in the pack): half guard, crucifix, guillotine, heel hook, armbar from
-guard, taking mount or the back, escaping the back, the scramble on the knees, walking up the
-fence, going down it.
+Not in the pack, so built from the nearest recordings: the stopped shots, the guillotine, heel hook and armbar from the
+guard, scrambles, the fence and following him down (D620–D622, "Built from the nearest recordings"). Half guard, the crucifix and the
+moves between positions are part recorded (D619, "What nobody recorded").
 
 **Numbers to change**
 - Which part of a recording is used: `HOLDS`, `ROLLS`, `SUBS`, `STRIKES` and `DRIVE` at the top of each file, in seconds.
@@ -1608,8 +1621,8 @@ how long are the fight's, as before.
   giving out are a man getting up off his front, played backwards to both knees or to one. A liver shot sets him back
   a little, so he folds in front of the other man and not into his legs.
 - **Up**: off his back he rolls to a hand and a knee and pushes up. Getting up from underneath uses the same recording;
-  getting up off the scramble and standing up from the top start from the knees. While he's up-kicked on the way up he's
-  drawn the older way, which is what the kick aims at.
+  getting up off the scramble and standing up from the top start from the knees. The up-kick at a man
+  standing up aims at the recorded head (D622).
 - **Out of gas** (`StandingMotion.gassed`) and **limping** (`StandingMotion.sore`, `_limp`) are added to the recorded
   stance and footwork, so he still fights from them.
 
@@ -1622,6 +1635,90 @@ how long are the fight's, as before.
 
 **To look at it**: `tools/motion_preview.gd -- --knockdown=1`, `--move=get_up`, and `tools/step_preview.gd --
 --gassed` or `--limp=left`. Tests: `tests/game/test_down_motion.gd`.
+
+## Everybody else from recordings (D618)
+`game/motion/walk_motion.gd` (`WalkMotion`) draws one man who isn't fighting from Carnegie Mellon recordings: walking and
+jogging at the speed he's really going, and the things he does standing still (`HOLDS`). When, where and why are as they
+were.
+- **The referee** (`game/rig/referee.gd`): walks round them, stands with his hands on his hips, crouches over them on the
+  ground, and waves it off.
+- **Before, between and after the fight** (`game/rig/walker.gd`, `game/rig/ceremony.gd`): walking in, touching gloves,
+  sitting down on the stool and getting up, the coach on a knee, the cutman at his face, the winner's arms up, the beaten
+  man getting up off the canvas, the hand raised. A winner who finished it on the ground gets up off his knees, his front
+  or his back first (`WINNER_RISE_SECONDS`); before, he tipped upright like a plank. He turns round before he sits.
+- **The gym** (`game/gym_man.gd`): standing about, shadow boxing, the bag, and a man pressing dumbbells. Men sparring in a
+  raised ring or cage stand on its floor (they had sunk to the knees in D611; `SkinnedBody.lifted`).
+  Shadow boxing he moves in and out and from side to side round his spot and throws more (D626; `GymMan.WANDER`,
+  `WANDER_TICKS` and the `shadow` row of `DRILLS`): he used to stand still between two punches.
+
+**Numbers to change**: `WalkMotion.HOLDS` (which recording, which seconds), `settle_in` and `out_seconds` (how long he
+takes into and out of one), `RAISED` and `STRAIGHT` (how straight his legs are), `KNEE_BENT` (below this
+bend a knee points where his toes do, or his thigh and shorts twist round), `Ceremony.SEAT_AHEAD`, `SEAT_HIPS`,
+`SITS_AT`, `RISE_SECONDS`.
+
+**To look at it**: `tools/moment_preview.gd`, `tools/gym_preview.gd`. Tests: `tests/game/test_walk_motion.gd`,
+`test_ceremony.gd`, `test_referee.gd`.
+
+## What nobody recorded (D619)
+Some positions and moves aren't in either set of recordings. They're made from the nearest thing that is.
+- **Half guard and the crucifix** (`GroundMotion.RIGGED`): held the way the rig holds them, grips and all. The breathing,
+  the shifting about and every punch and elbow are the recorded ones.
+- **From one position to the next** with no recording of it (`pose_between`): leaves from the recorded position, follows
+  the rig's path, which takes the legs round each other, and arrives in the next recorded position. Going in and out of
+  the crucifix takes `SHIFT_SECONDS`.
+- **Taking his back** from beside him (`pose_take_back`): he comes round behind the man's head as the man sits up.
+- **Out from under the back** (`pose_turn_out`): the man in front scoots forward, turns round inside the other's legs and
+  ends up on top in his guard. Before, both rolled over in the air.
+- **A soccer kick** is a recorded ball kick; **a stomp** is the recorded knee with the foot brought down. Both go for his
+  head, wherever it's lying. He went down away from the kicker, so his head is a body's length further off: the kicker goes
+  round beside it during the wind-up and back afterwards, and the man on the floor stays down until the kick has landed (D623). A stomp comes down on top of it. Before, they kicked the air
+  in front of him, or his body.
+- **A knee from side control** and **a kick up from the guard** (`_leg_strike`) land on his head. The knee wasn't drawn at
+  all once side control was recorded (D613).
+
+**Numbers to change** (`game/motion/ground_motion.gd`): `LEAVES`, `ARRIVES`, `BACK_ROOM`, `HOOKS_OPEN`, `SCOOTS`, `FEET_TUCK`,
+`LIFTED_OVER`, `KNEE_BACK`, `KNEE_OFF`, `HEEL_OFF`, `KICKED_UP`; the kick and the stomp are rows of `StandingMotion.MOVES`
+(`gap` is how far from the head he stands). In `game/arena_view.gd`: `ROUND_OFF` (how far to the side of the body he comes
+in from), `ROUND_BACK` (seconds to go back) and `ROUND_WIDE` (how wide of him he walks).
+
+**To look at it**: `tools/motion_preview.gd -- --red=judoka --blue=boxer --seed=35001 --from=803` (out from under the back),
+and `--red=brawler --seed=35001 --ruleset=pride --from=436` (a soccer kick). Tests: `tests/game/test_ground_view.gd`,
+`tests/game/test_kick_when_down.gd`.
+
+## Built from the nearest recordings (D620–D622)
+
+Kyle's pick for the last 20 animations (2027-01-01): nobody has recorded them, so each starts and ends in a recorded
+position, with the movement between made from the nearest recording.
+
+- **Stopped shots** (D620, `PairMotion.STOPS`, `pose_stopped`): the recorded takedown winds back out of the grip, with
+  what stopped it put on top: hips back and weight on him, his head knocked up by a punch or a knee, falling short of a
+  man who stepped out of range, or let up from under the sprawl. Sprawling when no shot came (`DownMotion.sprawled`) is a
+  man pushing up off the canvas, played backwards and then forwards.
+- **Submissions** (D621, the `made` rows of `GroundMotion.SUBS`, `_make`). The standing **guillotine** is the recorded
+  man folded over a shooter's head, with the head brought under his arm; in the guard it's the recorded guard with the
+  same arms. The **armbar from the guard** is the recorded triangle turned across him, hips up under the elbow, one leg
+  over his neck and one over his back. The **heel hook** is the recorded ankle lock with the heel in the crook of the
+  arm, one man turning over it and the other rolling away.
+- **Scrambles and ways up** (D622, `game/motion/scramble_motion.gd`, `ScrambleMotion`): on their knees it's a recorded
+  kneel against a recorded man coming up off his hands, tied up and pulling at each other. Scrambling for the top drives
+  the other man back onto his seat and into the recorded guard. Going up the fence is a man sitting down, played
+  backwards with his back on the wire. **Hauled back down** plays what he'd got through backwards into the position.
+  The other man now gets up from a recording too; before, only the one getting up did.
+- **Going down the fence** (`DownMotion.FALLS.fence`) is the same man sitting down where he stands, leaning back on it.
+- **Following him down** is a man getting up off his knees played backwards, into the recorded guard or the half guard.
+  The man on the canvas carries on falling or getting up until he's caught. If he's already up, the other pulls up
+  short of him instead of going through him.
+
+**Numbers to change**
+- `PairMotion.STOPS`: how far each stop pushes them apart, folds them and knocks his head up.
+- `GroundMotion`: `HEAD_HELD`, `ARCHES` (guillotine), `HEEL_TURNS`, `ROLLS_AWAY` (heel hook), `UNDER_ARM`, `BROKEN_DOWN`,
+  `HIPS_LIFT` (armbar).
+- `ScrambleMotion`: `KNEELS`, `TUGS`, `TUG_SPEED`, `SAT_AT`, `SAT`, `DRIVES`, `DRIVE_LEAN`, `LATER`, `WALL_HIPS`,
+  `DROP_KEYS`, `SHORT_OF_HIM`. `DownMotion.WALL_LEAN`: how far back he leans on the fence.
+
+**To look at it**: `tools/scramble_preview.gd -- --only=scramble,get_up_fence,follow_down` stages each one from two sides,
+and `tools/hold_preview.gd -- --only=guillotine` (or `armbar_guard`, `heel_hook`) the holds, loose, tight and tapping.
+`--old` draws the older ones. Tests: `tests/game/test_scramble_motion.gd`, `tests/game/test_stuff_view.gd`.
 
 ## Review and verification
 

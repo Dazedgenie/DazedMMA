@@ -31,6 +31,9 @@ const TEAM_IN: float = 0.65
 const REFEREE_IN: float = 1.0
 ## The stool: seat height and size (m).
 const SEAT_HEIGHT: float = 0.5
+## Recorded (D618): he stops this far (metres) in front of it and sits back onto it; his hips are this far over the seat.
+const SEAT_AHEAD: float = 0.42
+const SEAT_HIPS: float = 0.08
 const SEAT_RADIUS: float = 0.19
 const STOOL_COLOUR := Color(0.1, 0.1, 0.11)
 ## Where the coach crouches (in front of the stool, a little to one side so the camera sees past him) and the cutman
@@ -57,6 +60,11 @@ const CUTMAN_SECONDS: float = 1.5
 ## After a finish: the winner's celebration, the beaten man sitting up and getting up (s; he sits up only if he was down).
 const CELEBRATE_SECONDS: float = 2.5
 const GET_UP_SECONDS: float = 1.2
+## Recorded, getting up takes this long, and by the end of the celebration he's this far through it: sat up.
+const RISE_SECONDS: float = 1.9
+const SITS_AT: float = 0.4
+## A winner who finished it on the ground gets up first, off his knees or his back (s), then celebrates.
+const WINNER_RISE_SECONDS: float = 1.1
 ## The hand raised: standing either side of the referee (m), how long he holds their wrists before it, and how long
 ## the raise takes to go up and is held before the result (s).
 const RAISE_GAP: float = 0.78
@@ -158,6 +166,7 @@ func play(p_kind: String, data: Dictionary = {}) -> void:
 			_take_bodies()
 			var winner: int = int(verdict.winner)
 			verdict["low"] = winner in [0, 1] and arena.figures[1 - winner].body.hips_at().y < 0.6
+			verdict["rising"] = FighterFigure.RECORDED and winner in [0, 1] and arena.figures[winner].body.hips_at().y < 0.6
 			_beats = []
 			if bool(verdict.finished):
 				_beats.append("celebrate")
@@ -187,10 +196,12 @@ func skip() -> void:
 			return
 		CORNERS:
 			for i in 2:
-				men[i].place(stool_spot(i), Vector2.ZERO)
+				men[i].place(seat_front(i), Vector2.ZERO)
 				men[i].plant()
+				men[i].motion.settle_in("sit")
 			for n in team.size():
 				team[n].place(team_spot(n >> 1, n & 1), stool_spot(n >> 1))
+				team[n].motion.settle_in("kneel" if n & 1 == 0 else "tend")
 			arena.referee.place(neutral_spot(), Vector2.ZERO)
 			_ease_all(0.2)
 			_enter("seated")
@@ -258,6 +269,23 @@ static func stool_spot(i: int) -> Vector2:
 	return Vector2.from_angle(POST_ANGLES[i]) * (POST_RADIUS - STOOL_IN)
 
 
+## Where he stands to sit on it, and is stood once he's up off it.
+static func seat_front(i: int) -> Vector2:
+	if not FighterFigure.RECORDED:
+		return stool_spot(i)
+	return Vector2.from_angle(POST_ANGLES[i]) * (POST_RADIUS - STOOL_IN - SEAT_AHEAD)
+
+
+## How long sitting down, standing up and getting up off the canvas take.
+static func _seconds(p_beat: String) -> float:
+	match p_beat:
+		"sit":
+			return WalkMotion.into_seconds("sit") if FighterFigure.RECORDED else SIT_SECONDS
+		"stand":
+			return WalkMotion.out_seconds("sit") if FighterFigure.RECORDED else STAND_SECONDS
+	return RISE_SECONDS if FighterFigure.RECORDED else GET_UP_SECONDS
+
+
 ## Where his corner team (k: 0 the coach, 1 the cutman) come in at, by his post, and where they work.
 static func team_door(i: int, k: int) -> Vector2:
 	var post: Vector2 = Vector2.from_angle(POST_ANGLES[i])
@@ -316,7 +344,7 @@ func _enter(p_beat: String) -> void:
 			pass
 		"walk":
 			for i in 2:
-				men[i].go(stool_spot(i), stool_spot(i), WALK)
+				men[i].go(seat_front(i), seat_front(i), WALK)
 				men[i].pose = _stand_pose(i)
 			for n in team.size():
 				team[n].go(team_spot(n >> 1, n & 1), stool_spot(n >> 1), TEAM_WALK)
@@ -325,18 +353,21 @@ func _enter(p_beat: String) -> void:
 		"sit":
 			for i in 2:
 				men[i].plant()
-			_ease_all(SIT_SECONDS)
+			if not FighterFigure.RECORDED:
+				_ease_all(SIT_SECONDS)
 		"seated":
 			done = true
 			moment_done.emit(kind)
 		"stand":
-			_ease_all(STAND_SECONDS)
+			if not FighterFigure.RECORDED:
+				_ease_all(STAND_SECONDS)
 		"celebrate":
 			var winner: int = int(verdict.winner)
 			var loser: int = 1 - winner
-			var home: Vector2 = stool_spot(winner)
-			var off: Vector2 = home - men[winner].spot
-			men[winner].go(men[winner].spot + off.limit_length(1.2), home, STROLL)
+			if bool(verdict.rising):
+				men[winner].plant()
+			else:
+				_stroll(winner)
 			men[loser].go(men[loser].spot, men[winner].spot, WALK)
 			if bool(verdict.low):
 				men[loser].plant()
@@ -346,7 +377,8 @@ func _enter(p_beat: String) -> void:
 			_ease_all(0.8)
 		"get_up":
 			var loser: int = 1 - int(verdict.winner)
-			men[loser].body.ease_over(GET_UP_SECONDS)
+			if not FighterFigure.RECORDED:
+				men[loser].body.ease_over(GET_UP_SECONDS)
 		"hold":
 			r.go(_centre, _centre + _toward * 4.0, Referee.WALK_SPEED)
 			r.posed = true
@@ -358,6 +390,12 @@ func _enter(p_beat: String) -> void:
 			moment_done.emit(kind)
 
 
+## The winner strolls off toward his corner, his arms up.
+func _stroll(winner: int) -> void:
+	var home: Vector2 = stool_spot(winner)
+	men[winner].go(men[winner].spot + (home - men[winner].spot).limit_length(1.2), home, STROLL)
+
+
 ## The beat's poses this frame.
 func _hold(p_beat: String, _delta: float) -> void:
 	var r: Referee = arena.referee
@@ -365,8 +403,8 @@ func _hold(p_beat: String, _delta: float) -> void:
 		"to_centre", "to_marks", "ready", "walk", "stand":
 			for i in 2:
 				men[i].pose = _stand_pose(i)
-				if p_beat == "walk" and men[i].spot.distance_to(stool_spot(i)) < 0.05:
-					men[i].go(stool_spot(i), Vector2.ZERO, WALK)  # At his stool: turn to sit facing the middle.
+				if p_beat == "walk" and men[i].spot.distance_to(seat_front(i)) < 0.05:
+					men[i].go(seat_front(i), Vector2.ZERO, WALK)  # At his stool: turn to sit facing the middle.
 		"touch":
 			for i in 2:
 				var middle := Vector3((-1.0 if i == 0 else 1.0) * 0.06, 0.0, 0.0)  # Glove to glove, not through.
@@ -386,12 +424,24 @@ func _hold(p_beat: String, _delta: float) -> void:
 		"celebrate", "get_up":
 			var winner: int = int(verdict.winner)
 			var loser: int = 1 - winner
-			men[winner].pose = celebrate_pose(_stand[winner], time)
+			if bool(verdict.rising) and p_beat == "celebrate":
+				men[winner].pose = {"hold": "rise", "share": minf(1.0, time / WINNER_RISE_SECONDS), "knees": true}
+				if time >= WINNER_RISE_SECONDS:
+					verdict.rising = false
+					verdict.rose = true
+					_stroll(winner)
+			if not bool(verdict.rising) or p_beat != "celebrate":
+				men[winner].pose = celebrate_pose(_stand[winner], time)
 			if p_beat == "celebrate" and bool(verdict.low):
 				men[loser].pose = sit_up_pose(_breathing(loser))
+				men[loser].pose["hold"] = "rise"
+				men[loser].pose["share"] = SITS_AT * smoothstep(0.35, 1.0, time / CELEBRATE_SECONDS)
+			elif p_beat == "get_up" and FighterFigure.RECORDED:
+				men[loser].pose = {"hold": "rise", "share": lerpf(SITS_AT, 1.0, time / RISE_SECONDS)}
 			else:
 				var hurt: Dictionary = _stand_pose(loser)
 				hurt["head"] = [-18, 0]
+				hurt["nod"] = -18.0
 				men[loser].pose = hurt
 		"hold", "raise", "raised":
 			var up: float = 0.0
@@ -411,9 +461,11 @@ func _hold(p_beat: String, _delta: float) -> void:
 				p["hand_" + near] = {"world": grip, "pole": [(-1.0 if near == "l" else 1.0), -0.3, 0.5]}
 				if not raised[i] and p_beat != "hold":
 					p["head"] = [-16, 0]
+					p["nod"] = -16.0
 				men[i].pose = p
 			r.posed = true
 			var ref_pose: Dictionary = Referee.pose_spec("watch", 0.0)
+			ref_pose["hold"] = "stand"
 			for i in 2:
 				ref_pose["hand_" + _near_hand(r, _sides[i])] = {"world": grips[i], "pole": [(-1.0 if _near_hand(r, _sides[i]) == "l" else 1.0), -0.5, 0.3]}
 			r.pose = ref_pose
@@ -430,6 +482,8 @@ func _beat_over(p_beat: String) -> bool:
 			for walker in walking:
 				all_there = all_there and walker.arrived()
 			if p_beat == "walk":
+				for man in men:  # Turned round to sit.
+					all_there = all_there and man._look_at == Vector2.ZERO
 				for member in team:
 					all_there = all_there and member.arrived()
 			if p_beat == "to_marks":
@@ -448,13 +502,13 @@ func _beat_over(p_beat: String) -> bool:
 		"ready":
 			return time >= READY_SECONDS
 		"sit":
-			return time >= SIT_SECONDS
+			return time >= _seconds("sit")
 		"stand":
-			return time >= STAND_SECONDS
+			return time >= _seconds("stand")
 		"celebrate":
-			return time >= CELEBRATE_SECONDS
+			return time >= CELEBRATE_SECONDS + (WINNER_RISE_SECONDS if bool(verdict.get("rose", false)) else 0.0)
 		"get_up":
-			return time >= GET_UP_SECONDS
+			return time >= _seconds("get_up")
 		"hold":
 			return time >= HOLD_SECONDS
 		"raise":
@@ -546,6 +600,7 @@ static func stand_pose(pelvis: float, breathe: float, tired: float) -> Dictionar
 		"head": [-2.0 - 5.0 * tired + breathe * 0.5, 0],
 		"hand_l": {"at": [-0.27, pelvis + 0.05, -0.1], "pole": [-1, -0.4, 0.5]},
 		"hand_r": {"at": [0.27, pelvis + 0.05, -0.1], "pole": [1, -0.4, 0.5]},
+		"hold": "hips" if tired >= HANDS_ON_HIPS else "stand", "heave": breathe * 0.6, "nod": -5.0 * tired,
 	}
 	if tired >= HANDS_ON_HIPS:
 		pose["hand_l"] = {"to": "a.waist_l", "off": [-0.03, 0.0, 0.02], "pole": [-1, 0.2, 0.6]}
@@ -562,6 +617,7 @@ static func sit_pose(breathe: float, tired: float) -> Dictionary:
 		"foot_r": {"at": [0.21, FighterRig.ANKLE_UP, -0.42], "pole": [0.2, 0, -1]},
 		"hand_l": {"to": "a.thigh_l", "off": [-0.02, 0.07, -0.08], "pole": [-1, -0.3, 0.4]},
 		"hand_r": {"to": "a.thigh_r", "off": [0.02, 0.07, -0.08], "pole": [1, -0.3, 0.4]},
+		"hold": "sit", "seat": SEAT_HEIGHT + SEAT_HIPS, "heave": breathe,
 	}
 
 
@@ -572,6 +628,7 @@ static func celebrate_pose(pelvis: float, seconds: float) -> Dictionary:
 		"root": [0, pelvis, 0.0], "lean": -4, "bend": [-6, 0, 0], "head": [16, 0],
 		"hand_l": {"at": [-0.34, pelvis + 1.12 + pump, -0.08], "pole": [-1, 0.3, 0.3]},
 		"hand_r": {"at": [0.34, pelvis + 1.12 - pump, -0.08], "pole": [1, 0.3, 0.3]},
+		"hold": "cheer",
 	}
 
 
@@ -595,6 +652,8 @@ func _pose_team() -> void:
 		var working: bool = beat in ["sit", "seated"] and coach.arrived()
 		coach.pose = Referee.pose_spec("watch", 0.0)
 		cutman.pose = Referee.pose_spec("watch", 0.0)
+		coach.pose["hold"] = "stand"
+		cutman.pose["hold"] = "stand"
 		if not working:
 			continue
 		var rig: FighterRig = arena._clinch_rigs[i]
@@ -606,7 +665,7 @@ func _pose_team() -> void:
 		var hand: String = _near_hand(coach, Vector2(knee.x, knee.z))
 		var sign_side: float = -1.0 if hand == "l" else 1.0
 		coach.pose = {
-			"root": [0, FighterRig.PELVIS_HEIGHT - 0.43, 0.1], "lean": 36, "bend": [8, 0, 0], "head": [10, 0],
+			"root": [0, FighterRig.PELVIS_HEIGHT - 0.43, 0.1], "lean": 36, "bend": [8, 0, 0], "head": [10, 0], "hold": "kneel",
 		}
 		coach.pose["hand_" + hand] = {"world": knee + Vector3.UP * 0.08, "pole": [sign_side, -0.5, 0.3]}
 		coach.pose["hand_" + ("r" if hand == "l" else "l")] = {"at": [-sign_side * 0.34, 0.69 + 0.06 * talk, -0.38], "pole": [-sign_side, -0.6, 0.2]}
@@ -615,7 +674,7 @@ func _pose_team() -> void:
 			for side in 2:
 				if arena.marks[i].cut[side]:
 					cut = side
-		var brow: Vector3 = rig.point("head", Vector3((-0.07 if cut == 0 else 0.07), 0.05, -0.13))
+		var brow: Vector3 = _on_head(i, rig, "head", Vector3((-0.07 if cut == 0 else 0.07), 0.05, -0.13))
 		var near_arm := men[i].body._world_at("LeftArm")
 		var far_arm := men[i].body._world_at("RightArm")
 		var cutman_at := Vector3(cutman.spot.x, near_arm.y, cutman.spot.y)
@@ -623,10 +682,25 @@ func _pose_team() -> void:
 			near_arm = far_arm
 		var shoulder: Vector3 = near_arm + (cutman_at - near_arm).normalized() * 0.08
 		cutman.pose = {
-			"root": [0, FighterRig.PELVIS_HEIGHT - 0.1, 0.05], "lean": 24, "bend": [10, 0, 0], "head": [-18, 0],
-			"hand_l": {"world": brow if cut >= 0 else rig.point("nape", Vector3(0, 0, 0.025)), "pole": [-1, -0.4, 0.2]},
-			"hand_r": {"world": rig.point("back_of_head", Vector3(0, 0, 0.04)) if cut >= 0 else shoulder, "pole": [1, -0.4, 0.2]},
+			"root": [0, FighterRig.PELVIS_HEIGHT - 0.1, 0.05], "lean": 24, "bend": [10, 0, 0], "head": [-18, 0], "hold": "tend",
+			"hand_l": {"world": brow if cut >= 0 else _on_head(i, rig, "nape", Vector3(0, 0, 0.025)), "pole": [-1, -0.4, 0.2]},
+			"hand_r": {"world": _on_head(i, rig, "back_of_head", Vector3(0, 0, 0.04)) if cut >= 0 else shoulder, "pole": [1, -0.4, 0.2]},
 		}
+
+
+## A point on fighter i's head or nape in the world, `off` from it in his head's own frame (-Z ahead): off the body
+## when it's drawn from recordings, off the hidden rig otherwise.
+func _on_head(i: int, rig: FighterRig, where: String, off: Vector3) -> Vector3:
+	if not FighterFigure.RECORDED:
+		return rig.point(where, off)
+	var body: SkinnedBody = men[i].body
+	var turn: Basis = body.turn_of("Head")
+	match where:
+		"nape":
+			return body._world_at("Neck") + turn * (Vector3(0, 0.03, 0.08) + off)
+		"back_of_head":
+			return body._world_at("Head") + turn * (Vector3(0, 0.08, 0.08) + off)
+	return body._world_at("Head") + turn * (Vector3(0, 0.06, 0) + off)
 
 
 ## Makes each corner's coach and cutman the first time they're needed: corner-coloured shirts, looks from the fight.

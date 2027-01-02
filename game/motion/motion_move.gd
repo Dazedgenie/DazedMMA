@@ -7,6 +7,9 @@ extends RefCounted
 ## man's leg stays on it. Presentation only.
 
 const DIR := "res://game/motion/moves/"
+## Where a guard hand's wrist goes, from his head (out to its own side, up, and back), when throwing the other hand
+## would swing it behind him (metres, D624).
+const GUARD := Vector3(0.11, -0.06, -0.12)
 const TURNS: Array[String] = ["pelvis", "chest", "neck", "head", "foot_l", "foot_r"]
 const PLACES: Array[String] = ["pelvis_at", "shoulder_l", "elbow_l", "wrist_l", "hip_l", "knee_l", "ankle_l",
 	"shoulder_r", "elbow_r", "wrist_r", "hip_r", "knee_r", "ankle_r"]
@@ -16,6 +19,8 @@ static var _loaded := {}
 var fps: float = 30.0
 var pictures: int = 0
 var loops: bool = false
+## A walk on the spot: how far (metres, at the recorded size) once through it takes him.
+var stride: float = 0.0
 ## The recorded man's own sizes: hip height, ankle height, arm and leg.
 var size := {}
 ## For each man, each joint's track.
@@ -30,6 +35,7 @@ static func named(id: String) -> MotionMove:
 		move.pictures = int(got.pictures)
 		move.loops = bool(got.loop)
 		move.size = got.size
+		move.stride = float(got.get("stride", 0.0))
 		for man: Dictionary in got.men:
 			var tracks := {}
 			for key: String in PLACES:
@@ -112,6 +118,7 @@ func from_stance(body: SkinnedBody, stance: Dictionary, stand: Transform3D, time
 		out[key] = Basis(Quaternion(Basis(stance[key])).slerp(Quaternion(Basis(now[key])), share))
 	out.pelvis_at = Vector3(stance.pelvis_at) + (Vector3(now.pelvis_at) - Vector3(was.pelvis_at)) * share
 	body.pose_trunk(out)
+	var head: Vector3 = body.joint_at("Head")
 	var own: Dictionary = body.measure()
 	var longer: float = (float(own.upper_arm) + float(own.forearm)) / (float(size.arm) * scale)
 	for side: String in ["l", "r"]:
@@ -121,6 +128,16 @@ func from_stance(body: SkinnedBody, stance: Dictionary, stand: Transform3D, time
 			var held: Vector3 = Vector3(stance[joint + side]) - Vector3(stance["shoulder_" + side])
 			var thrown: Vector3 = (Vector3(now[joint + side]) - Vector3(now["shoulder_" + side])) * longer
 			out[joint + side] = shoulder + held.lerp(thrown, share if arms.has(side) else 0.0)
+		var kept: float = smoothstep(0.0, 0.3, share) * (smoothstep(1.0, 0.6, share) if arms.has(side) else 1.0)
+		if kept > 0.0:
+			# A hand that isn't thrown, or is on its way back, swings with the shoulder, but not off behind his head: it
+			# stays by his face (D624).
+			var at: Vector3 = stand.basis.inverse() * (Vector3(out["wrist_" + side]) - head)
+			var guard := Vector3(GUARD.x * (-1.0 if side == "l" else 1.0), GUARD.y, GUARD.z)
+			var back: float = smoothstep(GUARD.z * 1.5, GUARD.z * 0.5, at.z) * kept
+			var by: Vector3 = stand.basis * (guard - at) * back
+			out["wrist_" + side] = Vector3(out["wrist_" + side]) + by
+			out["elbow_" + side] = Vector3(out["elbow_" + side]) + by * 0.5
 		out["shoulder_" + side] = shoulder
 		var hip: Vector3 = body.joint_at(long + "UpLeg")
 		var went: Vector3 = Vector3(now["ankle_" + side]) - Vector3(was["ankle_" + side])

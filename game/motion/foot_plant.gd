@@ -30,6 +30,9 @@ const HEEL_MAX: float = 0.85
 ## His hips come down at most this far (metres) for a foot; further, and the foot is dragged after him.
 const SINK_MAX: float = 0.11
 
+## How straight his legs may go (REACH for a fighter, straighter for a man just standing or walking).
+var straight: float = REACH
+
 ## For each side: where its ball stands, and while it steps, where it left from and how long ago.
 var _at := {}
 var _from := {}
@@ -114,7 +117,7 @@ func _stretch(body: SkinnedBody, pose: Dictionary, side: String) -> float:
 		return 0.0
 	var hip: Vector3 = body.joint_at(_long(side) + "UpLeg")
 	var own: Dictionary = body.measure()
-	var reach: float = (float(own.thigh) + float(own.shin)) * REACH
+	var reach: float = (float(own.thigh) + float(own.shin)) * straight
 	var ahead: Vector3 = Basis(pose["foot_" + side]) * Vector3.FORWARD
 	var yaw: float = atan2(-ahead.x, -ahead.z)
 	var heel: float = -asin(clampf(ahead.y, -1.0, 1.0))
@@ -132,7 +135,7 @@ func _stretch(body: SkinnedBody, pose: Dictionary, side: String) -> float:
 func _drag(body: SkinnedBody, pose: Dictionary, side: String) -> void:
 	var hip: Vector3 = body.joint_at(_long(side) + "UpLeg") + Vector3.DOWN * SINK_MAX
 	var own: Dictionary = body.measure()
-	var reach: float = (float(own.thigh) + float(own.shin)) * REACH
+	var reach: float = (float(own.thigh) + float(own.shin)) * straight
 	var ankle: Vector3 = pose["ankle_" + side]
 	var out: Vector3 = (ankle - hip) * Vector3(1, 0, 1)
 	var far: float = sqrt(maxf(0.0, reach * reach - pow(hip.y - ankle.y, 2.0)))
