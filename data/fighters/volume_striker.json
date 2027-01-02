@@ -6,7 +6,7 @@
 	"frame": { "height_cm": 183, "reach_cm": 191, "build": "lean" },
 	"home": "united_states",
 	"stance": "southpaw",
-	"stats": { "boxing": 68, "power": 45, "speed": 60, "chin": 72, "durability": 70, "cardio": 80, "recovery": 65, "heart": 70, "striking_defense": 56, "footwork": 45, "fight_iq": 55, "composure": 55, "cage_cutting": 45, "clinch_striking": 55, "clinch_control": 50, "takedown_defense": 50, "takedowns": 35, "submissions": 45, "submission_defense": 50 },
+	"stats": { "boxing": 68, "power": 50, "speed": 60, "chin": 72, "durability": 70, "cardio": 80, "recovery": 65, "heart": 70, "striking_defense": 56, "footwork": 45, "fight_iq": 55, "composure": 55, "cage_cutting": 45, "clinch_striking": 55, "clinch_control": 50, "takedown_defense": 50, "takedowns": 35, "submissions": 45, "submission_defense": 50 },
 	"personality": { "ego": 20, "discipline": 0, "coachable": 0, "loyal": 0 },
 	"style": { "pace": 80, "range": 50, "base": -10, "risk": 10 },
 	"gifts": [],

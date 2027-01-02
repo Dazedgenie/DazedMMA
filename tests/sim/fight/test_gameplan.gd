@@ -91,15 +91,16 @@ func test_a_fight_with_plans_replays_from_its_command_log() -> void:
 
 
 func test_the_legs_plan_sends_more_of_his_strikes_low() -> void:
-	assert_gt(_low_share({ "target": "legs" }), _low_share({}) + 0.03, "a bigger share of low kicks over four fights")
+	assert_gt(_low_share({ "target": "legs" }), _low_share({}) + 0.03, "a bigger share of low kicks over twelve fights")
 	assert_lt(_low_share({ "target": "head" }), _low_share({}) - 0.03, "and fewer on the Head plan")
 
 
-## The share of the Kicker's strikes against the Boxer aimed at the legs, over four one-round fights.
+## The share of the Kicker's strikes against the Boxer aimed at the legs, over twelve one-round fights (four were too few:
+## one fight's luck could hide what the plan does).
 func _low_share(plan: Dictionary) -> float:
 	var low: int = 0
 	var all: int = 0
-	for n in 4:
+	for n in 12:
 		var sim := FightSim.new(100 + n, _roster.make_pair("kicker", "boxer"), _actions, 1, 300)
 		if not plan.is_empty():
 			sim.submit(FightCommand.set_gameplan(0, 0, plan))

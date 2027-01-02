@@ -1,315 +1,315 @@
 {
 	"schema": "matchups@1",
 	"id": "matchups",
-	"per_point": 0.3421,
-	"draw": 0.0036,
+	"per_point": 0.3374,
+	"draw": 0.004,
 	"edges": {
-		"bjj:boxer": 0.588,
-		"bjj:brawler": 1.654,
-		"bjj:counter_striker": -2.522,
-		"bjj:dirty_boxer": 0.057,
-		"bjj:gnp_wrestler": 1.044,
-		"bjj:judoka": 1.769,
-		"bjj:karate": -3.163,
-		"bjj:kicker": -1.54,
-		"bjj:leg_kicker": -1.258,
-		"bjj:muay_thai": -0.682,
-		"bjj:pressure_wrestler": 2.08,
-		"bjj:sambo": 1.971,
-		"bjj:sprawl_brawl": -1.399,
-		"bjj:volume_striker": 1.369,
-		"bjj:wrestler": 1.73,
-		"boxer:brawler": 0.05,
-		"boxer:counter_striker": 1.778,
-		"boxer:dirty_boxer": 0.382,
-		"boxer:gnp_wrestler": -0.26,
-		"boxer:judoka": -0.123,
-		"boxer:karate": 0.354,
-		"boxer:kicker": 0.895,
-		"boxer:leg_kicker": 0.385,
-		"boxer:muay_thai": 0.049,
-		"boxer:pressure_wrestler": 0.362,
-		"boxer:sambo": -0.501,
-		"boxer:sprawl_brawl": -0.322,
-		"boxer:volume_striker": 0.617,
-		"boxer:wrestler": 0.169,
-		"brawler:counter_striker": 1.999,
-		"brawler:dirty_boxer": 0.076,
-		"brawler:gnp_wrestler": -1.115,
-		"brawler:judoka": -1.213,
-		"brawler:karate": 1.447,
-		"brawler:kicker": 1.689,
-		"brawler:leg_kicker": 0.723,
-		"brawler:muay_thai": 0.806,
-		"brawler:pressure_wrestler": -0.453,
-		"brawler:sambo": -1.241,
-		"brawler:sprawl_brawl": 0.177,
-		"brawler:volume_striker": 1.106,
-		"brawler:wrestler": -0.437,
-		"counter_striker:dirty_boxer": 1.246,
-		"counter_striker:gnp_wrestler": -1.666,
-		"counter_striker:judoka": 0.627,
-		"counter_striker:karate": 0.505,
-		"counter_striker:kicker": 2.103,
-		"counter_striker:leg_kicker": -0.973,
-		"counter_striker:muay_thai": 0.818,
-		"counter_striker:pressure_wrestler": -0.16,
-		"counter_striker:sambo": 1.73,
-		"counter_striker:sprawl_brawl": -1.854,
-		"counter_striker:volume_striker": -0.34,
-		"counter_striker:wrestler": 0.503,
-		"dirty_boxer:gnp_wrestler": 0.87,
-		"dirty_boxer:judoka": -0.133,
-		"dirty_boxer:karate": -3.224,
-		"dirty_boxer:kicker": -1.48,
-		"dirty_boxer:leg_kicker": -0.274,
-		"dirty_boxer:muay_thai": 0.235,
-		"dirty_boxer:pressure_wrestler": 1.775,
-		"dirty_boxer:sambo": 0.444,
-		"dirty_boxer:sprawl_brawl": -0.154,
-		"dirty_boxer:volume_striker": 0.016,
-		"dirty_boxer:wrestler": 1.501,
-		"gnp_wrestler:judoka": -0.844,
-		"gnp_wrestler:karate": -0.415,
-		"gnp_wrestler:kicker": 0.015,
-		"gnp_wrestler:leg_kicker": -0.756,
-		"gnp_wrestler:muay_thai": 0.204,
-		"gnp_wrestler:pressure_wrestler": 0.151,
-		"gnp_wrestler:sambo": -1.548,
-		"gnp_wrestler:sprawl_brawl": 0.083,
-		"gnp_wrestler:volume_striker": 0.963,
-		"gnp_wrestler:wrestler": 0.406,
-		"judoka:karate": -2.726,
-		"judoka:kicker": -1.79,
-		"judoka:leg_kicker": -1.345,
-		"judoka:muay_thai": -0.847,
-		"judoka:pressure_wrestler": 1.75,
-		"judoka:sambo": 0.442,
-		"judoka:sprawl_brawl": -1.336,
-		"judoka:volume_striker": 1.123,
-		"judoka:wrestler": 1.232,
-		"karate:kicker": 0.973,
-		"karate:leg_kicker": -0.771,
-		"karate:muay_thai": 1.371,
-		"karate:pressure_wrestler": 1.046,
-		"karate:sambo": 2.693,
-		"karate:sprawl_brawl": 0.177,
-		"karate:volume_striker": 1.852,
-		"karate:wrestler": 2.517,
-		"kicker:leg_kicker": -1.59,
-		"kicker:muay_thai": -0.101,
-		"kicker:pressure_wrestler": 1.052,
-		"kicker:sambo": 1.872,
-		"kicker:sprawl_brawl": -0.235,
-		"kicker:volume_striker": 1.043,
-		"kicker:wrestler": 1.605,
-		"leg_kicker:muay_thai": -0.669,
-		"leg_kicker:pressure_wrestler": 0.853,
-		"leg_kicker:sambo": 1.073,
-		"leg_kicker:sprawl_brawl": -1.331,
-		"leg_kicker:volume_striker": 1.386,
-		"leg_kicker:wrestler": 1.651,
-		"muay_thai:pressure_wrestler": 1.318,
-		"muay_thai:sambo": 0.2,
-		"muay_thai:sprawl_brawl": 0.311,
-		"muay_thai:volume_striker": 0.531,
-		"muay_thai:wrestler": 1.151,
-		"pressure_wrestler:sambo": -1.479,
-		"pressure_wrestler:sprawl_brawl": -1.586,
-		"pressure_wrestler:volume_striker": 0.317,
-		"pressure_wrestler:wrestler": -0.982,
-		"sambo:sprawl_brawl": -0.409,
-		"sambo:volume_striker": 1.234,
-		"sambo:wrestler": 0.175,
-		"sprawl_brawl:volume_striker": 1.335,
-		"sprawl_brawl:wrestler": 1.149,
-		"volume_striker:wrestler": -0.435
+		"bjj:boxer": 0.351,
+		"bjj:brawler": 1.743,
+		"bjj:counter_striker": -0.727,
+		"bjj:dirty_boxer": 1.742,
+		"bjj:gnp_wrestler": 1.907,
+		"bjj:judoka": 1.897,
+		"bjj:karate": -2.474,
+		"bjj:kicker": -1.935,
+		"bjj:leg_kicker": 0.059,
+		"bjj:muay_thai": -0.267,
+		"bjj:pressure_wrestler": 2.045,
+		"bjj:sambo": 2.06,
+		"bjj:sprawl_brawl": 0.28,
+		"bjj:volume_striker": 2.395,
+		"bjj:wrestler": 2.121,
+		"boxer:brawler": -0.819,
+		"boxer:counter_striker": 0.549,
+		"boxer:dirty_boxer": -0.055,
+		"boxer:gnp_wrestler": -0.883,
+		"boxer:judoka": 0.341,
+		"boxer:karate": -0.234,
+		"boxer:kicker": 0.541,
+		"boxer:leg_kicker": -0.093,
+		"boxer:muay_thai": 0.518,
+		"boxer:pressure_wrestler": 0.417,
+		"boxer:sambo": -0.817,
+		"boxer:sprawl_brawl": 0.206,
+		"boxer:volume_striker": -0.034,
+		"boxer:wrestler": 0.369,
+		"brawler:counter_striker": 2.988,
+		"brawler:dirty_boxer": 0.636,
+		"brawler:gnp_wrestler": -1.287,
+		"brawler:judoka": -2.307,
+		"brawler:karate": 2.643,
+		"brawler:kicker": 2.121,
+		"brawler:leg_kicker": 2.28,
+		"brawler:muay_thai": 0.4,
+		"brawler:pressure_wrestler": -0.467,
+		"brawler:sambo": -1.709,
+		"brawler:sprawl_brawl": 1.048,
+		"brawler:volume_striker": 1.475,
+		"brawler:wrestler": 0.647,
+		"counter_striker:dirty_boxer": 0.624,
+		"counter_striker:gnp_wrestler": -0.538,
+		"counter_striker:judoka": 0.438,
+		"counter_striker:karate": 0.026,
+		"counter_striker:kicker": 0.577,
+		"counter_striker:leg_kicker": -1.521,
+		"counter_striker:muay_thai": 2.576,
+		"counter_striker:pressure_wrestler": -0.304,
+		"counter_striker:sambo": 1.757,
+		"counter_striker:sprawl_brawl": -1.86,
+		"counter_striker:volume_striker": -1.021,
+		"counter_striker:wrestler": -0.685,
+		"dirty_boxer:gnp_wrestler": -0.216,
+		"dirty_boxer:judoka": -0.536,
+		"dirty_boxer:karate": -3.192,
+		"dirty_boxer:kicker": -1.486,
+		"dirty_boxer:leg_kicker": 1.013,
+		"dirty_boxer:muay_thai": -0.827,
+		"dirty_boxer:pressure_wrestler": 1.135,
+		"dirty_boxer:sambo": 0.396,
+		"dirty_boxer:sprawl_brawl": 0.672,
+		"dirty_boxer:volume_striker": -0.496,
+		"dirty_boxer:wrestler": 0.597,
+		"gnp_wrestler:judoka": -0.175,
+		"gnp_wrestler:karate": 0.226,
+		"gnp_wrestler:kicker": 0.034,
+		"gnp_wrestler:leg_kicker": 0.574,
+		"gnp_wrestler:muay_thai": 0.552,
+		"gnp_wrestler:pressure_wrestler": 0.513,
+		"gnp_wrestler:sambo": -0.706,
+		"gnp_wrestler:sprawl_brawl": 1.084,
+		"gnp_wrestler:volume_striker": 1.215,
+		"gnp_wrestler:wrestler": 0.25,
+		"judoka:karate": -1.293,
+		"judoka:kicker": -0.662,
+		"judoka:leg_kicker": 0.043,
+		"judoka:muay_thai": -0.017,
+		"judoka:pressure_wrestler": 1.487,
+		"judoka:sambo": 0.547,
+		"judoka:sprawl_brawl": -0.548,
+		"judoka:volume_striker": 1.19,
+		"judoka:wrestler": 0.974,
+		"karate:kicker": 1.866,
+		"karate:leg_kicker": -1.233,
+		"karate:muay_thai": 2.229,
+		"karate:pressure_wrestler": 1.421,
+		"karate:sambo": 1.901,
+		"karate:sprawl_brawl": 1.007,
+		"karate:volume_striker": 1.894,
+		"karate:wrestler": 0.833,
+		"kicker:leg_kicker": -1.302,
+		"kicker:muay_thai": 0.586,
+		"kicker:pressure_wrestler": 0.411,
+		"kicker:sambo": 1.419,
+		"kicker:sprawl_brawl": 0.496,
+		"kicker:volume_striker": 0.67,
+		"kicker:wrestler": 0.566,
+		"leg_kicker:muay_thai": 0.346,
+		"leg_kicker:pressure_wrestler": 0.406,
+		"leg_kicker:sambo": 0.063,
+		"leg_kicker:sprawl_brawl": -0.745,
+		"leg_kicker:volume_striker": 1.048,
+		"leg_kicker:wrestler": 0.605,
+		"muay_thai:pressure_wrestler": 1.047,
+		"muay_thai:sambo": 1.019,
+		"muay_thai:sprawl_brawl": -0.102,
+		"muay_thai:volume_striker": 0.716,
+		"muay_thai:wrestler": 0.169,
+		"pressure_wrestler:sambo": -1.032,
+		"pressure_wrestler:sprawl_brawl": -0.367,
+		"pressure_wrestler:volume_striker": 0.772,
+		"pressure_wrestler:wrestler": -0.315,
+		"sambo:sprawl_brawl": 0.082,
+		"sambo:volume_striker": 2.039,
+		"sambo:wrestler": -0.339,
+		"sprawl_brawl:volume_striker": 0.334,
+		"sprawl_brawl:wrestler": 0.707,
+		"volume_striker:wrestler": 0.043
 	},
 	"wins": {
 		"boxer": {
-			"ko": 0.798,
-			"submission": 0.007,
-			"decision": 0.195
+			"ko": 0.747,
+			"submission": 0.008,
+			"decision": 0.245
 		},
 		"bjj": {
-			"ko": 0.035,
-			"submission": 0.632,
-			"decision": 0.333
+			"ko": 0.039,
+			"submission": 0.718,
+			"decision": 0.243
 		},
 		"brawler": {
-			"ko": 0.902,
-			"submission": 0.017,
-			"decision": 0.081
+			"ko": 0.908,
+			"submission": 0.012,
+			"decision": 0.08
 		},
 		"counter_striker": {
-			"ko": 0.167,
-			"submission": 0.02,
-			"decision": 0.812
+			"ko": 0.169,
+			"submission": 0.026,
+			"decision": 0.805
 		},
 		"dirty_boxer": {
-			"ko": 0.272,
-			"submission": 0.089,
-			"decision": 0.639
+			"ko": 0.291,
+			"submission": 0.074,
+			"decision": 0.634
 		},
 		"gnp_wrestler": {
-			"ko": 0.534,
-			"submission": 0.012,
-			"decision": 0.454
+			"ko": 0.56,
+			"submission": 0.01,
+			"decision": 0.43
 		},
 		"judoka": {
-			"ko": 0.076,
-			"submission": 0.295,
-			"decision": 0.63
+			"ko": 0.057,
+			"submission": 0.281,
+			"decision": 0.662
 		},
 		"karate": {
-			"ko": 0.338,
-			"submission": 0.002,
-			"decision": 0.66
+			"ko": 0.427,
+			"submission": 0.004,
+			"decision": 0.569
 		},
 		"kicker": {
-			"ko": 0.26,
-			"submission": 0.105,
-			"decision": 0.635
+			"ko": 0.202,
+			"submission": 0.083,
+			"decision": 0.716
 		},
 		"leg_kicker": {
-			"ko": 0.493,
-			"submission": 0.014,
-			"decision": 0.494
+			"ko": 0.654,
+			"submission": 0.02,
+			"decision": 0.326
 		},
 		"muay_thai": {
-			"ko": 0.45,
-			"submission": 0.088,
-			"decision": 0.462
+			"ko": 0.386,
+			"submission": 0.093,
+			"decision": 0.521
 		},
 		"pressure_wrestler": {
-			"ko": 0.328,
-			"submission": 0.067,
-			"decision": 0.605
+			"ko": 0.286,
+			"submission": 0.053,
+			"decision": 0.661
 		},
 		"sambo": {
-			"ko": 0.038,
-			"submission": 0.584,
-			"decision": 0.378
+			"ko": 0.04,
+			"submission": 0.555,
+			"decision": 0.405
 		},
 		"sprawl_brawl": {
-			"ko": 0.751,
-			"submission": 0.034,
-			"decision": 0.215
+			"ko": 0.774,
+			"submission": 0.017,
+			"decision": 0.208
 		},
 		"volume_striker": {
-			"ko": 0.571,
-			"submission": 0.021,
-			"decision": 0.407
+			"ko": 0.543,
+			"submission": 0.01,
+			"decision": 0.446
 		},
 		"wrestler": {
-			"ko": 0.219,
-			"submission": 0.138,
-			"decision": 0.643
+			"ko": 0.277,
+			"submission": 0.148,
+			"decision": 0.575
 		}
 	},
 	"losses": {
 		"bjj": {
-			"ko": 0.289,
-			"submission": 0.017,
-			"decision": 0.694
+			"ko": 0.26,
+			"submission": 0.019,
+			"decision": 0.722
 		},
 		"boxer": {
-			"ko": 0.51,
-			"submission": 0.155,
-			"decision": 0.335
+			"ko": 0.543,
+			"submission": 0.091,
+			"decision": 0.365
 		},
 		"brawler": {
-			"ko": 0.406,
-			"submission": 0.247,
-			"decision": 0.347
+			"ko": 0.346,
+			"submission": 0.301,
+			"decision": 0.353
 		},
 		"counter_striker": {
-			"ko": 0.519,
-			"submission": 0.029,
-			"decision": 0.452
+			"ko": 0.603,
+			"submission": 0.052,
+			"decision": 0.345
 		},
 		"dirty_boxer": {
-			"ko": 0.386,
-			"submission": 0.078,
-			"decision": 0.535
+			"ko": 0.314,
+			"submission": 0.12,
+			"decision": 0.567
 		},
 		"gnp_wrestler": {
-			"ko": 0.281,
-			"submission": 0.338,
-			"decision": 0.38
+			"ko": 0.266,
+			"submission": 0.356,
+			"decision": 0.379
 		},
 		"judoka": {
-			"ko": 0.289,
-			"submission": 0.073,
-			"decision": 0.638
+			"ko": 0.259,
+			"submission": 0.114,
+			"decision": 0.627
 		},
 		"karate": {
-			"ko": 0.514,
-			"submission": 0.026,
-			"decision": 0.46
+			"ko": 0.573,
+			"submission": 0.065,
+			"decision": 0.362
 		},
 		"kicker": {
-			"ko": 0.463,
-			"submission": 0.027,
-			"decision": 0.51
+			"ko": 0.441,
+			"submission": 0.078,
+			"decision": 0.481
 		},
 		"leg_kicker": {
-			"ko": 0.594,
-			"submission": 0.085,
-			"decision": 0.321
+			"ko": 0.465,
+			"submission": 0.122,
+			"decision": 0.413
 		},
 		"muay_thai": {
-			"ko": 0.502,
-			"submission": 0.097,
-			"decision": 0.401
+			"ko": 0.462,
+			"submission": 0.062,
+			"decision": 0.476
 		},
 		"pressure_wrestler": {
-			"ko": 0.279,
-			"submission": 0.297,
-			"decision": 0.424
+			"ko": 0.347,
+			"submission": 0.296,
+			"decision": 0.357
 		},
 		"sambo": {
-			"ko": 0.314,
-			"submission": 0.126,
-			"decision": 0.559
+			"ko": 0.329,
+			"submission": 0.133,
+			"decision": 0.538
 		},
 		"sprawl_brawl": {
-			"ko": 0.5,
-			"submission": 0.075,
-			"decision": 0.425
+			"ko": 0.451,
+			"submission": 0.118,
+			"decision": 0.431
 		},
 		"volume_striker": {
-			"ko": 0.378,
-			"submission": 0.134,
-			"decision": 0.487
+			"ko": 0.379,
+			"submission": 0.168,
+			"decision": 0.453
 		},
 		"wrestler": {
-			"ko": 0.336,
-			"submission": 0.149,
-			"decision": 0.515
+			"ko": 0.357,
+			"submission": 0.127,
+			"decision": 0.516
 		}
 	},
 	"rounds": {
 		"ko": [
-			0.226,
-			0.344,
-			0.429
+			0.204,
+			0.349,
+			0.447
 		],
 		"submission": [
-			0.445,
-			0.297,
-			0.259
+			0.432,
+			0.312,
+			0.256
 		]
 	},
 	"methods": {
-		"ko": 0.399,
-		"submission": 0.129,
-		"decision": 0.472
+		"ko": 0.4,
+		"submission": 0.14,
+		"decision": 0.46
 	},
-	"fights_per_pair": 60,
+	"fights_per_pair": 40,
 	"made": {
-		"commit": "unknown",
-		"date": "2026-12-26",
+		"commit": "4dc3ecd",
+		"date": "2027-01-01",
 		"seed": 1
 	}
 }
