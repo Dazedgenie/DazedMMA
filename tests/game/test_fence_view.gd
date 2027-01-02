@@ -22,6 +22,7 @@ func _clinch(red_at: Vector2, blue_at: Vector2) -> Array:
 	sim.fighters[1].pos = blue_at
 	sim.set_grips([0, 1])
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child_autofree(view)
 	view.watch(FightDriver.new(sim))
 	_settle(view)

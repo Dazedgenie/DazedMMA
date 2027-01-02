@@ -3,7 +3,7 @@
 	"id": "boxer",
 	"name": "Boxer",
 	"template": null,
-	"frame": { "height_cm": 175, "reach_cm": 178, "build": "stocky" },
+	"frame": { "height_cm": 175, "reach_cm": 178, "build": "stocky", "adult_kg": 82.5 },
 	"home": "mexico",
 	"stance": "orthodox",
 	"stats": { "boxing": 65, "power": 60, "chin": 60, "footwork": 50, "striking_defense": 50, "submissions": 35, "submission_defense": 60, "takedown_defense": 70, "cage_cutting": 65 },

@@ -19,6 +19,7 @@ func _ground(where: String, top: int = 0) -> Array:
 	sim.fighters[0].pos = Vector2(0.3, 0.6)
 	sim.fighters[1].pos = Vector2(-0.1, 0.4)
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child_autofree(view)
 	view.watch(FightDriver.new(sim))
 	_frames(view, 3, 1.0)

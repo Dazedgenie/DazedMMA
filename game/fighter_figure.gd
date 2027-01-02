@@ -419,9 +419,13 @@ func hide_overhead() -> void:
 ## (and the pieces stay) if the body can't be loaded.
 ##
 ## With his fighter@1 `profile` (D364) he's drawn as that man: his height (the whole figure scaled, pieces and body),
-## his build and reach (FighterLook.sizes) and his look (FighterLook.for_profile: skin, hair, beard).
-func use_body(path: String, profile: Dictionary = {}) -> bool:
-	var sizes: Dictionary = FighterLook.sizes(profile) if not profile.is_empty() else {}
+## his build and reach (FighterLook.sizes) and his look (FighterLook.for_profile: skin, hair, beard). In place of the
+## usual body he gets the one for his build (D631, D633, FighterLook.body_for), unless `usual` keeps him on it.
+func use_body(path: String, profile: Dictionary = {}, usual: bool = false) -> bool:
+	var build: String = FighterLook.body_for(profile) if path == SkinnedBody.TRIPO_BODY and not usual else ""
+	var sizes: Dictionary = FighterLook.sizes(profile, build) if not profile.is_empty() else {}
+	if build != "":
+		path = SkinnedBody.BODIES[build]
 	scale = Vector3.ONE * float(sizes.get("height", 1.0))
 	var skinned := SkinnedBody.new()
 	add_child(skinned)

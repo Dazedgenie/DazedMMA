@@ -13,6 +13,13 @@ extends Node3D
 ## The first body (Kyle's, made in Tripo with its Mixamo skeleton preset, 2026-10-31): imported with the game, since
 ## the fight screen draws both fighters with it (D285).
 const TRIPO_BODY := "res://game/bodies/tripo_fighter.glb"
+## Each body a man can be drawn with (FighterLook.body_for): the first one, and the same body moulded to each of Kyle's
+## five drawings (D631, D633), so their skeleton, triangles and texture layout are the same and every mask below fits.
+const BODIES := {
+	"": TRIPO_BODY, "wire": "res://game/bodies/wire_fighter.glb", "spider": "res://game/bodies/spider_fighter.glb",
+	"tank": "res://game/bodies/tank_fighter.glb", "statue": "res://game/bodies/statue_fighter.glb",
+	"heavy": "res://game/bodies/heavy_fighter.glb",
+}
 ## Mixamo bone names (Godot turns "mixamorig:" into "mixamorig_") for the rig's joints.
 const PREFIX := "mixamorig_"
 ## [body bone, rig bone, share]: the trunk copies the rig's pelvis and chest; the lower spine is part way between.
@@ -27,6 +34,8 @@ const LIMBS := [
 ]
 
 var skeleton: Skeleton3D
+## The file it was loaded from ("" for a scene given to attach).
+var file: String = ""
 ## The bones' poses shown last frame and the easing time left (ease_over, settle).
 var _shown: Array[Transform3D] = []
 var _ease_left: float = 0.0
@@ -51,6 +60,7 @@ func _init() -> void:
 ## the rig's pelvis height (D285: today's figures are taller in the trunk than the body).
 func load_body(path: String, shoulder_height: float = 0.0) -> bool:
 	var scene: Node3D
+	file = path
 	if ResourceLoader.exists(path, "PackedScene"):  # Imported with the game (exports with it).
 		var packed: PackedScene = load(path)
 		scene = packed.instantiate()
@@ -158,8 +168,10 @@ const BODY_SKIN := Color(0.745, 0.525, 0.384)
 const BODY_HAIR := Color(0.21, 0.17, 0.14)
 ## How much of the hair's colour a buzzed head keeps over the scalp's (a shaved head keeps none).
 const BUZZED_HAIR: float = 0.55
-## How far the hair's shell sinks toward the scalp (metres) for a buzzed or shaved head.
-const HAIR_SINK := { "short": 0.0, "buzzed": 0.014, "shaved": 0.022 }
+## How far the hair is pressed onto his skull for a buzzed or shaved head: the share of the body's "cropped" shape (D632;
+## a body without one, like the Heavy's, has his hair on the skull already).
+const CROPPED := { "short": 0.0, "buzzed": 0.85, "shaved": 1.0 }
+const CROPPED_SHAPE := "cropped"
 ## How much of the texture's own skin colour (its blush, lips and shadows) a new skin tone keeps against an even tone
 ## shaded as the texture is.
 const SKIN_DETAIL: float = 0.65
@@ -189,7 +201,9 @@ func set_look(colour: Color, look: Dictionary) -> void:
 		tinted.set_shader_parameter("hair", FighterLook.hair_colour(look) if has_look else BODY_HAIR)
 		var style: String = String(look.get("hair_style", "short"))
 		tinted.set_shader_parameter("hair_kept", 1.0 if style == "short" else (BUZZED_HAIR if style == "buzzed" else 0.0))
-		tinted.set_shader_parameter("hair_sink", HAIR_SINK.get(style, 0.0) / maxf(mesh.global_basis.get_scale().y, 0.001))
+		var shape: int = mesh.find_blend_shape_by_name(CROPPED_SHAPE)
+		if shape >= 0:
+			mesh.set_blend_shape_value(shape, CROPPED.get(style, 0.0))
 		tinted.set_shader_parameter("beard", float(FighterLook.BEARD_SHADE.get(String(look.get("beard", "none")), 0.0)))
 		mesh.material_override = tinted
 
@@ -318,7 +332,6 @@ uniform vec4 body_hair : source_color = vec4(0.21, 0.17, 0.14, 1.0);
 uniform float skin_detail = 0.5;
 uniform float hair_kept = 1.0;
 uniform float beard = 0.0;
-uniform float hair_sink = 0.0;
 uniform sampler2D clothes : hint_default_black, filter_linear_mipmap;
 uniform bool has_clothes = false;
 uniform vec4 shirt_white : source_color = vec4(0.86, 0.86, 0.84, 1.0);
@@ -343,10 +356,6 @@ uniform vec4 blood : source_color = vec4(0.42, 0.02, 0.03, 1.0);
 uniform vec3 flushed = vec3(1.08, 0.84, 0.8);
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void vertex() {
-	// A buzzed or shaved head: the hair's shell sinks in toward the scalp.
-	if (has_regions && hair_sink > 0.0) {
-		VERTEX -= NORMAL * hair_sink * textureLod(regions, UV, 0.0).r;
-	}
 	// A swollen eye (D377) puffs out round it.
 	if (has_damage) {
 		vec4 z = textureLod(damage_zones, UV, 0.0);

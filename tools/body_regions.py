@@ -77,7 +77,9 @@ def classify(p, colour, hand):
     dark = value < 0.38
     head = y > 0.875
     brows = head & dark & (x > 0.04) & (y > 0.932) & (y < 0.946) & (np.abs(z) > 0.006)
-    hair = head & dark & ((y > 0.945) | ((x < 0.0) & (y > 0.885)) | ((np.abs(z) > 0.045) & (y > 0.925) & (x < 0.035))) & ~brows
+    sides = (np.abs(z) > 0.033) & (y > 0.912) & (x < 0.035)  # Down in front of the ears too: his sideburns (D631).
+    hair = head & dark & ((y > 0.945) | ((x < 0.0) & (y > 0.885)) | sides) & ~brows
+    hair |= (y > 0.965) & (value < 0.55)  # The painted shine on his fringe is hair as well (D631).
     lips = (y > 0.878) & (y < 0.889) & (np.abs(z) < 0.022) & (x > 0.05)
     beard = ((y > 0.85) & ~dark & (x > -0.012) & (np.abs(z) < 0.058) & ~lips).astype(float)
     beard *= np.clip((0.907 - y) / 0.01, 0, 1) * np.clip((y - 0.855) / 0.012, 0, 1)

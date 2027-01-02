@@ -15,6 +15,7 @@ func _check_lock(owner: int, lead: float) -> void:
 		sim.fighters[i].clear_action()
 		sim.fighters[i].pos = Vector2(-0.4 if i == 0 else 0.4, 0)
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child_autofree(view)
 	view.watch(FightDriver.new(sim))
 	view.figures[0].lead = lead
@@ -39,6 +40,7 @@ func test_swimming_between_grips_keeps_heads_and_forearms_clear() -> void:
 		var sim := FightSim.new(3, FighterLibrary.load_dir().make_pair("wrestler", "bjj"), ActionLibrary.load_dir())
 		sim.apply_transition(0, "clinch_entry")
 		var view := ArenaView.new()
+		view.usual_body = true
 		add_child_autofree(view)
 		view.watch(FightDriver.new(sim))
 		view.figures[0].lead = lead

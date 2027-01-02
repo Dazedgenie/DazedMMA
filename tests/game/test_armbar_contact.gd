@@ -16,6 +16,7 @@ func _check_armbar(attacker: int) -> void:
 		sim.fighters[i].clear_action()
 		sim.fighters[i].pos = Vector2(-0.4 if i == 0 else 0.4, 0)
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child_autofree(view)
 	view.watch(FightDriver.new(sim))
 	for frame in 30:
