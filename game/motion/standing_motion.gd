@@ -369,7 +369,7 @@ func _play(body: SkinnedBody, out: Dictionary, stand: Transform3D, m: Dictionary
 			if not bool(m.get("missed", false)):  # It stays on him a moment before it comes back.
 				short = target - Vector3(back[what])
 		var by: Vector3 = short - toward * step * lean - Vector3.UP * rise
-		if cut.has("arm") and by.dot(toward) < 0.0:  # Pulled short for a man too close: less and less of it as it comes home, or his hand would end up behind his head.
+		if what.begins_with("wrist") and by.dot(toward) < 0.0:  # Pulled short for a man too close: less and less of it as it comes home, or his hand would end up behind his head. An elbow keeps all of it: its hand is folded back anyway.
 			by *= homing
 		reach.by = by * float(m.near)
 		reach.near = m.near
