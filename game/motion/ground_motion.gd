@@ -58,7 +58,23 @@ const SUBS := {
 	"arm_triangle_mount": {"move": "side_hold", "loose": 0.5, "tight": 3.0, "by": 0, "bottom": 1},
 	"ankle_lock": {"move": "ankle_lock", "loose": 0.3, "tight": 2.7, "by": 0},
 	"kneebar": {"move": "kneebar", "loose": 0.3, "tight": 2.7, "by": 0},
+	# Nobody recorded these (D621): the nearest recording to each, with his arms, and what makes it that hold, put on it
+	# (`made`, _make). `turned`: the ground frame is this far from a standing one's middle, his head the way he fell back.
+	"guillotine": {"move": "sprawl", "loose": 0.78, "tight": 0.92, "by": 0, "made": "guillotine"},
+	"guillotine_guard": {"move": "ground_punches", "loose": 3.1, "tight": 3.7, "by": 1, "bottom": 1, "turned": 0.34, "made": "guillotine"},
+	"heel_hook": {"move": "ankle_lock", "loose": 0.3, "tight": 2.3, "by": 0, "made": "heel_hook"},
+	"armbar": {"move": "triangle", "loose": 1.15, "tight": 1.45, "by": 0, "bottom": 0, "made": "armbar"},
 }
+## The guillotine: where the other man's head is held, from the middle of his shoulders in his chest's frame, and how
+## much further he arches back (degrees) as it tightens.
+const HEAD_HELD := Vector3(0.12, -0.2, -0.2)
+const ARCHES: float = 16.0
+## The heel hook, all the way on: how far he turns over the heel, and the other man away from it (degrees).
+const HEEL_TURNS: float = 30.0
+const ROLLS_AWAY: float = 34.0
+## The armbar from underneath: how far round he's turned under the arm (degrees), and how far past his hips the wrist is
+## pulled (metres).
+const UNDER_ARM: float = -68.0
 ## The moves where the man on top is beside the other, on the recording's own side: turned over for the other (`far`).
 const SIDED: Array[String] = ["guard_pass", "armbar"]
 ## The same, recorded with him on the other side.
@@ -372,17 +388,22 @@ static func pose_sub(bodies: Array[SkinnedBody], s: Dictionary, danger: float, c
 	var move: MotionMove = MotionMove.named(s.move)
 	var grown: float = move.grown(bodies)
 	var by: int = s.by
-	var flipped: bool = _turned_over(s.move, far)
+	var flipped: bool = _turned_over(s.move, far) and not s.has("made")
 	var time: float = lerpf(s.loose, s.tight, clampf(danger / 100.0, 0.0, 1.0))
 	if tap < 0.0:
 		time += sin(clock * SUB_ROCK_SPEED) * SUB_ROCK
 	var stand: Transform3D
+	if s.has("turned"):
+		frame = frame * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, s.turned))
 	if s.has("bottom"):
 		stand = room(move, s.bottom, s.loose, frame, grown, flipped)
 	else:
 		var way: Basis = frame.basis.orthonormalized()
 		stand = Transform3D(way, frame.origin - way * (PairMotion._hips(move, 0, s.loose) + PairMotion._hips(move, 1, s.loose)) * grown / 2.0)
 	var men: Array[Dictionary] = both(move, by, time, stand, grown, flipped)
+	if s.has("made"):
+		_make(bodies, men, s.made, clampf(danger / 100.0, 0.0, 1.0), tap)
+		return
 	for i in 2:
 		bodies[i].follow_joints(men[i])
 	if String(s.move) == "armbar":  # Both his hands on the wrist he's pulling.
@@ -399,6 +420,101 @@ static func pose_sub(bodies: Array[SkinnedBody], s: Dictionary, danger: float, c
 		var at: Vector3 = Vector3(men[1]["shoulder_" + side]).lerp(hip, 0.6) + Vector3(out.x, 0.0, out.z).normalized() * 0.34
 		at.y = 0.05 + SubmissionPair.TAP_LIFT * 1.6 * absf(sin(tap * SubmissionPair.TAP_HZ * PI))
 		_reach(bodies[1], men[1], side, at, out + Vector3.UP)
+
+
+## A submission nobody recorded (D621), made out of the two in `men` (the man with the hold first): `deep` 0 to 1 how
+## tight it is, `tap` as pose_sub.
+static func _make(bodies: Array[SkinnedBody], men: Array[Dictionary], hold: String, deep: float, tap: float) -> void:
+	match hold:
+		"guillotine":
+			_lean(men[0], -ARCHES * deep, 0.3)
+			_head_under(bodies, men)
+		"heel_hook":
+			_roll_over(men[0], -HEEL_TURNS * deep)
+			_roll_over(men[1], ROLLS_AWAY * deep)
+		"armbar":
+			men[0] = _spun(men[0], men[0].pelvis_at, deg_to_rad(UNDER_ARM))
+	part_heads(bodies, men)
+	if hold == "armbar":  # One leg over the back of his neck, the other across his back, both squeezing down.
+		var over: Vector3 = -Basis(men[1].chest).x * 0.24
+		_leg(bodies[0], men[0], "r", ClinchMotion.point(bodies[1], men[1], "nape", Vector3.ZERO) + over + Vector3.UP * 0.1, Vector3.UP)
+		_leg(bodies[0], men[0], "l", ClinchMotion.point(bodies[1], men[1], "back", Vector3.ZERO) + over + Vector3.UP * 0.1, Vector3.UP)
+	for i in 2:
+		bodies[i].follow_joints(men[i])
+	var chest: Basis = men[0].chest
+	var taps: String = "l"
+	var tapped: Vector3 = ClinchMotion.point(bodies[0], men[0], "waist_r", Vector3(0.04, 0.0, 0.0))
+	match hold:
+		"guillotine":  # His right forearm under the chin, his left hand on his own wrist, pulling up.
+			var chin: Vector3 = ClinchMotion.point(bodies[1], men[1], "chin", Vector3.ZERO)
+			var wrist: Vector3 = chin + chest * Vector3(-0.08, -0.03, -0.01)
+			_reach(bodies[0], men[0], "r", wrist, chest * Vector3(1.0, -0.3, -0.5))
+			_reach(bodies[0], men[0], "l", wrist + chest * Vector3(-0.03, -0.07, 0.0), chest * Vector3(-1.0, -0.6, 0.0))
+			var fore: Vector3 = (bodies[0].joint_at("RightForeArm") + bodies[0].joint_at("RightHand")) / 2.0
+			if tap < 0.0:
+				_reach(bodies[1], men[1], "l", ClinchMotion.point(bodies[0], men[0], "waist_r", Vector3.ZERO), Basis(men[1].chest) * Vector3(-1.0, -0.4, 0.0))
+			_reach(bodies[1], men[1], "r", fore + Vector3.DOWN * 0.05, Basis(men[1].chest) * Vector3(1.0, -0.5, 0.0))
+		"heel_hook":  # The heel in the crook of his right elbow, his hands clasped.
+			var heel: Vector3 = _ankle_held(bodies, men)
+			_reach(bodies[0], men[0], "r", heel + chest * Vector3(-0.08, -0.06, 0.0), chest * Vector3(1.0, -0.8, 0.2))
+			_reach(bodies[0], men[0], "l", heel + chest * Vector3(-0.1, -0.02, -0.03), chest * Vector3(-1.0, -0.6, 0.0))
+			tapped = Vector3(men[1].shoulder_l).lerp(men[1].pelvis_at, 0.4) + Basis(men[1].chest) * Vector3(-0.34, 0.0, 0.0)
+			tapped.y = 0.05
+		"armbar":  # Both hands on the wrist, the arm pulled straight across his hips.
+			var at: Vector3 = Vector3(men[0].pelvis_at) + Basis(men[0].pelvis) * Vector3(0.0, 0.12, -0.16)
+			var long: Vector3 = (at - bodies[1].joint_at("RightArm")).normalized()
+			var arm: float = float(bodies[1].measure().upper_arm) + float(bodies[1].measure().forearm)
+			var held: Vector3 = bodies[1].joint_at("RightArm") + long * arm * lerpf(0.86, 0.99, deep)
+			_reach(bodies[1], men[1], "r", held, Basis(men[1].chest) * Vector3(1.0, -0.4, 0.2))
+			for side: String in ["l", "r"]:
+				_reach(bodies[0], men[0], side, held + chest * Vector3(-0.04 if side == "l" else 0.04, 0.0, 0.03), chest * Vector3(-1.0 if side == "l" else 1.0, -0.6, 0.0))
+	if tap >= 0.0:
+		tapped += Vector3.UP * SubmissionPair.TAP_LIFT * absf(sin(tap * SubmissionPair.TAP_HZ * PI))
+		_reach(bodies[1], men[1], taps, tapped, Basis(men[1].chest) * Vector3(-1.0, 0.0, 0.0) + Vector3.UP * 0.3)
+
+
+## Brings the second man's head under the first's right arm: he's folded until it's low enough, then moved under it.
+static func _head_under(bodies: Array[SkinnedBody], men: Array[Dictionary]) -> void:
+	for i in 2:
+		bodies[i].pose_trunk(men[i])
+	var held: Vector3 = (bodies[0].joint_at("LeftArm") + bodies[0].joint_at("RightArm")) / 2.0 + Basis(men[0].chest) * HEAD_HELD
+	for again in 20:
+		var high: float = point(bodies[1], men[1], "head").y - held.y
+		if absf(high) < 0.02:
+			break
+		_lean(men[1], clampf(high * 60.0, -4.0, 4.0), 0.3)
+		bodies[1].pose_trunk(men[1])
+	PairMotion._shift(men[1], (held - point(bodies[1], men[1], "head")) * Vector3(1, 0, 1))
+
+
+## Puts a man's ankle at a place, as far as his leg reaches, his knee bending toward `out`.
+static func _leg(body: SkinnedBody, p: Dictionary, side: String, at: Vector3, out: Vector3) -> void:
+	body.pose_trunk(p)
+	var hip: Vector3 = body.joint_at("LeftUpLeg" if side == "l" else "RightUpLeg")
+	var size: Dictionary = body.measure()
+	var long: float = clampf(hip.distance_to(at), 0.2, (float(size.thigh) + float(size.shin)) * 0.98)
+	var way: Vector3 = (at - hip).normalized()
+	var along: float = (float(size.thigh) * float(size.thigh) - float(size.shin) * float(size.shin) + long * long) / (2.0 * long)
+	var bend: Vector3 = (out - way * out.dot(way)).normalized()
+	var shin: Vector3 = (Vector3(p["ankle_" + side]) - Vector3(p["knee_" + side])).normalized()
+	p["hip_" + side] = hip
+	p["knee_" + side] = hip + way * along + bend * sqrt(maxf(0.0, float(size.thigh) * float(size.thigh) - along * along))
+	p["ankle_" + side] = hip + way * long
+	var now: Vector3 = (Vector3(p["ankle_" + side]) - Vector3(p["knee_" + side])).normalized()
+	p["foot_" + side] = Basis(Quaternion(shin, now)) * Basis(p["foot_" + side])
+
+
+## Rolls a man lying or sat down round his own length (degrees).
+static func _roll_over(p: Dictionary, degrees: float) -> void:
+	_tip(p, Basis(p.pelvis).y.normalized(), deg_to_rad(degrees), 0.6)
+
+
+## The other man's ankle nearest his chest.
+static func _ankle_held(bodies: Array[SkinnedBody], men: Array[Dictionary]) -> Vector3:
+	var chest: Vector3 = (bodies[0].joint_at("LeftArm") + bodies[0].joint_at("RightArm")) / 2.0
+	var left: Vector3 = bodies[1].joint_at("LeftFoot")
+	var right: Vector3 = bodies[1].joint_at("RightFoot")
+	return left if left.distance_to(chest) < right.distance_to(chest) else right
 
 
 ## Ground and pound: the recorded swing put on the trunk and the striking arm of the man on top from wherever he is,

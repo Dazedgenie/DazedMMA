@@ -1640,7 +1640,7 @@ func _pose_takedown(sim: FightSim, delta: float) -> bool:
 	TakedownPair.pose_along(_clinch_rigs[a], _clinch_rigs[1 - a], path, float(_takedown.x))
 	if _takedown.get("move", "") == "stand_up":
 		_pose_up_kick(sim, a)
-	if not _pose_recorded(sim, f, not is_same(path, _takedown.path)):
+	if not _pose_recorded(sim, f):
 		var riser: int = _recorded_riser(sim)
 		if riser >= 0 and not _takedown.has("up_from"):
 			_takedown.up_from = DownMotion.up_from(_takedown.move, figures[riser].body)
@@ -1665,15 +1665,15 @@ func _pose_takedown(sim: FightSim, delta: float) -> bool:
 	return true
 
 
-## The takedown from its recording (D612, PairMotion) where it has one: the attempt, the landing and the sprawl on it.
-## Returns false when the bodies take the rig's poses instead (one being `struck` is the rig's), easing from one to the other.
-func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
+## The takedown from its recording (D612, PairMotion) where it has one: the attempt, the landing, the sprawl on it and
+## being stopped (D620). Returns false when the bodies take the rig's poses instead, easing from one to the other.
+func _pose_recorded(sim: FightSim, f: FighterState) -> bool:
 	var r: Dictionary = _takedown.get("recorded", {})
 	var state: String = String(_takedown.state)
-	var draws: String = state if not r.is_empty() and not struck and state in ["attempt", "landing", "sprawl"] \
+	var draws: String = state if not r.is_empty() and state in ["attempt", "landing", "sprawl", "stopped"] \
 		and not bool(_takedown.get("scramble", false)) else ""
 	if draws != String(_takedown.get("drawn", "")):
-		if not (draws == "landing" and _takedown.get("drawn", "") == "attempt") or r.has("fall"):
+		if not (draws in ["landing", "stopped"] and _takedown.get("drawn", "") == "attempt") or r.has("fall"):
 			for figure in figures:
 				figure.body.ease_over(RECORDED_EASE)
 		_takedown.drawn = draws
@@ -1685,7 +1685,18 @@ func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
 		if not _takedown.has("sprawl_room"):
 			var z: Vector3 = Transform3D(r.room).basis.z
 			_takedown.sprawl_room = PairMotion.sprawl_room(sprawling, Basis(-Vector3.UP.cross(z), Vector3.UP, -z))
-		PairMotion.pose_sprawl(sprawling, SPRAWL_SECONDS - float(_takedown.left), _takedown.sprawl_room)
+		_takedown.sprawl_held = SPRAWL_SECONDS - float(_takedown.left)
+		PairMotion.pose_sprawl(sprawling, _takedown.sprawl_held, _takedown.sprawl_room)
+		return true
+	if draws == "stopped":
+		var ends: Array[Vector3] = []
+		if String(_takedown.where) != PositionLibrary.CLINCH:
+			ends.append_array([_stands_at(true).origin, _stands_at(false).origin])
+		var sprawled := {}
+		if String(_takedown.stop) == StuffPair.SPRAWLED and _takedown.has("sprawl_room"):
+			sprawled = {"room": _takedown.sprawl_room, "held": _takedown.sprawl_held}
+		PairMotion.pose_stopped(r, _bodies_for(by), String(_takedown.stop), float(_takedown.x) / float((_takedown.path as Array).size() - 1),
+			float(_takedown.get("tried", 0.0)), ends, sprawled, _strike_at_shooter(sim))
 		return true
 	var tried: float = 0.0
 	if draws == "attempt":
@@ -1701,7 +1712,7 @@ func _pose_recorded(sim: FightSim, f: FighterState, struck: bool) -> bool:
 				tried = 1.0 + done / total
 		_takedown.tried = tried
 	var landing: float = clampf(1.0 - float(_takedown.left) / float(_takedown.seconds), 0.0, 1.0) if draws == "landing" else -1.0
-	PairMotion.pose(r, _bodies_for(by), tried, landing, (_takedown.path as Array)[(_takedown.path as Array).size() - 1][1])
+	PairMotion.pose(r, _bodies_for(by), tried, landing, (_takedown.path as Array)[(_takedown.path as Array).size() - 1][1], _strike_at_shooter(sim))
 	return true
 
 
@@ -1779,6 +1790,10 @@ func _carry_takedown() -> void:
 		_takedown.start = [start[0], Transform3D(start[1]).translated(by)]
 	if _takedown.has("frame"):
 		_takedown.frame = Transform3D(_takedown.frame).translated(by)
+	var recorded: Dictionary = _takedown.get("recorded", {})
+	for room: String in ["room", "falls"]:
+		if recorded.has(room):
+			recorded[room] = Transform3D(recorded[room]).translated(by)
 
 
 # --- A takedown stopped (D600, D601) ---------------------------------------------------------------
@@ -1896,24 +1911,35 @@ func _leave_stopped(seconds: float) -> void:
 
 
 ## `path` with the strikes thrown during the shot laid over the keys around `x` (D601): a knee or a punch into the
-## man shooting, or at him while he's stuck. Only the double leg and the catch-kick, whose shooter is there to hit.
+## man shooting, or at him while he's stuck.
 func _struck_path(sim: FightSim, path: Array, x: float) -> Array:
-	if not String(_takedown.action) in ["double_leg", "catch_kick_single"] or String(_takedown.state) == "landing":
+	var hit: Dictionary = _strike_at_shooter(sim)
+	if hit.is_empty():
 		return path
-	var i: int = 1 - int(_takedown.by)
-	var f: FighterState = sim.fighters[i]
-	if not _strikes_from_here(f.action_id):
-		return path
-	var letter: String = figures[i].arm_letter(0 if FighterFigure.limb_for(f.action_id).begins_with("lead") else 1)
-	var man: String = "a" if i == int(_takedown.a) else "b"
-	var blend: Array = strike_blend(sim, f, driver.alpha())
-	if String(_takedown.get("stop", "")) == StuffPair.STRUCK:  # It has landed: his limb comes back as the man falls away from it.
-		blend = [2, smoothstep(0.0, 1.0, float(_takedown.time) / StuffPair.STRUCK_BACK)]
+	var man: String = "a" if 1 - int(_takedown.by) == int(_takedown.a) else "b"
 	var k: int = mini(floori(x), path.size() - 2)
 	var out: Array = path.duplicate()
 	for n: int in [k, k + 1]:
-		out[n] = [StuffPair.with_strike(path[n][0], man, f.action_id, letter, blend), path[n][1]]
+		out[n] = [StuffPair.with_strike(path[n][0], man, hit.action, hit.letter, [hit.stage, hit.share]), path[n][1]]
 	return out
+
+
+## The strike the other man is throwing at the one shooting, {action, letter, stage, share}, or {}. Only for the double
+## leg and the catch-kick, whose shooter is there to hit.
+func _strike_at_shooter(sim: FightSim) -> Dictionary:
+	if not String(_takedown.action) in ["double_leg", "catch_kick_single"] or String(_takedown.state) == "landing":
+		return {}
+	var i: int = 1 - int(_takedown.by)
+	var f: FighterState = sim.fighters[i]
+	if not _strikes_from_here(f.action_id):
+		return {}
+	var blend: Array = strike_blend(sim, f, driver.alpha())
+	if String(_takedown.get("stop", "")) == StuffPair.STRUCK:  # It has landed: his limb comes back as the man falls away from it.
+		blend = [2, smoothstep(0.0, 1.0, float(_takedown.time) / StuffPair.STRUCK_BACK)]
+	if blend.is_empty():
+		return {}
+	return {"action": f.action_id, "stage": int(blend[0]), "share": float(blend[1]),
+		"letter": figures[i].arm_letter(0 if FighterFigure.limb_for(f.action_id).begins_with("lead") else 1)}
 
 
 ## Starts a takedown when a man in the clinch the rig posed last frame begins one: its path from that pose. Or
