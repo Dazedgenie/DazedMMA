@@ -41,6 +41,7 @@ func test_the_foot_gets_to_his_head() -> void:
 				sim.now += 1
 			_play(view, 1)
 		var nearest: float = INF
+		var lifted: float = 0.0
 		for phase: String in ["telegraph", "windup", "active"]:
 			var ticks: int = sim.phase_ticks(sim.fighters[0], kick, phase)
 			for k in ticks * 3:
@@ -53,7 +54,11 @@ func test_the_foot_gets_to_his_head() -> void:
 				var head: Vector3 = view.figures[1].body.joint_at("Head")
 				for foot: String in ["LeftFoot", "RightFoot"]:
 					nearest = minf(nearest, view.figures[0].body.joint_at(foot).distance_to(head))
-		assert_lt(nearest, 0.35, "%s: his foot gets to the head" % kick)
+					if nearest > 0.3:
+						lifted = maxf(lifted, view.figures[0].body.joint_at(foot).y)
+		assert_lt(nearest, 0.25, "%s: his foot gets to the head" % kick)
+		if kick == "stomp":
+			assert_gt(lifted, 0.5, "A stomp lifts the foot first, then drops it")
 
 
 func _play(view: ArenaView, frames: int) -> void:

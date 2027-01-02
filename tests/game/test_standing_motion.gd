@@ -69,8 +69,8 @@ func test_every_move_has_its_recording_and_its_times_are_inside_it() -> void:
 func test_every_standing_strike_lands_on_its_target_from_either_stance() -> void:
 	for id: String in StandingMotion.MOVES:
 		var cut: Dictionary = StandingMotion.MOVES[id]
-		if not (cut.has("arm") or cut.has("leg")):
-			continue
+		if not (cut.has("arm") or cut.has("leg")) or ArenaView.ROUND_KICKS.has(id):
+			continue  # The kicks at a man who's down are measured on one (test_kick_when_down).
 		for lead: float in [-1.0, 1.0]:
 			var view: ArenaView = _thrown(id, "landed", lead)
 			var him: FighterFigure = view.figures[0]
@@ -181,3 +181,97 @@ func test_the_other_hand_stays_in_front_of_his_face_on_a_punch() -> void:
 			var guard: Vector3 = figure.body.joint_at("RightHand" if left else "LeftHand") - figure.body.joint_at("Head")
 			var ahead: Vector3 = figure.global_position.direction_to(view.figures[1].global_position)
 			assert_gt(guard.dot(ahead), 0.0, "%s, lead %d" % [id, int(lead)])
+
+
+func test_an_overhand_drops_by_the_hip_and_comes_over_the_top() -> void:
+	var low: float = INF
+	var high: float = -INF
+	var view: ArenaView = _view(3, "kicker", "boxer")
+	var him: FighterFigure = view.figures[0]
+	view.driver.normal_rate = 1.0
+	var sim: FightSim = view.driver.sim
+	for i in 2:
+		sim.fighters[i].clear_action()
+		sim.fighters[i].pos = Vector2(-0.6 if i == 0 else 0.6, 0.0)
+	for frame in 40:
+		view._process(FRAME)
+	var hand: String = ("Left" if him.arm_letter(1) == "l" else "Right")
+	sim.fighters[0].action_id = "overhand"
+	for phase: String in ["telegraph", "windup"]:
+		var ticks: int = sim.phase_ticks(sim.fighters[0], "overhand", phase)
+		sim.fighters[0].phase = phase
+		for tick in ticks:
+			sim.fighters[0].phase_ticks_left = ticks - tick
+			for frame in 6:
+				view.driver._budget = float(frame) / 6.0
+				view._process(FRAME)
+				var off: float = him.body.joint_at(hand + "Hand").y - him.body.joint_at(hand + "Arm").y
+				if off < low:
+					low = off
+					high = -INF
+				high = maxf(high, off)
+	assert_lt(low, -0.2, "It drops well under his shoulder first")
+	assert_gt(high, 0.1, "Then it comes over, higher than his shoulder")
+
+
+func test_a_punch_at_a_slipping_man_goes_past_his_head_and_not_through_it() -> void:
+	for punch: String in ["jab", "cross"]:
+		var view: ArenaView = _view(3, "boxer", "boxer")
+		var him: FighterFigure = view.figures[0]
+		view.driver.normal_rate = 1.0
+		var sim: FightSim = view.driver.sim
+		for i in 2:
+			sim.fighters[i].clear_action()
+			sim.fighters[i].pos = Vector2(-0.8 if i == 0 else 0.8, 0.0)
+		for frame in 40:
+			view._process(FRAME)
+		var side: String = "Left" if him.arm_letter(0 if punch == "jab" else 1) == "l" else "Right"
+		var nearest: float = INF
+		for phase: String in ["telegraph", "windup", "active"]:
+			var ticks: int = sim.phase_ticks(sim.fighters[0], punch, phase)
+			for tick in ticks:
+				sim.fighters[0].action_id = punch
+				sim.fighters[0].phase = phase
+				sim.fighters[0].phase_ticks_left = ticks - tick
+				if phase != "telegraph":
+					sim.fighters[1].action_id = "slip"
+					sim.fighters[1].phase = "active"
+					sim.fighters[1].phase_ticks_left = 1
+				if phase == "active":
+					him.show_outcome(punch, "missed")
+				for frame in 6:
+					view.driver._budget = float(frame) / 6.0
+					view._process(FRAME)
+					var skull: Vector3 = view.figures[1].body.joint_at("Head") + Vector3.UP * 0.06
+					var on: Vector3 = Geometry3D.get_closest_point_to_segment(skull, him.body.joint_at(side + "ForeArm"), him.body.joint_at(side + "Hand"))
+					nearest = minf(nearest, on.distance_to(skull))
+		assert_gt(nearest, 0.12, punch + " stays out of his head all the way")
+
+
+func test_a_kick_keeps_the_bend_its_ankle_was_recorded_with() -> void:
+	for kick: String in ["body_kick", "head_kick", "teep"]:
+		var view: ArenaView = _thrown(kick, "landed", -1.0)
+		var body: SkinnedBody = view.figures[0].body
+		var shin: Vector3 = body.joint_at("RightFoot") - body.joint_at("RightLeg")
+		var toes: Vector3 = body.joint_at("RightToeBase") - body.joint_at("RightFoot")
+		var bend: float = rad_to_deg(shin.angle_to(toes))
+		assert_lt(bend, 110.0 if kick == "teep" else 60.0, "%s: his foot carries on from the shin" % kick)
+
+
+func test_his_toes_and_front_foot_stand_on_the_canvas_in_his_stance() -> void:
+	var view: ArenaView = _view(3, "kicker", "boxer")
+	var sim: FightSim = view.driver.sim
+	view.driver.held = true
+	for i in 2:
+		sim.fighters[i].clear_action()
+	for frame in 120:
+		view._process(FRAME)
+		if frame < 30:
+			continue
+		for figure: FighterFigure in view.figures:
+			var body: SkinnedBody = figure.body
+			for side: String in ["Left", "Right"]:
+				assert_between(body.joint_at(side + "ToeBase").y, -0.01, 0.1, "The ball of his foot is on it")
+			var front: String = "Left" if figure.arm_letter(0) == "l" else "Right"
+			var lifted: float = body.joint_at(front + "Foot").y - body.rest_of(front + "Foot").origin.y
+			assert_lt(lifted, 0.07, "His front heel stays near it")

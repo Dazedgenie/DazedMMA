@@ -1720,6 +1720,44 @@ position, with the movement between made from the nearest recording.
 and `tools/hold_preview.gd -- --only=guillotine` (or `armbar_guard`, `heel_hook`) the holds, loose, tight and tapping.
 `--old` draws the older ones. Tests: `tests/game/test_scramble_motion.gd`, `tests/game/test_stuff_view.gd`.
 
+## What Kyle sent back (D627–D629)
+
+Kyle went through the new animations on the tracker page on 2027-01-02, approved 30 and sent 14 back. What changed, and
+where the numbers are:
+
+**Kicks** (D627, `SkinnedBody.follow_joints`, `StandingMotion._kick`). Moving the shin so that a kick lands on the man
+turned the ankle and the knee with it, so the foot hung at an angle no ankle makes. The kicking leg now keeps the bend
+its ankle was recorded with and its kneecap faces the way the toes do. The teep is thrown from further off (`gap` 1.32)
+and its ankle goes under the aim (`below`), so the sole lands on the belly. The arm that swings down beside the leg stays
+`ARM_OFF_THIGH` (0.28 m) off the middle of the thigh.
+
+**Strikes** (D628).
+- *Overhand:* `path` in `MOVES` takes the fist down by the hip, out wide and over the top before the recorded landing.
+  Each point is how far into the move, then out, up and ahead of the shoulder. A miss sails over his head (`over`).
+- *Lean back:* his chest goes back from the waist (`add.lean` 0.62), his weight on the back foot and his chin up.
+- *Soccer kick:* thrown from where it reaches, and it swings on `through` him; the head of the man on the floor turns
+  with it (`DownMotion.KICKED`).
+- *Stomp:* `path` lifts the knee and foot first, then the foot comes down `flat` on him.
+- *Missed jab or cross:* when the other man is slipping, the punch goes where his head isn't from the start, not through
+  it (`MISS_BESIDE`, `MISS_WIDER`, `MISS_ON`).
+- *Hammerfist:* `GroundMotion._chop`. The fist goes up over his shoulder and comes straight down.
+- *From the bottom:* the man on top comes down on to it (`pulls`) and the man underneath sits up no further than `sits`;
+  his other arm comes up with his shoulders instead of ending round his own neck. For the elbow that hand holds the back
+  of the other man's head.
+- *Getting up at the fence:* `DownMotion._by_the_fence`, used within `FENCE_NEAR` of it. His back slides up the wire, his
+  hands push on it beside him and his feet walk in under him. The `FENCE_*` numbers are sat, then stood.
+
+**Feet and stance** (D629).
+- The recorded men hop. In a stance a foot now has to go `STAYS_DOWN` (0.3 m) up to leave the canvas, which only a kick
+  does, and a man standing where he is lets his body move `LOOSER_STILL` more before he shuffles a foot.
+- The front foot stands nearly flat (`FootPlant.FRONT_HEEL`, `FRONT_HEEL_STEPPING`). Only the back one is up on its ball,
+  and its toes stay on the canvas (`SkinnedBody._bend_toes`).
+- The shadow starts at his feet (`shadow_bias` in `game/local_venue.gd`); the gap under them made him look off the floor.
+- `bladed` in `STANCES` is how many degrees further side on he stands than the recorded man: 22 for the kicker, 18 for
+  the outside fighter. His eyes stay on the other man.
+
+Tests: `test_standing_motion.gd`, `test_kick_when_down.gd`, `test_ground_strikes.gd`, `test_down_motion.gd`.
+
 ## Review and verification
 
 The side-control arm triangle sprawls alongside the defender, with the hands closing at the neck and nape. In the guard triangle the controlling hand stays beside the nape during the squeeze. Submission-view tests sample the approximate skull center and controlling segments throughout tightening in both corners, and check that the hands can meet in the arm triangle.

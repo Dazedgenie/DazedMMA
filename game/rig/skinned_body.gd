@@ -565,7 +565,12 @@ func follow_joints(pose: Dictionary, only: Array[String] = []) -> void:
 			# A nearly straight leg's knee barely leaves the line from hip to ankle, so which way it bends would swing
 			# about from frame to frame (sunk to his feet, his legs bend more than the driver's): knees bend forward,
 			# so they lean that way unless the driver's knee points somewhere clearly (D395).
-			bend += Basis(pose.pelvis) * Vector3.FORWARD * KNEE_FORWARD
+			var ahead: Vector3 = Basis(pose.pelvis) * Vector3.FORWARD
+			if pose.has("kick_" + side):  # A kicking leg's knee points where its foot does, whichever way his hips have turned (D627).
+				var kick: Dictionary = pose["kick_" + side]
+				var was: Vector3 = Vector3(kick.ankle) - Vector3(kick.hip)
+				ahead = ahead.slerp(Basis(Quaternion(was.normalized(), (end_at - root).normalized())) * Vector3(kick.front), kick.share)
+			bend += ahead * KNEE_FORWARD
 		elif pose.has("shoulders_at"):
 			# The same for the pieces' nearly straight arm (a punch at full stretch, from the feet, the clinch or the
 			# ground): elbows hang down and out, so it leans that way instead of turning over from one frame to the next
@@ -590,7 +595,23 @@ func follow_joints(pose: Dictionary, only: Array[String] = []) -> void:
 			end_turn = fore * Transform3D(_rest_world[lower]).basis.orthonormalized().inverse()
 		else:  # The foot copies the driver's foot.
 			end_turn = pose["foot_" + side]
+			if pose.has("kick_" + side):  # And its ankle bends as it did in the recording, however the shin has been moved to land (D627).
+				var kick: Dictionary = pose["kick_" + side]
+				end_turn = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3(kick.shin), (tip - middle).normalized()), kick.share)) * end_turn
 		_set_world(end, Transform3D(end_turn * Transform3D(_rest_world[end]).basis, tip), to_skeleton)
+		if not arm:
+			_bend_toes(side, end_turn, to_skeleton)
+
+
+## With his heel up and the ball of his foot on the canvas, his toes stay flat on it instead of going through (D629).
+func _bend_toes(side: String, foot: Basis, to_skeleton: Transform3D) -> void:
+	var toe: String = ("Left" if side == "l" else "Right") + "ToeBase"
+	var ball: Vector3 = _anchored(toe)
+	var ahead: Vector3 = foot * Vector3.FORWARD
+	var on: float = smoothstep(TOES_OFF, 0.0, ball.y - _at(toe).y) if ahead.y < 0.0 and foot.y.y > 0.3 else 0.0
+	var flat := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z))
+	var turn := Basis(Quaternion(foot.orthonormalized()).slerp(Quaternion(flat), on))
+	_set_world(toe, Transform3D(turn * Transform3D(_rest_world[toe]).basis, ball), to_skeleton)
 
 
 ## The trunk: each bone turned as the driver's bone is turned from standing, the hips at `pelvis_at`.
@@ -620,6 +641,8 @@ const LEG_REACH: float = 0.985
 const SINK_MAX: float = 0.2
 ## How hard (metres) a knee leans forward of his hips when the driver's knee hardly says which way it bends.
 const KNEE_FORWARD: float = 0.08
+## The toes of a foot this far (metres) off the canvas are straight again.
+const TOES_OFF: float = 0.05
 ## How hard (metres) an elbow leans down and out when the driver's elbow hardly says which way it bends (D396).
 const ELBOW_DOWN: float = 0.04
 
@@ -755,6 +778,10 @@ func keep_out() -> void:
 	_remember_shown()
 
 
+## Seconds a strike held off a guard takes to come away from it.
+const GUARD_EASE: float = 0.07
+
+
 ## The body's actual reach and bend can differ from the driver's aim. If either visible
 ## segment crosses a guard, keep the elbow/knee and tip on the striking side of it.
 func clear_strike_from_guard(other: SkinnedBody, side: String, arm: bool, toward: Vector3, touching: bool = false) -> void:
@@ -815,6 +842,8 @@ func clear_strike_from_guard(other: SkinnedBody, side: String, arm: bool, toward
 	_aim_bone(upper, lower, root, bent, bend, arm, pose)
 	_aim_bone(lower, end, bent, chain[1], bend, arm, pose)
 	_set_world(end, Transform3D(turn, chain[1]), pose)
+	if not touching:  # It comes off the guard as smoothly as it was held off it, not in one frame (D628).
+		_ease_left = maxf(_ease_left, GUARD_EASE)
 	_remember_shown()
 
 
