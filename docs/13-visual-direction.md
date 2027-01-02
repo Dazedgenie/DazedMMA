@@ -1740,7 +1740,8 @@ and its ankle goes under the aim (`below`), so the sole lands on the belly. The 
   with it (`DownMotion.KICKED`).
 - *Stomp:* `path` lifts the knee and foot first, then the foot comes down `flat` on him.
 - *Missed jab or cross:* when the other man is slipping, the punch goes where his head isn't from the start, not through
-  it (`MISS_BESIDE`, `MISS_WIDER`, `MISS_ON`).
+  it (`MISS_BESIDE`, `MISS_WIDER`, `MISS_ON`), and carries on once his forearm is clear of the head and the guard
+  (`FighterFigure.PAST_HEAD`, `PAST_GUARD`).
 - *Hammerfist:* `GroundMotion._chop`. The fist goes up over his shoulder and comes straight down.
 - *From the bottom:* the man on top comes down on to it (`pulls`) and the man underneath sits up no further than `sits`;
   his other arm comes up with his shoulders instead of ending round his own neck. For the elbow that hand holds the back
