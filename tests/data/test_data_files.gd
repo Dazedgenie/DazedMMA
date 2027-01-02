@@ -235,6 +235,10 @@ func test_values_come_from_the_allowed_lists() -> void:
 			problems.append("action '%s': strike.into_shots (true or false, D182) is for a close strike that meets a shot from mid range" % id)
 		if action.get("clinch") is Dictionary and action.clinch.has("into_strikes") and (not action.clinch.into_strikes is bool or not action.ranges.has("pocket")):
 			problems.append("action '%s': clinch.into_strikes (true or false, D574) is for a tie-up that steps into a strike from mid range" % id)
+		if action.get("strike") is Dictionary and action.strike.has("open_stance"):
+			var open: Variant = action.strike.open_stance
+			if not open is float or absf(open) > 0.2 or not action.positions.has("standing"):
+				problems.append("action '%s': strike.open_stance is a standing strike's change to its odds against the opposite stance (D590), -0.2 to 0.2" % id)
 		if action.get("strike") is Dictionary and action.strike.has("through_cover"):
 			var through: Variant = action.strike.through_cover
 			if not through is float or through <= 0.0 or through > 1.0:

@@ -55,6 +55,7 @@ var _name: LineEdit
 var _nickname: LineEdit
 var _hometown: OptionButton
 var _stance: OptionButton
+var _stance_note: Label
 ## His look (D364, Kyle: "You pick for your own fighter"): a swatch for each skin tone, and his hair colour, hair and beard.
 var _skin: Array[Button] = []
 var _skin_picked: int = 2
@@ -147,6 +148,9 @@ func _init(p_names: NameLibrary = null, p_backgrounds: BackgroundLibrary = null)
 		_stance.add_item(entry[0])
 	_stance.item_selected.connect(func(_i: int) -> void: _refresh())
 	who_box.add_child(_stance)
+	_stance_note = FightNightCard._label(14, DIM)
+	_stance_note.text = "An edge against right-handers. It's one of his gifts."
+	who_box.add_child(_stance_note)
 	_caption(who_box, "His look")
 	var skins := HBoxContainer.new()
 	skins.add_theme_constant_override("separation", 6)
@@ -411,6 +415,7 @@ func set_field(field: String, value: String) -> void:
 
 
 func _refresh() -> void:
+	_stance_note.visible = String(STANCES[maxi(_stance.selected, 0)][1]) == "southpaw"
 	_show_preview()
 	_coach_about.text = "%s %s" % [Coach.background_about(coach_background_id()), Coach.specialty_does(coach_specialty_id())]
 	_start.text = "Play his childhood" if play_childhood() else "Start career"

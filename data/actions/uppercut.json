@@ -10,7 +10,7 @@
 	"flags_self": [
 		{ "flag": "HANDS_LOW", "from": "windup", "to": "active" }
 	],
-	"strike": { "target": "head", "base_damage": 7 },
+	"strike": { "target": "head", "base_damage": 7, "open_stance": 0.03 },
 	"stats": { "offense": ["boxing", "power"], "defense": ["striking_defense"] },
 	"opportunities": [
 		{ "opponent_flag": "HEAD_LOW", "success_bonus": 0.25, "damage_multiplier": 1.4, "stops": true },

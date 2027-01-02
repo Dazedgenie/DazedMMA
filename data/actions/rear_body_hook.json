@@ -8,7 +8,7 @@
 	"phases_ms": { "telegraph": 200, "windup": 200, "active": 100, "recovery": 300 },
 	"stamina_cost": 5,
 	"flags_self": [],
-	"strike": { "target": "body", "base_damage": 8 },
+	"strike": { "target": "body", "base_damage": 8, "open_stance": 0.03 },
 	"stats": { "offense": ["boxing", "power"], "defense": ["striking_defense"] },
 	"opportunities": [
 		{ "opponent_flag": "HEAD_POSTED", "success_bonus": 0.25 },

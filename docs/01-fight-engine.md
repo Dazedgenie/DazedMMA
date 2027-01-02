@@ -3060,7 +3060,7 @@ Leg damage used to be one area that slowed the feet (§8). Now each leg keeps it
   so one leg kicked to pieces is a leg gone while the other is fresh. The Boxer takes about 145 to his front leg from the Kicker in a
   fight (about half gone by the end), up to 240.
 - **He switches stance to hide it:** a front leg past half gone (`SWITCH_FROM`) and worse than the back one by 0.2
-  (`SWITCH_MARGIN`) makes him switch, and the kicks find the other leg. The feed says *"switches stance to hide the left leg"*. The
+  (`SWITCH_MARGIN`) makes him switch, and the kicks find the other leg (and against a man standing the other way, both rear sides open, §54). The feed says *"switches stance to hide the left leg"*. The
   Boxer switches in about 2 fights in 5 against the Kicker.
 - The body figure on the top bar (D150, `06` §6.2) shows each leg in its own colour now, drawn facing you: his left leg on your
   right; a low kick flashes the leg it landed on.
@@ -5099,3 +5099,46 @@ The spread went from 27–67% to 36–62%.
 
 **To change it:** the stats in `data/fighters/`; the Boxer's trigger in `data/triggers/opp_punch_misses.json`. A change
 alters fights, so re-pin the golden fights (§2.2) and rebuild the world's matchup table (`tools/matchups.gd`).
+
+## 54. Left-handers (D590–D592)
+The edge Kyle asked for after reach and height, as its own change. Until now a left-hander's stance only moved which leg
+low kicks land on. Kyle picked: *"Both open up, lefty knows it better"*, *"Clear but modest, about 56 in 100"*, and that
+picking left-handed for a new fighter uses one of his gifts.
+
+### 54.1 Opposite stances (D590)
+On the feet, not in the clinch or on the ground, when one man stands southpaw and the other orthodox:
+
+| | Change to the chance to land | Where |
+|---|---|---|
+| Cross, overhand, uppercut, rear hand to the body, body kick, head kick | +3% for both men | `strike.open_stance` in `data/actions/` |
+| Jab, body jab | −3% for both men (the lead hands meet) | `strike.open_stance` |
+| The left-hander's every strike | +3% (*used to this stance*) | `OPEN_USED_TO` |
+| The right-hander's every strike | −3% (*not used to a lefty*) | `OPEN_USED_TO` |
+
+The last two are for a born left-hander (`stance: southpaw`) standing southpaw against a born right-hander: he has met
+this all his life and the other man hardly has. A man who switches stance to hide a hurt leg (§36) changes which way
+he stands, so two right-handers can end up opposite (the first two rows apply, nobody is used to it), and a left-hander
+who switches loses his edge while he stands orthodox.
+
+### 54.2 What it's worth (D591)
+Each of the 16 styles' signature fighters against a copy of himself standing the other way, both corners, 1,920
+fights (±2 points): **the left-hander wins 56%**. Long-range styles gain most, as with reach: Counter-striker 72%,
+Volume striker 68%, Karate 66%. The rest sit between 46% and 59%.
+
+Real UFC records put left-handers at about 53% against right-handers (2,362 bouts); Kyle picked a clearer edge.
+
+In the field of styles, the Volume striker (the one southpaw among the signature fighters) now wins 51% against the
+others (it was 43%, 480 fights). Kicker vs Boxer is unchanged at 56% for the favourite (800 fights; two orthodox men,
+only a switched stance touches them).
+
+### 54.3 Choosing it (D592)
+On the new-fighter screen, choosing *Southpaw* gives him the **Natural southpaw** gift, so he rolls one fewer of the
+others (a fighter who rolled none still gets it). Choosing *Orthodox* never rolls it. Left out of the choice, as before,
+the gift decides. Generated opponents are left-handed as often as before (a style's `southpaw_chance`), and the tale
+of the tape's keys say what the edge means.
+
+**Not built:** training to get used to left-handers (sparring partners), and the quick result model for the world's
+other fights, which (like reach) only reads the matchup table.
+
+**To change it:** `OPEN_USED_TO` in `sim/fight/fight_sim.gd` and `strike.open_stance` per move. A change alters fights,
+so re-pin the golden fights (§2.2) and rebuild the world's matchup table (`tools/matchups.gd`).

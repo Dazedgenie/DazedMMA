@@ -179,7 +179,7 @@ The setup screen (§6.1) is laid out like a broadcast's tale of the tape, in the
   grade). **His are scouted** (D24): only the grade, and his bar is solid to the grade's floor and faint across the
   rest of the band that grade covers (a B is somewhere from 50 to 64).
 - **Keys to the fight**, under the tape, for the red corner: a reach edge of 5 cm or more (or, if reach is close, a
-  height edge), a southpaw on either side, the stat where you're furthest ahead and the one where he is (two grades or
+  height edge), a southpaw on either side (with what the edge does, `01` §54), the stat where you're furthest ahead and the one where he is (two grades or
   more apart), and the scouting card's how-to-beat. No keys reads "An even match on paper".
 - **The options** sit in a panel underneath: the playtest picker, rules, speed, your name, difficulty, seed, the three
   toggles, the drilled rules and the keys line, with a big red **Start fight** and **Training camp first** on the right.

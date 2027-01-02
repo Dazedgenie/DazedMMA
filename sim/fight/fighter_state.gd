@@ -412,10 +412,15 @@ func leg_hurt(side: int) -> float:
 	return clampf(leg_damage[side] / (HURT_SCALE * LEG_SHARE * (toughness + 50.0)), 0.0, 1.0)
 
 
+## Born left-handed: his profile says southpaw, whatever stance he's switched to (D590).
+func natural_southpaw() -> bool:
+	return String(profile.get("stance", "orthodox")) == "southpaw"
+
+
 ## The leg in front, where low kicks land: the left for an orthodox fighter (and anyone whose
 ## profile gives no stance), the right for a southpaw; the other one once he's switched.
 func lead_leg() -> int:
-	var lead: int = RIGHT_LEG if String(profile.get("stance", "orthodox")) == "southpaw" else LEFT_LEG
+	var lead: int = RIGHT_LEG if natural_southpaw() else LEFT_LEG
 	return 1 - lead if switched else lead
 
 

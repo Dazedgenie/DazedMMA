@@ -140,10 +140,13 @@ func make_fighter(background_id: String, fighter_seed: int, roster: FighterLibra
 
 	var stance: String = String(choices.get("stance", ""))
 	var gift_pool: Array = _gifts.duplicate()
-	if stance == "orthodox":
-		gift_pool.erase("natural_southpaw")  # He chose to stand orthodox.
 	var gifts: Array = []
-	for i in _count(rng.randf(), GIFT_COUNT_ODDS):
+	if stance != "":
+		gift_pool.erase("natural_southpaw")  # He chose his stance: it's not one to roll.
+	if stance == "southpaw":
+		gifts.append("natural_southpaw")  # Left-handed is one of his gifts (D592): an edge in a fight (D590).
+	var chosen: int = gifts.size()
+	for i in maxi(_count(rng.randf(), GIFT_COUNT_ODDS) - chosen, 0):
 		var gift: String = _pick(rng, gift_pool, bg.get("gift_weights", {}))
 		if gift != "":
 			gifts.append(gift)

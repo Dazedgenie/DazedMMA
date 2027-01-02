@@ -230,7 +230,9 @@ Each fighter rolls **0–2 gifts and 0–1 flaw**, weighted by frame and backgro
 What each does now (D533, 2026-12-26): **Granite chin** +10 and **Glass jaw** −12 on the most his Chin can ever be (`02`
 §3.12); **Ice in the veins** and **Fragile** let him take 10% of full head hurt more, or less, before he panics
 (`FighterState.NERVE`, worth 20 points of Composure); **Long limbs** 6 cm more reach (`BackgroundLibrary.LONG_LIMBS_CM`);
-**Bleeder** a head injury from a fight half as likely again, and three times likelier to be the cut (`Injuries.BLEEDER_*`). The rest
+**Bleeder** a head injury from a fight half as likely again, and three times likelier to be the cut (`Injuries.BLEEDER_*`);
+**Natural southpaw** stands southpaw, which is an edge against right-handers (`01` §54), and choosing Southpaw for a new fighter
+gives it to him in place of one rolled gift (D592). The rest
 work as the table says, except Heavy hands' bonus KO chance, which isn't built.
 
 ---
