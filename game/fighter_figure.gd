@@ -1552,6 +1552,11 @@ func _approach_head(at: Vector3) -> Vector3:
 	return at - toward * maxf(0.0, at.dot(toward) - limit) * (1.0 - pass_by)
 
 
+## A punch is past him this far (metres) off the middle of his head and off his forearms (D628).
+const PAST_HEAD: float = 0.18
+const PAST_GUARD: float = 0.13
+
+
 func protect_missed_head_strike() -> void:
 	if body == null or opponent == null or opponent.body == null or not AIMS.has(_outcome_action):
 		return
@@ -1560,7 +1565,24 @@ func protect_missed_head_strike() -> void:
 		return
 	var limb: String = aim.limb
 	var side: String = arm_letter(0 if limb.begins_with("lead") else 1)
+	# A punch that's gone past him, clear of his head and his forearms, has no guard to stop on (D628).
+	if limb.ends_with("arm") and standing.on and _gone_by("Left" if side == "l" else "Right"):
+		return
 	body.clear_strike_from_guard(opponent.body, side, limb.ends_with("arm"), -global_basis.z.normalized())
+
+
+## Whether his `long` ("Left" or "Right") forearm is out past the other man's head, touching neither it nor his guard.
+func _gone_by(long: String) -> bool:
+	var elbow: Vector3 = body._world_at(long + "ForeArm")
+	var wrist: Vector3 = body._world_at(long + "Hand")
+	var skull: Vector3 = opponent.body._world_at("Head") + Vector3.UP * 0.08
+	if (wrist - skull).dot(-global_basis.z.normalized()) < -0.1 or Geometry3D.get_closest_point_to_segment(skull, elbow, wrist).distance_to(skull) < PAST_HEAD:
+		return false
+	for guard: String in ["Left", "Right"]:
+		var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(elbow, wrist, opponent.body._world_at(guard + "ForeArm"), opponent.body._world_at(guard + "Hand"))
+		if near[0].distance_to(near[1]) < PAST_GUARD:
+			return false
+	return true
 
 
 ## Labels, the delay ring, the stars and the tell's "!" ride a set height over his head, standing or

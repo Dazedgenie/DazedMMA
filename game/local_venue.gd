@@ -328,6 +328,8 @@ func _lighting() -> void:
 	key.light_color = Color("#fff0db")
 	key.light_energy = 0.8
 	key.shadow_enabled = true
+	key.shadow_bias = 0.03  # A shadow starts at his feet; further off it and he seems to float (D629).
+	key.shadow_normal_bias = 0.5
 	key.directional_shadow_max_distance = 35
 	add_child(key)
 	for x: float in [-3.8, 3.8]:

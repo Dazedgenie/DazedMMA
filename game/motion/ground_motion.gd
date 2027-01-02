@@ -91,15 +91,19 @@ const SWING := {"move": "ground_punches", "calm": 3.3, "from": 0.35, "cocked": 0
 ## Where each strike lands (POINTS) and with what; `soft`: how much of the swing's wind-up it has.
 const STRIKES := {
 	"ground_punch": {"to": "face", "soft": 1.0},
-	"hammerfist": {"to": "face", "soft": 1.0},
+	"hammerfist": {"to": "face", "soft": 1.0, "chops": true, "sit": 8.0},
 	"posture_bomb": {"to": "face", "soft": 1.0, "sit": 14.0},
 	"ground_body_punch": {"to": "belly", "soft": 0.7},
 	"ground_elbow": {"to": "face", "soft": 0.6, "elbow": true},
 }
+## From the bottom. `pulls`: how far the man on top comes down onto it (degrees); `sits`: the most the man underneath
+## sits up to it (degrees), so he doesn't fold up through himself (D628).
 const BOTTOM_STRIKES := {
-	"bottom_punch": {"to": "face"},
-	"bottom_elbow": {"to": "face", "elbow": true},
+	"bottom_punch": {"to": "face", "pulls": 14.0, "sits": 30.0},
+	"bottom_elbow": {"to": "face", "elbow": true, "pulls": 30.0, "sits": 36.0},
 }
+## A wrist this far off the middle of his neck has its hand round the back of it (metres).
+const NECK_SIDE: float = 0.09
 ## A leg's strike, by who throws it: the knee from side control, and the kick up from the guard (D619).
 const LEG_STRIKES := {"ground_knee": 0, "up_kick": 1}
 ## How far the knee is drawn back before it goes, and how far off the middle of his head it, or the heel, lands (metres).
@@ -207,6 +211,8 @@ static func pose_hold(bodies: Array[SkinnedBody], where: String, frame: Transfor
 		_lean(men[0], COLLAR, 0.3)
 	elif up:
 		_lean(men[0], -POSTURE, 0.0)
+	if not hit.is_empty() and BOTTOM_STRIKES.has(hit.action) and not rigged:
+		_lean(men[0], float(BOTTOM_STRIKES[hit.action].pulls) * _going_up(hit), 0.3)
 	part_heads(bodies, men)
 	if not hit.is_empty() and LEG_STRIKES.has(hit.action):
 		_leg_strike(bodies, men, hit)
@@ -592,7 +598,9 @@ static func _swing(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dict
 		var held: Vector3 = Vector3(p[at + side])
 		p[at + side] = held.lerp(shoulder + Basis(p.chest) * off, weight)
 	p["shoulder_" + side] = shoulder
-	if elbow:
+	if cut.has("chops"):
+		_chop(p, side, shoulder, target, weight, lands, off_it, own)
+	elif elbow:
 		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * elbow_off,
 			"fold": (shoulder - target).normalized() + Basis(p.chest) * Vector3(-0.5 if side == "r" else 0.5, 0.4, 0.0), "weight": lands, "shoulder_reach": true}
 	else:
@@ -653,6 +661,7 @@ static func _lands_at(stage: int, share: float) -> float:
 ## A punch or an elbow from underneath: from by his own face to the man on top's head, his shoulders coming up with it.
 static func _hit_up(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dictionary) -> void:
 	var side: String = hit.letter
+	var spare: String = "r" if side == "l" else "l"
 	var share: float = hit.share
 	var cocked: float = 1.0
 	var lands: float = 0.0
@@ -664,25 +673,73 @@ static func _hit_up(bodies: Array[SkinnedBody], men: Array[Dictionary], hit: Dic
 		_:
 			cocked = 1.0 - share
 			lands = 1.0 - share
-	var elbow: bool = bool(BOTTOM_STRIKES[hit.action].get("elbow", false))
+	var cut: Dictionary = BOTTOM_STRIKES[hit.action]
+	var elbow: bool = bool(cut.get("elbow", false))
 	var p: Dictionary = men[1].duplicate()
 	var target: Vector3 = point(bodies[0], men[0], "face")
 	var own: Dictionary = bodies[1].measure()
 	var arm: float = float(own.upper_arm) + float(own.forearm)
-	_lean_to(bodies[1], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + float(FIST_OFF.face), lands)
+	bodies[1].pose_trunk(p)
+	var was: Basis = p.chest
+	var spare_was: Vector3 = bodies[1].joint_at("LeftArm" if spare == "l" else "RightArm")
+	_lean_to(bodies[1], p, side, target, (float(own.upper_arm) + ELBOW_OFF) if elbow else arm + float(FIST_OFF.face), lands, cut.sits)
+	# His other arm comes up with him: left where it was it would end up round his own neck.
+	var spare_now: Vector3 = bodies[1].joint_at("LeftArm" if spare == "l" else "RightArm")
+	var turned: Basis = Basis(p.chest) * was.inverse()
+	for at: String in ["elbow_", "wrist_"]:
+		p[at + spare] = spare_now + turned * (Vector3(p[at + spare]) - spare_was)
+	p["shoulder_" + spare] = spare_now
 	var shoulder: Vector3 = bodies[1].joint_at("LeftArm" if side == "l" else "RightArm")
 	var across: float = -1.0 if side == "l" else 1.0
 	var by_face: Vector3 = point(bodies[1], p, "head") + Basis(p.head) * Vector3(0.14 * across, -0.04, -0.16)
 	p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(by_face, cocked)
 	p["elbow_" + side] = Vector3(p["elbow_" + side]).lerp(shoulder + Basis(p.chest) * Vector3(0.14 * across, -0.24, -0.05), cocked)
 	p["shoulder_" + side] = shoulder
-	if elbow:
-		p["joint_strike_arm_" + side] = {"target": target + (shoulder - target).normalized() * ELBOW_OFF,
-			"fold": (shoulder - target).normalized() + Basis(p.chest) * Vector3(-0.5 * across, 0.4, 0.0), "weight": lands, "shoulder_reach": true}
+	if elbow:  # That hand round the back of his neck, and the elbow's own hand folded across in front of his chin.
+		var nape: Vector3 = point(bodies[0], men[0], "nape")
+		nape += (spare_now - nape).slide(Basis(men[0].neck).y.normalized()).slide(Basis(men[0].neck).z.normalized()).normalized() * NECK_SIDE
+		p["wrist_" + spare] = Vector3(p["wrist_" + spare]).lerp(nape, _going_up(hit))
+		p["elbow_" + spare] = Vector3(p["elbow_" + spare]).lerp(spare_now.lerp(nape, 0.5) - Basis(p.chest) * Vector3(0.16 * across, 0.06, 0.0), _going_up(hit))
+		var lands_at: Vector3 = target + (shoulder - target).normalized() * ELBOW_OFF
+		p["joint_strike_arm_" + side] = {"target": lands_at,
+			"fold": point(bodies[1], p, "neck") + Basis(p.chest) * Vector3(-0.2 * across, 0.02, -0.2) - lands_at, "weight": lands, "shoulder_reach": true}
 	else:
 		p["wrist_" + side] = Vector3(p["wrist_" + side]).lerp(target + (shoulder - target).normalized() * float(FIST_OFF.face), lands)
 	men[1] = p
 	bodies[1].follow_joints(p)
+
+
+## A hammerfist (D628): his fist goes up over his own shoulder, forearm upright, and comes straight down on him like a
+## hammer, the bottom of the fist first and the elbow leading it, not round or out at him as a punch does.
+static func _chop(p: Dictionary, side: String, shoulder: Vector3, target: Vector3, weight: float, lands: float, off_it: float, own: Dictionary) -> void:
+	var chest: Basis = p.chest
+	var wide: Vector3 = chest.x * (-1.0 if side == "l" else 1.0)
+	var ahead: Vector3 = ((target - shoulder) * Vector3(1, 0, 1)).normalized()
+	var held: Vector3 = p["wrist_" + side]
+	var held_elbow: Vector3 = p["elbow_" + side]
+	var raised_elbow: Vector3 = shoulder + (wide * 0.55 + Vector3.UP * 0.45 + ahead * 0.5).normalized() * float(own.upper_arm)
+	var raised: Vector3 = raised_elbow + (Vector3.UP - ahead * 0.35).normalized() * float(own.forearm)
+	var down: Vector3 = target + (Vector3.UP * 0.6 - ahead * 0.3 + wide * 0.75).normalized() * off_it
+	# Over the top and down: high for most of the way, then straight onto him.
+	var over: Vector3 = Vector3(down.x, raised.y, down.z).lerp(raised, 0.35) + wide * 0.1
+	var wrist: Vector3 = raised.lerp(over, lands).lerp(over.lerp(down, lands), lands)
+	var reach: Vector3 = wrist - shoulder
+	var bent: float = clampf(reach.length(), 0.05, (float(own.upper_arm) + float(own.forearm)) * 0.99)
+	var along: float = (pow(float(own.upper_arm), 2.0) + bent * bent - pow(float(own.forearm), 2.0)) / (2.0 * bent)
+	var out: Vector3 = (wide + ahead * 0.3).slide(reach.normalized()).normalized()
+	var chopping: Vector3 = shoulder + reach.normalized() * along + out * sqrt(maxf(0.0, pow(float(own.upper_arm), 2.0) - along * along))
+	p["wrist_" + side] = held.lerp(wrist, weight)
+	p["elbow_" + side] = held_elbow.lerp(raised_elbow.lerp(chopping, smoothstep(0.0, 0.6, lands)), weight)
+
+
+## How much of a strike from the bottom is on, for the two coming together for it.
+static func _going_up(hit: Dictionary) -> float:
+	match int(hit.stage):
+		0:
+			return 0.5 * float(hit.share)
+		1:
+			return 0.5 + 0.5 * float(hit.share)
+	return 1.0 - smoothstep(0.0, 1.0, float(hit.share))
 
 
 ## The hands the grips say are holding on (D263, D264), over the recorded arms, but not an arm that's hitting.
@@ -780,7 +837,7 @@ static func _tip(p: Dictionary, axis: Vector3, angle: float, share: float) -> vo
 
 
 ## Leans him toward `target` until his `side` shoulder is within `reach` of it, `share` of the way.
-static func _lean_to(body: SkinnedBody, p: Dictionary, side: String, target: Vector3, reach: float, share: float) -> void:
+static func _lean_to(body: SkinnedBody, p: Dictionary, side: String, target: Vector3, reach: float, share: float, most: float = REACH_MOST) -> void:
 	var joint: String = "LeftArm" if side == "l" else "RightArm"
 	body.pose_trunk(p)
 	if share <= 0.0:
@@ -791,7 +848,7 @@ static func _lean_to(body: SkinnedBody, p: Dictionary, side: String, target: Vec
 		return
 	axis = axis.normalized()
 	var turned: float = 0.0
-	while turned < REACH_MOST and body.joint_at(joint).distance_to(target) > reach * 0.97:
+	while turned < most and body.joint_at(joint).distance_to(target) > reach * 0.97:
 		turned += REACH_STEP
 		var tried: Dictionary = p.duplicate()
 		_tip(tried, axis, deg_to_rad(turned), 0.35)

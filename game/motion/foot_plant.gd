@@ -9,6 +9,8 @@ extends RefCounted
 
 ## How far (metres) the motion may want a foot from where it stands before it takes a step.
 const LOOSE: float = 0.07
+## Standing where he is he lets it want that much more (metres): his weight rocks and bounces over feet that stay put (D629).
+const LOOSER_STILL: float = 0.07
 ## With the other foot in the air he waits, unless it's this far out.
 const TORN: float = 0.3
 ## A step takes this long (seconds), and however far the motion runs off meanwhile a foot goes no faster than this
@@ -27,22 +29,34 @@ const IN_THE_AIR: float = 0.07
 ## How straight a leg may be, hip to ankle over its length, and how far up on the ball of his foot he may go (radians).
 const REACH: float = 0.985
 const HEEL_MAX: float = 0.85
+## Standing on it to kick, not that far: he'd look about to fall off it (D627).
+const HEEL_KICKING: float = 0.4
+## How much of its lift the heel of his front foot keeps while he stands on it, and how fast a heel comes up or down
+## (radians a second).
+const FRONT_HEEL: float = 0.15
+const FRONT_HEEL_STEPPING: float = 0.45
+const HEEL_SPEED: float = 7.0
 ## His hips come down at most this far (metres) for a foot; further, and the foot is dragged after him.
 const SINK_MAX: float = 0.11
 
 ## How straight his legs may go (REACH for a fighter, straighter for a man just standing or walking).
 var straight: float = REACH
+## How high his feet go before they're off the canvas (IN_THE_AIR; a fighter in his stance keeps them on it, D629).
+var in_the_air: float = IN_THE_AIR
 
 ## For each side: where its ball stands, and while it steps, where it left from and how long ago.
 var _at := {}
 var _from := {}
 var _since := {}
+var _heel: float = HEEL_MAX
+var _heels := {}
 
 
 ## Feet that stood somewhere else (he was moved, or has just got up) start again from where the motion has them.
 func clear() -> void:
 	_at.clear()
 	_from.clear()
+	_heels.clear()
 
 
 ## True while that foot ("l" or "r") is off the canvas in a step.
@@ -54,6 +68,7 @@ func stepping(side: String) -> bool:
 ## is how he's moving round the cage (metres a second): the foot on that side steps first and the other comes after.
 ## A leg in `free` is kicking, or up: it goes where the motion has it.
 func settle(body: SkinnedBody, pose: Dictionary, delta: float, travel: Vector3 = Vector3.ZERO, free: Array[String] = []) -> float:
+	_heel = move_toward(_heel, HEEL_KICKING if not free.is_empty() else HEEL_MAX, 4.0 * delta)
 	var order: Array[String] = ["l", "r"]
 	if (Vector3(pose.ankle_r) - Vector3(pose.ankle_l)).dot(travel) > 0.0:
 		order = ["r", "l"]
@@ -80,7 +95,7 @@ func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float, tra
 	var ankle: Vector3 = body.rest_of(_long(side) + "Foot").origin
 	var foot := Basis(pose["foot_" + side])
 	var wanted: Vector3 = Vector3(pose["ankle_" + side]) + foot * (toe - ankle)
-	if wanted.y - toe.y > IN_THE_AIR:
+	if wanted.y - toe.y > in_the_air:
 		_at.erase(side)
 		_from.erase(side)
 		return
@@ -89,7 +104,7 @@ func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float, tra
 		_at[side] = wanted
 	var other: String = "r" if side == "l" else "l"
 	var off: float = wanted.distance_to(_at[side])
-	if not _from.has(side) and off > LOOSE and (not _from.has(other) or float(_since[other]) > STEP_SECONDS * 0.7 or off > TORN):
+	if not _from.has(side) and off > LOOSE + (0.0 if travel != Vector3.ZERO else LOOSER_STILL) and (not _from.has(other) or float(_since[other]) > STEP_SECONDS * 0.7 or off > TORN):
 		_from[side] = _at[side]
 		_since[side] = 0.0
 	if _from.has(side):
@@ -107,7 +122,13 @@ func _place(body: SkinnedBody, pose: Dictionary, side: String, delta: float, tra
 			_from.erase(side)
 	# On the canvas a foot only turns and lifts its heel: it doesn't roll, and its toes don't dig in or point up.
 	var ahead: Vector3 = foot * Vector3.FORWARD
-	_set_foot(body, pose, side, atan2(-ahead.x, -ahead.z), clampf(-asin(clampf(ahead.y, -1.0, 1.0)), 0.0, HEEL_MAX))
+	var heel: float = clampf(-asin(clampf(ahead.y, -1.0, 1.0)), 0.0, _heel)
+	# His front foot stands flat, and steps nearly flat: only the back one is up on its ball (D629).
+	var front: float = (Vector3(pose["ankle_" + side]) - Vector3(pose["ankle_" + other])).dot(Basis(pose.pelvis) * Vector3.FORWARD)
+	heel *= lerpf(1.0, FRONT_HEEL if not _from.has(side) else FRONT_HEEL_STEPPING, smoothstep(0.0, 0.15, front))
+	var was: float = _heels.get(side, heel)
+	_heels[side] = move_toward(was, heel, HEEL_SPEED * delta)
+	_set_foot(body, pose, side, atan2(-ahead.x, -ahead.z), _heels[side])
 
 
 ## His back heel comes up first when a leg is too short for where his hips are; what that doesn't give, his hips do.
@@ -121,9 +142,11 @@ func _stretch(body: SkinnedBody, pose: Dictionary, side: String) -> float:
 	var ahead: Vector3 = Basis(pose["foot_" + side]) * Vector3.FORWARD
 	var yaw: float = atan2(-ahead.x, -ahead.z)
 	var heel: float = -asin(clampf(ahead.y, -1.0, 1.0))
-	# Only a foot behind him pushes off its ball.
-	var behind: bool = (Vector3(_at[side]) - hip).dot(Basis(pose.pelvis) * Vector3.FORWARD) < 0.0
-	while behind and heel < HEEL_MAX and hip.distance_to(pose["ankle_" + side]) > reach:
+	# Only the back foot, when it's behind him, pushes off its ball.
+	var front := Basis(pose.pelvis) * Vector3.FORWARD
+	var other: Vector3 = pose["ankle_r" if side == "l" else "ankle_l"]
+	var behind: bool = (Vector3(_at[side]) - hip).dot(front) < 0.0 and (Vector3(pose["ankle_" + side]) - other).dot(front) < 0.05
+	while behind and heel < _heel and hip.distance_to(pose["ankle_" + side]) > reach:
 		heel += 0.04
 		_set_foot(body, pose, side, yaw, heel)
 	var gap: Vector3 = hip - Vector3(pose["ankle_" + side])

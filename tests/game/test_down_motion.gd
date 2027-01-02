@@ -68,3 +68,15 @@ func test_a_leg_that_gave_out_limps_and_an_empty_tank_shows() -> void:
 	assert_eq(StandingMotion.gassed(f), 0.0)
 	f.stamina = 0.0
 	assert_eq(StandingMotion.gassed(f), 1.0)
+
+
+func test_he_gets_up_with_his_back_on_the_fence() -> void:
+	var body: SkinnedBody = _body()
+	var wall := Transform3D(Basis(Vector3.UP, 0.0), Vector3(0.0, 0.0, Octagon.APOTHEM - 0.3))
+	var stood := wall.translated_local(Vector3(0.0, 0.0, -0.3))
+	for step in 6:
+		DownMotion.pose_up(body, "get_up_fence", 0.1 + step * 0.13, wall, stood, false)
+		var back: float = maxf(body.joint_at("LeftArm").z, body.joint_at("RightArm").z)
+		assert_between(Octagon.APOTHEM - back, 0.02, 0.32, "His shoulders are on the wire on the way up")
+		for hand: String in ["LeftHand", "RightHand"]:
+			assert_lt(Octagon.APOTHEM - body.joint_at(hand).z, 0.22, "And his hands push on it")

@@ -2236,9 +2236,15 @@ func _pose_downed(sim: FightSim, delta: float) -> void:
 		KnockdownPose.pose_along(_clinch_rigs[i], _clinch_rigs[1 - i], path, x)
 		if DownMotion.has(kind):  # From a recording (D615).
 			var into: float = float(DownMotion.FALLS[kind].seconds) if bool(down.ground) else 0.0
-			DownMotion.pose(figures[i].body, kind, maxf(seconds, into), float(down.seconds), sim.is_over(), down.own, down.fell, bool(down.mirror))
+			DownMotion.pose(figures[i].body, kind, maxf(seconds, into), float(down.seconds), sim.is_over(), down.own, down.fell, bool(down.mirror), _kicked(i))
 		else:
 			figures[i].body.follow(_clinch_rigs[i])
+
+
+## How much of a kick the head of fighter `i`, who's down, is still taking: positive when it came from his right (D628).
+func _kicked(i: int) -> float:
+	var from: Vector3 = figures[1 - i].global_position - figures[i].body.hips_at()
+	return float(figures[i]._hit.head) * (1.0 if from.dot(figures[i].body.global_basis.x) >= 0.0 else -1.0)
 
 
 ## How far into his knockdown fighter `i` is drawn, `seconds` into it: a man being kicked at stays as he is until the kick
