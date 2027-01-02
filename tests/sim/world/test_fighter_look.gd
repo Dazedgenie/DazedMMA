@@ -74,10 +74,37 @@ func test_his_size_comes_from_his_height_reach_and_weight() -> void:
 	assert_lt(float(rangy.girth), 1.0, "a lean one thinner")
 	assert_lt(absf(float(stocky.limbs) - 1.0), absf(float(stocky.girth) - 1.0), "his limbs less than his trunk")
 	var heavy: Dictionary = FighterLook.sizes({ "frame": { "height_cm": 190, "reach_cm": 195, "adult_kg": 125.0 }, "age": 30 })
-	assert_almost_eq(float(heavy.girth), FighterLook.GIRTH_RANGE[1], 0.001, "a heavyweight, as thick as it goes")
+	assert_between(float(heavy.girth), 1.05, 1.15, "a 125 kg man, thicker than the Heavy's body as it's made")
 	var teen: Dictionary = FighterLook.sizes({ "frame": { "height_cm": 178, "adult_kg": 80.0 }, "age": 16 })
 	var grown: Dictionary = FighterLook.sizes({ "frame": { "height_cm": 178, "adult_kg": 80.0 }, "age": 25 })
 	assert_lt(float(teen.girth), float(grown.girth), "a 16-year-old hasn't filled out")
+
+
+func test_only_a_man_heavy_for_his_height_gets_the_heavys_body() -> void:
+	assert_eq(FighterLook.body_for({ "frame": { "height_cm": 180, "adult_kg": 95.0 }, "age": 27 }), "heavy")
+	assert_eq(FighterLook.body_for({ "frame": { "height_cm": 190, "adult_kg": 95.0 }, "age": 27 }), "", "as heavy but taller")
+	assert_eq(FighterLook.body_for({ "frame": { "height_cm": 180, "adult_kg": 95.0 }, "age": 15 }), "", "not filled out yet")
+	assert_eq(FighterLook.body_for({ "frame": { "height_cm": 170, "adult_kg": 84.0 }, "age": 27 }), "", "thick but short and light")
+	assert_eq(FighterLook.body_for({}), "", "nobody in particular")
+	var least: Dictionary = { "frame": { "height_cm": 180, "adult_kg": FighterLook.HEAVY_FROM_BMI * 3.24 + 0.1 }, "age": 27 }
+	assert_almost_eq(float(FighterLook.sizes(least).girth), 0.93, 0.03, "the least heavy of them: a slimmer Heavy")
+
+
+func test_the_heavys_body_is_for_a_few_of_the_worlds_men() -> void:
+	var c: Career = Career.start({ "coach": "Sam Reed", "name": "Danny Hill", "hometown": "Leeds", "country": "England",
+		"background": "street_kid", "stance": "orthodox" }, 3, FighterLibrary.load_dir())
+	var heavy: Dictionary = {}
+	var all: Dictionary = {}
+	for id: String in c.world().men:
+		var division: String = World.division_of(c.world().man(id), c.week)
+		all[division] = int(all.get(division, 0)) + 1
+		if FighterLook.body_for(c.world().profile(id, c.week)) == "heavy":
+			heavy[division] = int(heavy.get(division, 0)) + 1
+	gut.p("Drawn with the Heavy's body: %s of %s" % [heavy, all])
+	assert_gt(int(heavy.get("light_heavyweight", 0)), 0, "some of the light heavyweights")
+	assert_lt(int(heavy.get("light_heavyweight", 0)), int(all.light_heavyweight) / 2, "but not most of them")
+	for light: String in ["bantamweight", "featherweight", "lightweight", "welterweight"]:
+		assert_eq(int(heavy.get(light, 0)), 0, "and nobody at " + light)
 
 
 func test_the_careers_own_fighter_keeps_the_look_he_was_given() -> void:

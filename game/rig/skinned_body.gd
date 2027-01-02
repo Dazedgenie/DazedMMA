@@ -13,6 +13,11 @@ extends Node3D
 ## The first body (Kyle's, made in Tripo with its Mixamo skeleton preset, 2026-10-31): imported with the game, since
 ## the fight screen draws both fighters with it (D285).
 const TRIPO_BODY := "res://game/bodies/tripo_fighter.glb"
+## The Heavy (D631): the same body moulded to Kyle's drawing of a heavyweight, so its skeleton, triangles and texture
+## layout are the same and every mask below fits it too.
+const HEAVY_BODY := "res://game/bodies/heavy_fighter.glb"
+## Each body a man can be drawn with (FighterLook.body_for).
+const BODIES := { "": TRIPO_BODY, "heavy": HEAVY_BODY }
 ## Mixamo bone names (Godot turns "mixamorig:" into "mixamorig_") for the rig's joints.
 const PREFIX := "mixamorig_"
 ## [body bone, rig bone, share]: the trunk copies the rig's pelvis and chest; the lower spine is part way between.
@@ -27,6 +32,8 @@ const LIMBS := [
 ]
 
 var skeleton: Skeleton3D
+## The file it was loaded from ("" for a scene given to attach).
+var file: String = ""
 ## The bones' poses shown last frame and the easing time left (ease_over, settle).
 var _shown: Array[Transform3D] = []
 var _ease_left: float = 0.0
@@ -51,6 +58,7 @@ func _init() -> void:
 ## the rig's pelvis height (D285: today's figures are taller in the trunk than the body).
 func load_body(path: String, shoulder_height: float = 0.0) -> bool:
 	var scene: Node3D
+	file = path
 	if ResourceLoader.exists(path, "PackedScene"):  # Imported with the game (exports with it).
 		var packed: PackedScene = load(path)
 		scene = packed.instantiate()
@@ -160,6 +168,8 @@ const BODY_HAIR := Color(0.21, 0.17, 0.14)
 const BUZZED_HAIR: float = 0.55
 ## How far the hair's shell sinks toward the scalp (metres) for a buzzed or shaved head.
 const HAIR_SINK := { "short": 0.0, "buzzed": 0.014, "shaved": 0.022 }
+## The Heavy's hair already lies on his skull, so it has nowhere to sink.
+const HEAVY_HAIR_SINK := { "short": 0.0, "buzzed": 0.0, "shaved": 0.0 }
 ## How much of the texture's own skin colour (its blush, lips and shadows) a new skin tone keeps against an even tone
 ## shaded as the texture is.
 const SKIN_DETAIL: float = 0.65
@@ -189,7 +199,8 @@ func set_look(colour: Color, look: Dictionary) -> void:
 		tinted.set_shader_parameter("hair", FighterLook.hair_colour(look) if has_look else BODY_HAIR)
 		var style: String = String(look.get("hair_style", "short"))
 		tinted.set_shader_parameter("hair_kept", 1.0 if style == "short" else (BUZZED_HAIR if style == "buzzed" else 0.0))
-		tinted.set_shader_parameter("hair_sink", HAIR_SINK.get(style, 0.0) / maxf(mesh.global_basis.get_scale().y, 0.001))
+		tinted.set_shader_parameter("hair_sink",
+			(HEAVY_HAIR_SINK if file == HEAVY_BODY else HAIR_SINK).get(style, 0.0) / maxf(mesh.global_basis.get_scale().y, 0.001))
 		tinted.set_shader_parameter("beard", float(FighterLook.BEARD_SHADE.get(String(look.get("beard", "none")), 0.0)))
 		mesh.material_override = tinted
 

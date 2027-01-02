@@ -1735,11 +1735,41 @@ six-packs except a slightly pudgier heavyweight, to go in the game later. Codex 
 | The Heavy | heavyweight: soft belly, no six-pack | `5-heavy.png` |
 
 They wear only briefs, with bare hands and bald heads, so the game can add gloves, shorts, hair, beards and skin tones
-to any of them. **Not yet:** nothing in the game changes. Each needs a 3D model with the Mixamo skeleton (as D284), its
-own baked regions (`tools/body_regions.py`), and gloves and shorts, which are painted into today's body. The Heavy also
-needs a heavyweight division: `data/divisions/` stops at light heavyweight.
+to any of them. **The Heavy is in the game (D631, below); the other four aren't yet.** Each needs the same: today's body
+reshaped to its drawing, so the skeleton, the gloves and shorts and every mask carry over. There's still no heavyweight
+division: `data/divisions/` stops at light heavyweight.
 
 **To change a drawing:** edit its paragraph in the brief and redraw it; `prompts-used.md` there has the exact text used.
+
+### The Heavy in the game (D631)
+
+Kyle (2027-01-02) saw the Heavy made two ways, a model generated from the drawing and the game's own body reshaped to
+it, and liked the two combined. He's drawn for "the thickest-set men, now", with a heavyweight division possible later.
+
+- **The body:** `game/bodies/heavy_fighter.glb`, the game's own body stretched row by row to the drawing's front, side and
+  back, then moulded onto the generated model's muscle and belly. The generator was Pixal3D (MIT licence) on Kyle's own
+  PC; only the finished body is in the repo. It keeps the usual body's skeleton, triangles and texture layout, so every
+  recorded move, the shorts' colours, skin tones, hair, beards, cuts, bruises and the referee's clothes work on him.
+- **Who gets it** (`FighterLook.body_for`): a man at least 28 kg/m² for his height who also walks around at 90 kg or
+  more. In a new world that's about a third of the light heavyweights and one in seven middleweights, about 5 men in 100
+  overall. He's still drawn at his own height, thickness and reach, measured against the Heavy's build. It's looks
+  only: fights don't change.
+- **The Brawler** test fighter now walks at 92 kg (`adult_kg`), so he's the one to see it on.
+- **Sideburns** (both bodies): buzzed and shaved men kept a dark block in front of the ears and a patch in the fringe;
+  the hair mask now covers them.
+
+**To see him:** start a one-off fight with the Brawler, or `tools/look_preview.gd -- --men=boxer,brawler`.
+
+**To change it:**
+
+| What | Where |
+|---|---|
+| How heavy for his height, and how heavy outright, a man has to be | `HEAVY_FROM_BMI` (28), `HEAVY_FROM_KG` (90) in `sim/world/fighter_look.gd` |
+| The build he's modelled at, and how far he thins or thickens | `BODY_BMI`, `BODY_GIRTH_RANGE` there |
+| Adding another body | its file in `SkinnedBody.BODIES`, its build in those two tables, its rule in `body_for` |
+
+**Known:** buzzed and shaved heads on the usual body still show thin cracks at the hairline, jaw and shoulders close up,
+as they did before; the Heavy's don't.
 
 ## Review and verification
 

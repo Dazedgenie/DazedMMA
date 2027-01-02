@@ -123,20 +123,51 @@ const DRAWN_BMI: float = 25.0
 const GIRTH_PER_BMI: float = 0.035
 const GIRTH_RANGE: Array[float] = [0.88, 1.25]
 const LIMB_GIRTH_SHARE: float = 0.8
+## The bodies a man can be drawn with (D631): "" the fighters' usual one, "heavy" the Heavy, broad and thick with a soft
+## belly. Each has the body-mass index it's modelled at and how far his own can thin or thicken it.
+const BODY_BMI := { "": DRAWN_BMI, "heavy": 31.0 }
+const BODY_GIRTH_RANGE := { "": GIRTH_RANGE, "heavy": [0.93, 1.15] }
+## A man at least this heavy for his height (kg / m²) and this heavy outright (kg, the weight he walks at) is drawn with
+## the Heavy's body (Kyle, 2027-01-02: "The thickest-set men, now"): in the six divisions, mostly the stockiest light
+## heavyweights. The weight keeps short, thick welterweights out of it.
+const HEAVY_FROM_BMI: float = 28.0
+const HEAVY_FROM_KG: float = 90.0
 ## How long his arms are against his height: each arm takes half of his reach over his height (his ape index), on an
 ## arm (shoulder to wrist) this share of his height.
 const ARM_SHARE_OF_HEIGHT: float = 0.33
 
 
+## His body-mass index (kg / m²) at the age he is now.
+static func bmi(profile: Dictionary) -> float:
+	var height_cm: float = float(_frame(profile).get("height_cm", DRAWN_HEIGHT_CM))
+	return _walk_kg(profile) / pow(height_cm / 100.0, 2.0)
+
+
+static func _walk_kg(profile: Dictionary) -> float:
+	return Weight.walk_kg(_frame(profile), float(profile.get("age", Weight.GROWN_AT)))
+
+
+static func _frame(profile: Dictionary) -> Dictionary:
+	return profile.get("frame", {}) if profile.get("frame") is Dictionary else {}
+
+
+## Which body he's drawn with (D631): "heavy" or "" (BODY_BMI).
+static func body_for(profile: Dictionary) -> String:
+	if profile.is_empty() or bmi(profile) < HEAVY_FROM_BMI or _walk_kg(profile) < HEAVY_FROM_KG:
+		return ""
+	return "heavy"
+
+
 ## How big he's drawn from his frame (docs/09 fighter@1 `frame`): { height (the figure's scale), girth (his trunk's
-## thickness), limbs (his arms' and legs' thickness), arm (his arms' length) }, each 1 for the figure as drawn.
+## thickness), limbs (his arms' and legs' thickness), arm (his arms' length) }, each 1 for the figure as drawn. His
+## thickness is measured against the body he's drawn with (body_for).
 static func sizes(profile: Dictionary) -> Dictionary:
-	var frame: Dictionary = profile.get("frame", {}) if profile.get("frame") is Dictionary else {}
+	var frame: Dictionary = _frame(profile)
 	var height_cm: float = float(frame.get("height_cm", DRAWN_HEIGHT_CM))
 	var reach_cm: float = float(frame.get("reach_cm", height_cm))
-	var kg: float = Weight.walk_kg(frame, float(profile.get("age", Weight.GROWN_AT)))
-	var bmi: float = kg / pow(height_cm / 100.0, 2.0)
-	var girth: float = clampf(1.0 + (bmi - DRAWN_BMI) * GIRTH_PER_BMI, GIRTH_RANGE[0], GIRTH_RANGE[1])
+	var body: String = body_for(profile)
+	var between: Array = BODY_GIRTH_RANGE[body]
+	var girth: float = clampf(1.0 + (bmi(profile) - float(BODY_BMI[body])) * GIRTH_PER_BMI, float(between[0]), float(between[1]))
 	return {
 		"height": height_cm / DRAWN_HEIGHT_CM, "girth": girth, "limbs": 1.0 + (girth - 1.0) * LIMB_GIRTH_SHARE,
 		"arm": 1.0 + (reach_cm - height_cm) / 2.0 / (ARM_SHARE_OF_HEIGHT * height_cm),
