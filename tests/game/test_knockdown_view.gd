@@ -18,6 +18,7 @@ func _watched(red := Vector2(0.6, 0.0), blue := Vector2(-0.6, 0.0)) -> Array:
 	sim.fighters[0].pos = red
 	sim.fighters[1].pos = blue
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child_autofree(view)
 	view.watch(FightDriver.new(sim))
 	view.driver._snap()

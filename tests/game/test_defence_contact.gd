@@ -112,6 +112,7 @@ func _arrange(action: String, southpaw: bool = false, defence_southpaw: bool = f
 		sim.fighters[i].clear_action()
 		sim.fighters[i].pos = Vector2(-0.9 if i == 0 else 0.9, 0)
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child(view)
 	view.watch(FightDriver.new(sim))
 	view.driver.normal_rate = 1.0

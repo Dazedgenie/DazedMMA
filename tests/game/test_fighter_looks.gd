@@ -44,8 +44,12 @@ func test_long_arms_are_drawn_long_and_the_rig_fits_them() -> void:
 
 
 func test_a_stocky_man_is_drawn_thicker() -> void:
-	var stocky: FighterFigure = _figure(_man(178, 178, "stocky"))
-	var lean: FighterFigure = _figure(_man(178, 178, "lean"))
+	var thicker: Dictionary = _man(178, 178, "average")
+	thicker.frame.adult_kg = 84.0
+	var thinner: Dictionary = _man(178, 178, "average")
+	thinner.frame.adult_kg = 76.0
+	var stocky: FighterFigure = _figure(thicker)  # Both on the usual body: a much bigger gap gives them different ones.
+	var lean: FighterFigure = _figure(thinner)
 	var thick: Vector3 = stocky.body.skeleton.get_bone_global_pose(stocky.body.skeleton.find_bone("mixamorig_Spine1")).basis.get_scale()
 	_stand(stocky)
 	_stand(lean)
@@ -67,7 +71,9 @@ func test_the_body_is_coloured_as_his_look_and_his_shorts_as_his_corner() -> voi
 	assert_eq(material.get_shader_parameter("hair"), FighterLook.hair_colour(look))
 	assert_eq(material.get_shader_parameter("tint"), Color.RED, "the corner's shorts")
 	assert_eq(float(material.get_shader_parameter("hair_kept")), 0.0, "a shaved head")
-	assert_gt(float(material.get_shader_parameter("hair_sink")), 0.0, "the hair sinks to the scalp")
+	var mesh: MeshInstance3D = meshes[0]
+	assert_eq(mesh.get_blend_shape_value(mesh.find_blend_shape_by_name(SkinnedBody.CROPPED_SHAPE)), 1.0,
+		"the hair's pressed onto the scalp (D632)")
 	assert_almost_eq(float(material.get_shader_parameter("beard")), float(FighterLook.BEARD_SHADE.beard), 0.001)
 	assert_not_null(material.get_shader_parameter("regions"), "the body's regions")
 

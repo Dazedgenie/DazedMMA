@@ -695,9 +695,9 @@ where they sit on the body and what colour they are, and bakes `game/bodies/trip
 his head, green where a beard grows (the jaw, chin and upper lip, not the lips), blue his eyebrows, alpha his shorts.
 The body's shader (`SkinnedBody.set_look`) then gives skin his tone, each texel shaded as the body's own skin is there,
 keeping `SKIN_DETAIL` (65%) of the texture's own colour (its lips, blush and shadows); dyes the hair and eyebrows his
-hair colour; for a buzzed head keeps `BUZZED_HAIR` (55%) of the hair over a scalp the colour of his skin, and sinks the
-hair's shell in toward the scalp (`HAIR_SINK`: 1.4 cm buzzed, 2.2 cm shaved, so a shaved head isn't a hairstyle in
-skin colour); and darkens the beard's zone toward his hair colour (`FighterLook.BEARD_SHADE`: stubble 40%, a beard
+hair colour; for a buzzed head keeps `BUZZED_HAIR` (55%) of the hair over a scalp the colour of his skin, with the hair
+pressed onto the skull (`CROPPED`: 85% buzzed, 100% shaved, so a shaved head isn't a hairstyle in skin colour, D632);
+and darkens the beard's zone toward his hair colour (`FighterLook.BEARD_SHADE`: stubble 40%, a beard
 95%). The shorts' light grey still takes the corner's red or blue (now only on the shorts, so eye whites no longer
 pick it up); gloves, eyes and the shorts' dark panels stay as they are.
 
@@ -1735,9 +1735,9 @@ six-packs except a slightly pudgier heavyweight, to go in the game later. Codex 
 | The Heavy | heavyweight: soft belly, no six-pack | `5-heavy.png` |
 
 They wear only briefs, with bare hands and bald heads, so the game can add gloves, shorts, hair, beards and skin tones
-to any of them. **The Heavy is in the game (D631, below); the other four aren't yet.** Each needs the same: today's body
-reshaped to its drawing, so the skeleton, the gloves and shorts and every mask carry over. There's still no heavyweight
-division: `data/divisions/` stops at light heavyweight.
+to any of them. **All five are in the game** (the Heavy D631, the other four D633, below). Each is today's body reshaped to
+its drawing, so the skeleton, the gloves and shorts and every mask carry over. There's still no heavyweight division:
+`data/divisions/` stops at light heavyweight.
 
 **To change a drawing:** edit its paragraph in the brief and redraw it; `prompts-used.md` there has the exact text used.
 
@@ -1768,8 +1768,50 @@ it, and liked the two combined. He's drawn for "the thickest-set men, now", with
 | The build he's modelled at, and how far he thins or thickens | `BODY_BMI`, `BODY_GIRTH_RANGE` there |
 | Adding another body | its file in `SkinnedBody.BODIES`, its build in those two tables, its rule in `body_for` |
 
-**Known:** buzzed and shaved heads on the usual body still show thin cracks at the hairline, jaw and shoulders close up,
-as they did before; the Heavy's don't.
+### Buzzed and shaved heads without cracks (D632)
+
+Kyle (2027-01-02): "Yes fix them please". Buzzed and shaved men on the usual body showed thin cracks at the hairline, jaw
+and shoulders, because their hair was sunk toward the scalp while drawing, each patch of the texture on its own, which
+pulled the patches apart. Now the body carries a second shape, `cropped`, with the hair already pressed onto the skull and
+nothing torn. Buzzed men get 85% of it and shaved men all of it. The ragged edge where the waistband meets his skin is
+cleaned up too, and the band and the skin in it bend together when he crouches.
+
+**To change it:** `SkinnedBody.CROPPED` (how much of the shape each hair style takes).
+
+### The other four bodies (D633)
+
+Kyle (2027-01-02): "let's do the other body styles". The Wire, Spider, Tank and Statue are made as the Heavy was: the usual
+body stretched row by row to each drawing, then moulded onto a model Pixal3D (MIT licence) generated from that drawing on
+Kyle's PC. Their muscle shading, six-packs included, is painted on from the drawings. They keep the usual head (at the
+drawing's size), so hair, beards and buzzed or shaved heads all work. Only the finished bodies are in the repo.
+
+**Who gets which** (`FighterLook.body_for`, asked in this order; the numbers are his weight for his height, the weight he
+walks around at, and his reach). In a new world:
+
+| Body | Who | About how many |
+|---|---|---|
+| Heavy | 28 kg/m² or more, and 90 kg or more | 1 in 18 |
+| Spider | under 25 kg/m², with a reach at least 6 cm over his height | 1 in 5 |
+| Wire | under 25 kg/m² and under 74 kg | 1 in 8 |
+| Statue | 88 kg or more (middleweights and light heavyweights) | 1 in 7 |
+| Tank | 27 kg/m² or more | 1 in 8 |
+| The usual one | everybody else | over 1 in 3 |
+
+Each man is still drawn at his own height, thickness and reach. A teenager is lean, so a lad often starts as a Wire and
+fills out into another body as he grows. It's looks only: fights don't change.
+
+**To see them:** Muay Thai (Wire), the Kicker, Volume striker and Counter-striker (Spider), the Wrestler, Pressure wrestler,
+Sambo and Sprawl-and-brawl fighters (Tank), the Dirty boxer and Ground-and-pound wrestler (Statue), the Brawler (Heavy); the
+rest have the usual body. Or `tools/look_preview.gd -- --men=muay_thai,kicker,boxer,wrestler,gnp_wrestler`. Muay Thai now
+walks at 72 kg and the Boxer at 82.5 kg (`adult_kg`), so they show the Wire and the usual body.
+
+**To change it:**
+
+| What | Where |
+|---|---|
+| Who gets each body | `LEAN_UNDER_BMI` (25), `SPIDER_REACH_OVER_CM` (6), `WIRE_UNDER_KG` (74), `TANK_FROM_BMI` (27), `STATUE_FROM_KG` (88) in `sim/world/fighter_look.gd` |
+| The build each is modelled at, and how far a man thins or thickens it | `BODY_BMI`, `BODY_GIRTH_RANGE` there |
+| Everyone on the usual body (the tests that measure exact positions use it, since the moves are laid out on that body) | `ArenaView.usual_body` |
 
 ## Review and verification
 

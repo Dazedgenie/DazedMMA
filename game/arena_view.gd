@@ -297,6 +297,9 @@ var referee: Referee
 var _finish: Dictionary = {}
 ## The two tied up breathing and working (D609): off for a check that needs a pose held exactly.
 var stirring: bool = true
+## Every man drawn with the usual body at his own size (D633), not the one for his build: the moves are laid out on that
+## body, so the tests that measure their exact positions set this before `watch`.
+var usual_body: bool = false
 ## How much of it shows (0 to 1), how hard a hold is being fought, their clock, and each man's breath (his own start, so
 ## they never breathe together).
 var _stir: float = 0.0
@@ -434,7 +437,7 @@ func watch(p_driver: FightDriver) -> void:
 		var figure := FighterFigure.new(FIGHTER_COLOURS[i], southpaw, i)
 		add_child(figure)
 		if BODY != "":
-			figure.use_body(BODY, driver.sim.fighters[i].profile)  # Drawn as that man (D364).
+			figure.use_body(BODY, driver.sim.fighters[i].profile, usual_body)  # Drawn as that man (D364).
 		figures.append(figure)
 	for i in figures.size():
 		figures[i].opponent = figures[1 - i]  # Strikes aim at the other man (D281).

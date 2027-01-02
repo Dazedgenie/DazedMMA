@@ -51,6 +51,7 @@ func _arrange(where: String, top: int, lead: float) -> ArenaView:
 		sim.fighters[i].clear_action()
 		sim.fighters[i].pos = Vector2(-0.4 if i == 0 else 0.4, 0)
 	var view := ArenaView.new()
+	view.usual_body = true
 	add_child(view)
 	view.watch(FightDriver.new(sim))
 	view.figures[0].lead = lead
