@@ -317,7 +317,8 @@ its weaknesses 8 lower (never under 5), so a wrestling family's son starts with 
 style leans his background's way (± 10), his personality is his own (± 30 around the background's lean), his height is in
 its range and his build its build. Potential is 60 plus two dice of 1 to 16 (62 to 92, most often near 77), hidden behind the
 scouted range (D136). He rolls 0 to 2 gifts (45%, 40%, 15%) and a flaw 35% of the time (D90), more likely the ones his
-background favours (a street kid's Granite chin, a football player's Freak athlete and Slow healer). Bleeder and Hard cut stay
+background favours (a street kid's Granite chin, a football player's Freak athlete and Slow healer). Choosing *Southpaw*
+makes Natural southpaw one of those gifts, in place of a rolled one (D592, `01` §54.3). Bleeder and Hard cut stay
 off his card until they show (D90). His moves, combinations and habits are his background fighter's (data/fighters: the
 Wrestler for a wrestling family, the Boxer for the boxing gym kid), only worse. The same background, seed and choices always
 make the same fighter. Kyle (2026-10-31) was happy with that starting level.

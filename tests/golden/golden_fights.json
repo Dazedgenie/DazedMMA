@@ -3,32 +3,32 @@
 	"fights": [
 		{
 			"name": "Kicker vs Boxer, no corners",
-			"seed": 35039,
+			"seed": 35043,
 			"red": "kicker",
 			"blue": "boxer",
 			"ruleset": "pro",
 			"corners": [],
 			"rules": [],
 			"pinned": {
-				"winner_id": "kicker",
+				"winner_id": "boxer",
 				"method": "ko",
 				"result": "ko",
 				"end_round": 3,
-				"end_second": 49,
-				"events": 1973,
-				"knockdowns_red": 0,
-				"knockdowns_blue": 1,
-				"thrown_red": 122,
-				"landed_red": 73,
-				"thrown_blue": 110,
-				"landed_blue": 52,
+				"end_second": 224,
+				"events": 3241,
+				"knockdowns_red": 2,
+				"knockdowns_blue": 0,
+				"thrown_red": 191,
+				"landed_red": 109,
+				"thrown_blue": 179,
+				"landed_blue": 118,
 				"takedowns_red": 0,
 				"takedowns_blue": 0,
 				"calls_red": 0,
 				"calls_blue": 0,
 				"fired_red": 0,
 				"fired_blue": 0,
-				"event_hash": "cdd2d5b21f9d69e2ca6a08c3aaef1e96"
+				"event_hash": "f11ab7cacf43ab4dabd3772dc1a76997"
 			}
 		},
 		{
@@ -53,20 +53,20 @@
 				"result": "unanimous decision",
 				"end_round": 3,
 				"end_second": 300,
-				"events": 3484,
+				"events": 3347,
 				"knockdowns_red": 0,
-				"knockdowns_blue": 0,
-				"thrown_red": 123,
-				"landed_red": 71,
-				"thrown_blue": 131,
-				"landed_blue": 84,
-				"takedowns_red": 10,
+				"knockdowns_blue": 1,
+				"thrown_red": 122,
+				"landed_red": 69,
+				"thrown_blue": 117,
+				"landed_blue": 74,
+				"takedowns_red": 9,
 				"takedowns_blue": 0,
-				"calls_red": 90,
+				"calls_red": 85,
 				"calls_blue": 6,
 				"fired_red": 5,
 				"fired_blue": 0,
-				"event_hash": "44259c7d8669bbe7de19f9d1a237b4f9"
+				"event_hash": "b578682da9de14db3fe62d82b3ec9987"
 			}
 		},
 		{
@@ -118,23 +118,23 @@
 			"pinned": {
 				"winner_id": "check_red",
 				"method": "decision",
-				"result": "split decision",
+				"result": "unanimous decision",
 				"end_round": 3,
 				"end_second": 180,
-				"events": 2468,
+				"events": 2462,
 				"knockdowns_red": 0,
 				"knockdowns_blue": 0,
-				"thrown_red": 174,
+				"thrown_red": 172,
 				"landed_red": 95,
-				"thrown_blue": 185,
-				"landed_blue": 102,
+				"thrown_blue": 195,
+				"landed_blue": 94,
 				"takedowns_red": 0,
 				"takedowns_blue": 0,
 				"calls_red": 0,
 				"calls_blue": 0,
 				"fired_red": 0,
 				"fired_blue": 0,
-				"event_hash": "92029d2e37002725b737d23036f03e8d"
+				"event_hash": "5ed8e93807fdb2c352fe5012b446976f"
 			}
 		}
 	]

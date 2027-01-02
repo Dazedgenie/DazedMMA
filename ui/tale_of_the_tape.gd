@@ -110,9 +110,9 @@ static func keys(red: Dictionary, blue: Dictionary, scouting: Dictionary = {}) -
 		out.append("He's %d cm %s than you." % [absi(height), "taller" if height > 0 else "shorter"])
 	var southpaws: Array = [red.get("stance", "") == "southpaw", blue.get("stance", "") == "southpaw"]
 	if southpaws[1] and not southpaws[0]:
-		out.append("He's a southpaw: mind his left hand.")
+		out.append("He's a southpaw: his left hand and kick find you easier, your jab less.")
 	elif southpaws[0] and not southpaws[1]:
-		out.append("You're the southpaw: he has to deal with your left hand.")
+		out.append("You're the southpaw: your left hand and kick find him easier than his find you.")
 	var best: String = ""
 	var worst: String = ""
 	var best_gap: int = 0
