@@ -14,8 +14,8 @@ const ROUND_SECONDS: int = 60
 const TIMING_TRIES: int = 3
 ## GitHub's shared test machines run up to about 1.6× slower than usual, so on CI (the
 ## CI environment variable is "true") a timed fight may take this much longer than
-## its budget. A sim that really got 50% slower still fails (D105, docs/01 §2.1).
-const CI_MARGIN: float = 1.5
+## its budget. A sim more than 75% over its budget still fails (D105, D587, docs/01 §2.1).
+const CI_MARGIN: float = 1.75
 
 ## The fight that was checked, so the console can print its events.
 var sim: FightSim
