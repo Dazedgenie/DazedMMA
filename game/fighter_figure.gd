@@ -73,7 +73,7 @@ const AIMS := {
 	"leg_kick": { "limb": "rear_leg", "point": "legs", "contact": 0.95, "across": 0.1, "bend": "round" },
 	"calf_kick": { "limb": "rear_leg", "point": "calf", "contact": 0.95, "across": 0.08, "bend": "round" },
 	"soccer_kick": { "limb": "rear_leg", "point": "head", "contact": 1.0, "across": 0.0, "bend": "up", "down": true },
-	"stomp": { "limb": "rear_leg", "point": "head", "contact": 0.7, "across": 0.0, "bend": "up", "down": true },
+	"stomp": { "limb": "rear_leg", "point": "head", "contact": 0.55, "across": 0.0, "bend": "up", "down": true, "drop": -0.14 },
 }
 ## How far a glove or shin stops short of the point's centre (the head, ribs or thigh is that thick).
 const STANDOFF := { "head": 0.15, "body": 0.2, "legs": 0.1, "calf": 0.08 }

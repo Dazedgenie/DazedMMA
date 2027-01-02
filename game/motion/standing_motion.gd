@@ -34,7 +34,7 @@ const MOVES := {
 	"head_kick": {"move": "high_kick", "begin": 0.35, "hit": 0.87, "end": 1.6, "gap": 1.35, "leg": "r", "arms": ["l", "r"], "short": -0.08},
 	"teep": {"move": "push_kick", "begin": 0.28, "hit": 0.82, "end": 1.4, "gap": 1.2, "leg": "r", "arms": ["l", "r"], "short": 0.0},
 	"soccer_kick": {"move": "punt", "begin": 0.5, "hit": 0.86, "end": 1.5, "gap": 1.15, "leg": "r", "arms": ["l", "r"]},
-	"stomp": {"move": "straight_knee", "begin": 0.4, "hit": 1.02, "end": 1.7, "gap": 0.7, "leg": "r", "arms": ["l", "r"], "arc": 0.5},
+	"stomp": {"move": "straight_knee", "begin": 0.4, "hit": 1.02, "end": 1.7, "gap": 0.55, "leg": "r", "arms": ["l", "r"], "arc": 0.5, "short": -0.2},
 	"feint": {"move": "jab_cross_hook", "begin": 0.5, "hit": 0.64, "end": 0.9, "arms": ["l"], "rewind": true, "add": {"hip_y": -0.05, "lean": -0.06}},
 	"check_kick": {"move": "shin_block", "begin": 0.6, "hit": 0.98, "end": 1.5, "arms": ["l", "r"], "legs": ["l"], "hold": true},
 	"slip": {"move": "weave", "begin": 0.28, "hit": 0.66, "end": 1.0, "arms": ["l", "r"], "hold": true, "rewind": true, "add": {"sway": -0.24, "lean": -0.08}},

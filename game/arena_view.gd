@@ -151,6 +151,11 @@ const GROUND_UNPOSED: Array[String] = ["stand_up", "get_up"]
 ## paths like the clinch takedowns, from the pose the rig drew last. The shots from range (D369: the double leg
 ## and the catch-kick single) and following him down play ShotPair's from the two standing apart.
 const OPEN_SHOTS: Array[String] = ["double_leg", "catch_kick_single", "follow_down"]
+## The kicks at a man who is down that he goes round to his head for (D623).
+const ROUND_KICKS: Array[String] = ["soccer_kick", "stomp"]
+## He comes at the head from at least this far off the line of the body (radians), and takes this long back (seconds).
+const ROUND_OFF: float = 1.35
+const ROUND_BACK: float = 0.5
 ## The takedowns whose stops are posed (StuffPair, D600).
 const TAKEDOWNS: Array[String] = ["double_leg", "catch_kick_single", "outside_trip", "hip_throw", "guard_pull"]
 ## A sweep, a bridge or getting out from under the back (GroundPair.ROLLS) rolls them over in this many seconds.
@@ -277,6 +282,10 @@ var _scramble_last: Array = []
 ## dropped on the ground), and once it's laid out kind, down (the fall's [spec, frame] keys), up (getting up's),
 ## seconds (his time down), after (seconds shown since the fight ended)}; empty while he's on his feet.
 var _downed: Array[Dictionary] = [{}, {}]
+## How far each man has come round to the head of a man who's down to kick it (0 to 1), and the spot he kicks from (D623).
+var _round_to: Array[float] = [0.0, 0.0]
+var _round_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _round_head: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Which way the last shot that landed on each man turned his head (+1, -1, 0 for a straight shot), for the fall.
 var _last_hit_turn: Array[float] = [0.0, 0.0]
 ## The referee (D373), with the skinned bodies only; and a finish being held on the cage (D374): {result, winner,
@@ -496,6 +505,7 @@ func _process(delta: float) -> void:
 		shown.append(spots[i] + _offset[i])
 	if sim.situation.is_standing() and figures.size() == 2:
 		shown = strike_spots(sim, shown, [figures[0].knock, figures[1].knock], driver.alpha())
+		shown = _round_to_the_head(sim, shown, delta * driver.motion_rate())
 	if figures.size() == 2:
 		shown = stood_up(shown, _stand_shift, _stand_turn)
 	var motion: float = delta * driver.motion_rate()
@@ -508,7 +518,10 @@ func _process(delta: float) -> void:
 		figures[i].label_scale = zoom_share()
 		figures[i].stopped = float(_finish.seconds) if _finish_on_feet(sim) else -1.0
 		figures[i].stopped_winner = int(_finish.get("winner", -1)) == i
-		figures[i].show_state(sim, i, at, at + Vector2.from_angle(_facing[i] + _stand_turn), delta, motion)
+		var looks: Vector2 = Vector2.from_angle(_facing[i] + _stand_turn)
+		if _round_to[i] > 0.0 and sim.situation.is_standing() and at.distance_to(_round_head[i]) > 0.01:
+			looks = looks.slerp(at.direction_to(_round_head[i]), smoothstep(0.0, 0.7, _round_to[i]))
+		figures[i].show_state(sim, i, at, at + looks, delta, motion)
 		figures[i].show_tell(_tell_limb[i] if tell_cues and sim.now <= _tell_until[i] else "")
 		if drill or backdrop:
 			figures[i].hide_overhead()
@@ -2674,6 +2687,36 @@ static func strike_spots(sim: FightSim, spots: Array[Vector2], knock: Array[floa
 	var a: Vector2 = spots[0] + toward * (lunge[0] - knock[0])
 	var b: Vector2 = spots[1] - toward * (lunge[1] - knock[1])
 	return [Octagon.keep_inside(a), Octagon.keep_inside(b)]
+
+
+## A man who kicks or stomps on one who's down goes round to his head for it, and back afterwards (D623): he went down
+## away from him, so his head is a body's length further off than he was.
+func _round_to_the_head(sim: FightSim, spots: Array[Vector2], delta: float) -> Array[Vector2]:
+	var out: Array[Vector2] = spots.duplicate()
+	for i in 2:
+		var f: FighterState = sim.fighters[i]
+		var kicking: bool = ROUND_KICKS.has(f.action_id) and not _downed[1 - i].is_empty()
+		if kicking and figures[1 - i].body != null:
+			var head: Vector3 = figures[1 - i].body.joint_at("Head")
+			var hips: Vector3 = figures[1 - i].body.hips_at()
+			_round_head[i] = Vector2(head.x, head.z)
+			_round_at[i] = kick_spot(spots[i], _round_head[i], Vector2(hips.x, hips.z), StandingMotion.gap_for(f.action_id))
+		var ready: float = float(sim.phase_ticks(f, f.action_id, "telegraph") + sim.phase_ticks(f, f.action_id, "windup")) \
+				/ FightClock.TICKS_PER_SECOND if kicking else ROUND_BACK
+		_round_to[i] = move_toward(_round_to[i], 1.0 if kicking else 0.0, delta / maxf(ready, 0.05))
+		out[i] = spots[i].lerp(_round_at[i], smoothstep(0.0, 1.0, _round_to[i]))
+	return out
+
+
+## Where a man at `from` kicks the `head` of one lying with his `hips` there, `gap` metres off it: straight at it, but
+## never from over his body (ROUND_OFF radians off it at least).
+static func kick_spot(from: Vector2, head: Vector2, hips: Vector2, gap: float) -> Vector2:
+	var along: Vector2 = head.direction_to(hips)
+	var way: Vector2 = head.direction_to(from)
+	var off: float = along.angle_to(way)
+	if absf(off) < ROUND_OFF:
+		way = along.rotated(ROUND_OFF if off >= 0.0 else -ROUND_OFF)
+	return Octagon.keep_inside(head + way * gap)
 
 
 static func _contact(sim: FightSim, i: int) -> float:

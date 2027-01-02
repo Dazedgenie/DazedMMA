@@ -426,6 +426,7 @@ boxer between fights and influence bouts from the corner. Chin Check takes that 
 | D620 | The last 20 animations, which nobody has recorded (Kyle 2027-01-01, "Build from the nearest recordings"): stopped shots | **A stopped takedown is its own recording wound back out of the grip, with what stopped it on top: hips back, his head knocked up, falling short, let up from the sprawl.** `docs/13` §Built from the nearest recordings |
 | D621 | Submissions nobody recorded (same pick) | **The guillotine from the recorded sprawl and guard, the armbar from the guard from the recorded triangle, the heel hook from the recorded ankle lock, each with its own arms and legs put on and tightening with the danger meter.** Same section |
 | D622 | Scrambles, the fence and following him down (same pick) | **Each goes from one recorded position to the next through a recorded man kneeling, getting up or sitting back, backwards where it's the other way. Both men get up from a recording now. A man diving on someone who's got back up pulls up short.** Same section |
+| D623 | Kicks at a man who's down land on his head (found filming the clips, 2027-01-01) | **The kicker goes round beside his head for a soccer kick or a stomp and back afterwards. He went down away from the kicker, so they were landing on his hips or legs.** [docs/13 §What nobody recorded](13-visual-direction.md#what-nobody-recorded-d619) |
 
 ### Per-system design docs
 - [`01-fight-engine.md`](01-fight-engine.md): simulation, positions, coaching calls, tells, corner, scoring

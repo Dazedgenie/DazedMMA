@@ -1655,15 +1655,20 @@ Some positions and moves aren't in either set of recordings. They're made from t
 - **Out from under the back** (`pose_turn_out`): the man in front scoots forward, turns round inside the other's legs and
   ends up on top in his guard. Before, both rolled over in the air.
 - **A soccer kick** is a recorded ball kick; **a stomp** is the recorded knee with the foot brought down. Both go for his
-  head, wherever it's lying, and the kicker steps in for it. Before, they kicked the air in front of him.
+  head, wherever it's lying. He went down away from the kicker, so his head is a body's length further off: the kicker goes
+  round beside it during the wind-up and back afterwards (D623). A stomp comes down on top of it. Before, they kicked the air
+  in front of him, or his body.
 - **A knee from side control** and **a kick up from the guard** (`_leg_strike`) land on his head. The knee wasn't drawn at
   all once side control was recorded (D613).
 
 **Numbers to change** (`game/motion/ground_motion.gd`): `LEAVES`, `ARRIVES`, `BACK_ROOM`, `HOOKS_OPEN`, `SCOOTS`, `FEET_TUCK`,
-`LIFTED_OVER`, `KNEE_BACK`, `KNEE_OFF`, `HEEL_OFF`, `KICKED_UP`; the kick and the stomp are rows of `StandingMotion.MOVES`.
+`LIFTED_OVER`, `KNEE_BACK`, `KNEE_OFF`, `HEEL_OFF`, `KICKED_UP`; the kick and the stomp are rows of `StandingMotion.MOVES`
+(`gap` is how far from the head he stands). In `game/arena_view.gd`: `ROUND_OFF` (how far to the side of the body he comes
+in from) and `ROUND_BACK` (seconds to go back).
 
 **To look at it**: `tools/motion_preview.gd -- --red=judoka --blue=boxer --seed=35001 --from=803` (out from under the back),
-and `--red=brawler --seed=35001 --ruleset=pride --from=436` (a soccer kick). Tests: `tests/game/test_ground_view.gd`.
+and `--red=brawler --seed=35001 --ruleset=pride --from=436` (a soccer kick). Tests: `tests/game/test_ground_view.gd`,
+`tests/game/test_kick_when_down.gd`.
 
 ## Built from the nearest recordings (D620–D622)
 
